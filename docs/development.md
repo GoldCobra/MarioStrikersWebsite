@@ -13,7 +13,9 @@ The development runner uses invented players, clubs, rankings, season data,
 events and Wiimmfi results from `apps/api/src/fixtures/data-source.ts`. It does not
 require or use production credentials. Login with Discord is simulated locally:
 you can inspect a sample account and log out without contacting Discord; the
-second sample account has no profile and gets a new one at login. Changes made
+second sample account has no profile and gets a new one at login, and
+`sample-guest` is not on the simulated server: it gets a profile too and edits it,
+and My Club tells it that clubs are for members. Changes made
 on the profile page and in My Club (`/api/my-club`, open in fixture mode; the
 fixture clubs and players, an in-memory store) are kept in memory until the API restarts. It does not validate real OAuth, guild
 membership or live database behavior.

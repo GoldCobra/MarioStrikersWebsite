@@ -36,51 +36,64 @@ async function writtenBatch(plan: ChangePlan): Promise<RecordedStatement> {
   return { text: flat(written?.text), values: written?.values ?? [] };
 }
 
-test("the profile is created in one locked batch and logged like the bot's procedures", async () => {
-  const database = createFakeDatabase(() => [{ player_id: 1124, created: true }]);
-  await createSqlProfileStore(database, NO_TITLES).ensurePlayer(DISCORD_ID, "GoldCobra");
-  const text = flat(database.statements[0]?.text);
-  // No SET in the batch: a session setting stays on the pooled connection (NOCOUNT would empty its rowsAffected).
-  assert.match(text, /^BEGIN TRANSACTION; DECLARE @discordId NVARCHAR\(25\) = @p0;/);
-  assert.match(text, /FROM dbo\.Player WITH \(UPDLOCK, HOLDLOCK\) WHERE DiscordID = @discordId/);
-  assert.match(text, /INSERT INTO dbo\.Player \(Name, DiscordID\) VALUES \(@p1, @discordId\);/);
-  assert.match(text, /SET @playerId = CONVERT\(INT, SCOPE_IDENTITY\(\)\);/);
-  assert.match(text, /INSERT INTO dbo\.CommandLog \(Command, Parameters\) VALUES \(N'WebsiteCreatePlayer', @p2\);/);
-  assert.match(text, /COMMIT TRANSACTION; SELECT @playerId AS player_id, @created AS created;$/);
+test("a profile is created by dbo.EnsurePlayer, with the source the website asks for (docs/adr/0017)", async () => {
+  const database = createFakeDatabase(() => [{ PlayerId: 1124, Created: true }]);
+  await createSqlProfileStore(database, NO_TITLES).ensurePlayer(DISCORD_ID, "GoldCobra", "website-login");
+  const [statement] = database.statements;
+  assert.equal(
+    flat(statement?.text),
+    "EXEC dbo.EnsurePlayer @DiscordId = @p0, @Name = @p1, @Source = @p2;",
+    "one call, no SET: the procedure's own options end with it",
+  );
+  assert.deepEqual(statement?.values, [DISCORD_ID, "GoldCobra", "website-login"]);
 });
 
-test("ensurePlayer returns the created or reused player with typed parameters", async () => {
-  const database = createFakeDatabase(() => [{ player_id: 1124, created: true }]);
-  const store = createSqlProfileStore(database, NO_TITLES);
-  assert.deepEqual(await store.ensurePlayer(DISCORD_ID, "GoldCobra"), { playerId: 1124, created: true });
-  const [statement] = database.statements;
-  assert.equal(statement?.values.length, 3, "the Discord id is sent once");
-  assert.deepEqual(statement.values.slice(0, 2), [DISCORD_ID, "GoldCobra"]);
-  assert.deepEqual(JSON.parse(String(statement.values[2])), {
-    discord_id: DISCORD_ID,
-    name: "GoldCobra",
-    source: "website login",
-  });
-
-  const reused = createSqlProfileStore(
-    createFakeDatabase(() => [{ player_id: 223, created: false }]),
+test("ensurePlayer maps the procedure's (PlayerId, Created) for a new and a found profile", async () => {
+  const created = createSqlProfileStore(
+    createFakeDatabase(() => [{ PlayerId: 1124, Created: true }]),
     NO_TITLES,
   );
-  assert.deepEqual(await reused.ensurePlayer(DISCORD_ID, "GoldCobra"), { playerId: 223, created: false });
+  assert.deepEqual(await created.ensurePlayer(DISCORD_ID, "GoldCobra", "website-login"), {
+    playerId: 1124,
+    created: true,
+  });
+  const found = createSqlProfileStore(
+    createFakeDatabase(() => [{ PlayerId: 223, Created: false }]),
+    NO_TITLES,
+  );
+  assert.deepEqual(await found.ensurePlayer(DISCORD_ID, "GoldCobra", "website-profile"), {
+    playerId: 223,
+    created: false,
+  });
 });
 
-test("a parallel insert of the same Discord id is answered with that row", async () => {
+test("a legacy procedure's parallel insert of the same Discord id is answered with that row", async () => {
   let calls = 0;
   const database = createFakeDatabase(() => {
     calls += 1;
     if (calls === 1) throw duplicateKeyError();
-    return [{ player_id: 223, created: false }];
+    return [{ PlayerId: 223, Created: false }];
   });
-  assert.deepEqual(await createSqlProfileStore(database, NO_TITLES).ensurePlayer(DISCORD_ID, "GoldCobra"), {
-    playerId: 223,
-    created: false,
-  });
+  assert.deepEqual(
+    await createSqlProfileStore(database, NO_TITLES).ensurePlayer(DISCORD_ID, "GoldCobra", "website-login"),
+    { playerId: 223, created: false },
+  );
   assert.equal(database.statements.length, 2);
+  assert.equal(database.statements[1]?.text, database.statements[0]?.text);
+});
+
+test("the profile of a Discord id is found by one exact lookup", async () => {
+  const database = createFakeDatabase(() => [{ player_id: 223 }]);
+  assert.equal(await createSqlProfileStore(database, NO_TITLES).findPlayerId(DISCORD_ID), 223);
+  assert.equal(flat(database.statements[0]?.text), "SELECT ID AS player_id FROM dbo.Player WHERE DiscordID = @p0;");
+  assert.deepEqual(database.statements[0]?.values, [DISCORD_ID]);
+  assert.equal(
+    await createSqlProfileStore(
+      createFakeDatabase(() => []),
+      NO_TITLES,
+    ).findPlayerId(DISCORD_ID),
+    null,
+  );
 });
 
 test("other database errors and empty answers are reported", async () => {
@@ -88,12 +101,12 @@ test("other database errors and empty answers are reported", async () => {
     throw new Error("Connection is closed.");
   });
   await assert.rejects(
-    createSqlProfileStore(failing, NO_TITLES).ensurePlayer(DISCORD_ID, "GoldCobra"),
+    createSqlProfileStore(failing, NO_TITLES).ensurePlayer(DISCORD_ID, "GoldCobra", "website-login"),
     /Connection is closed/,
   );
   const empty = createFakeDatabase(() => []);
   await assert.rejects(
-    createSqlProfileStore(empty, NO_TITLES).ensurePlayer(DISCORD_ID, "GoldCobra"),
+    createSqlProfileStore(empty, NO_TITLES).ensurePlayer(DISCORD_ID, "GoldCobra", "website-login"),
     /could not be created/,
   );
 });

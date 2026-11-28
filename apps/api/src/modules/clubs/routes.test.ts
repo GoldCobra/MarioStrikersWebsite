@@ -205,6 +205,7 @@ test("changes are JSON, same-site, and their outcomes map to statuses", async ()
     create: { kind: "refused", refusal: { ok: false, code: "NAME_TAKEN", message: "Taken." } },
     join: { kind: "closed" },
     leave: { kind: "not_member" },
+    removeLogo: { kind: "profile_required" },
     confirmActivity: { kind: "discord_unavailable" },
     updateSettings: {
       kind: "invalid",
@@ -237,6 +238,13 @@ test("changes are JSON, same-site, and their outcomes map to statuses", async ()
   const gone = await app.inject({ method: "POST", url: "/api/my-club/leave", headers: { cookie } });
   assert.equal(gone.statusCode, 403);
   assert.equal(gone.json<{ code: string }>().code, "NOT_GUILD_MEMBER");
+
+  const noProfile = await app.inject({ method: "DELETE", url: "/api/my-club/logo", headers: { cookie } });
+  assert.equal(noProfile.statusCode, 409);
+  assert.deepEqual(noProfile.json(), {
+    error: "Your player profile is not set up yet. Open My Profile, then come back.",
+    code: "PROFILE_REQUIRED",
+  });
 
   const down = await app.inject({ method: "POST", url: "/api/my-club/activity", headers: { cookie } });
   assert.equal(down.statusCode, 503);

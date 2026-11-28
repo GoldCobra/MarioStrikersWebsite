@@ -98,6 +98,21 @@ const FLOWS: Record<string, (page: Page) => Promise<void>> = {
     await page.locator("[data-club-action='create']").click();
     await expect(page.locator("input[data-field='name']")).toBeVisible();
   },
+  // Everyone may log in (docs/adr/0017): an account that is not on the Discord server edits its profile like
+  // anyone, and My Club tells it that clubs are for members. Nothing is saved, so the fixture store keeps its data.
+  "account off the server": async (page) => {
+    await watchViolations(page);
+    await preparePage(page);
+    await login(page, "guest");
+    await page.goto("/profile");
+    await settle(page, { eagerImages: true });
+    await expect(page.locator(".profile-edit-notice")).toHaveCount(0);
+    await page.locator("[data-edit-open='country']").click();
+    await expect(page.locator("[data-edit-row][data-field-row='country']")).toBeVisible();
+    await page.goto("/my-club");
+    await settle(page, { eagerImages: true });
+    await expect(page.locator(".profile-state-title")).toHaveText("Discord Server Required");
+  },
   // The hidden admin page (docs/adr/0011): only the admin's menu offers it, built with the menu (never
   // added later); everyone else gets the ordinary not-found page at its address.
   "admin menu entry and admin page": async (page) => {
@@ -135,6 +150,12 @@ const FLOWS: Record<string, (page: Page) => Promise<void>> = {
     await expect(page.locator("#admin-root h2")).toHaveText("Admin");
     await expect(page.locator("#admin-root")).toContainText("Signed in as Sample Admin (sample_admin).");
     await expect(page.locator("#admin-root")).toContainText("page.open · allowed");
+    // The players (docs/adr/0017): a search, and a rename whose field says the rule (nothing is saved here).
+    await page.locator("[data-admin-field='player-search']").fill("Sample");
+    await page.locator(".admin-player-search button[type='submit']").click();
+    await page.locator("[data-admin-player='rename']").first().click();
+    await expect(page.locator("[data-admin-field='player-name']")).toBeFocused();
+    await expect(page.locator(".admin-player .profile-row-hint")).toHaveText("3–24 characters");
     await expect(page.locator("head meta[name='robots']")).toHaveAttribute("content", "noindex, nofollow");
     await expect(page.locator("head link[rel='canonical']")).toHaveCount(0);
   },

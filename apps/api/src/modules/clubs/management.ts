@@ -1,8 +1,9 @@
 // Club management for the signed-in member (My Club, docs/adr/0012) and for the bot's invitation buttons: who may
 // act (the feature's mode; in mode "admins" only confirmed admins), the acting member's live server membership (A3,
-// checked on every change and failing closed), the request's validation, and one store transaction with the
-// decision of rules.ts. The actor always comes from the session (or, for a button, from Discord through the bot);
-// no request names it.
+// checked on every change and failing closed), the member's player profile (looked up, never created: no club path
+// creates a profile, docs/adr/0017), the request's validation, and one store transaction with the decision of
+// rules.ts. The actor always comes from the session (or, for a button, from Discord through the bot); no request
+// names it.
 
 import {
   CLUB_LIMITS,
@@ -85,6 +86,8 @@ export type ClubOutcome<T> =
   | { readonly kind: "closed" }
   /** The member is not on the Discord server (any more). */
   | { readonly kind: "not_member" }
+  /** The member has no player profile yet (the login creates it; a club path never does). */
+  | { readonly kind: "profile_required" }
   /** Discord could not be asked whether the member is on the server; nothing was changed. */
   | { readonly kind: "discord_unavailable" };
 
@@ -215,10 +218,11 @@ export interface ClubManagementOptions {
   readonly store: ClubStore;
   /** Live lookups of one member (the acting member, an invitee), with the bot token. */
   readonly members: GuildMemberLookup;
-  /** The server's member list: who is on the server (invite list, succession), names, roles. */
-  readonly memberList: { get(): Promise<GuildMemberSnapshot | null> };
-  /** The player profile of a member, created when it is missing (the login normally did). */
-  readonly ensurePlayer: (identity: DiscordIdentity) => Promise<{ readonly playerId: number }>;
+  /**
+   * The server's member list: who is on the server (invite list, succession, the view's non-member panel), names,
+   * roles. `peek` is the list in memory without waiting for Discord.
+   */
+  readonly memberList: { get(): Promise<GuildMemberSnapshot | null>; peek(): GuildMemberSnapshot | null };
   /** Whether the request's session belongs to a confirmed admin (the admin guard). */
   readonly isAdmin: (cookie: unknown) => Promise<boolean>;
   /** The server roles that make a member an admin, for members without a session (DM buttons, invitees). */
@@ -397,7 +401,8 @@ export function createClubManagement(options: ClubManagementOptions): ClubManage
     if (!gate.open) return { kind: "closed" };
     const member = await liveMember(request.identity.id);
     if (isOutcome(member)) return member;
-    const { playerId } = await options.ensurePlayer(request.identity);
+    const playerId = await store.playerIdOf(request.identity.id);
+    if (playerId === null) return { kind: "profile_required" };
     let outcome: { readonly decision: Decision<T> };
     const closed = { now: false };
     try {
@@ -448,7 +453,8 @@ export function createClubManagement(options: ClubManagementOptions): ClubManage
     decide: (state: LockedState, extras: ChangeExtras) => Decision<T>,
   ): Promise<ClubOutcome<AdminClubsView>> {
     if ((await system()).mode === "off") return { kind: "closed" };
-    const { playerId } = await options.ensurePlayer(admin);
+    const playerId = await store.playerIdOf(admin.id);
+    if (playerId === null) return { kind: "profile_required" };
     const closed = { now: false };
     let outcome: { readonly decision: Decision<T> };
     try {
@@ -475,7 +481,12 @@ export function createClubManagement(options: ClubManagementOptions): ClubManage
 
     async view(request) {
       if (!(await isOpen(request.cookie))) return { kind: "closed" };
-      const { playerId } = await options.ensurePlayer(request.identity);
+      // Everyone may log in (docs/adr/0017): an account the member list does not show sees why My Club is not for
+      // it, instead of forms that would be refused. Without a list the view opens; every change checks live.
+      const listed = options.memberList.peek();
+      if (listed && !listed.members.has(request.identity.id)) return { kind: "not_member" };
+      const playerId = await store.playerIdOf(request.identity.id);
+      if (playerId === null) return { kind: "profile_required" };
       return { kind: "ok", result: await readView(playerId) };
     },
 
@@ -558,7 +569,8 @@ export function createClubManagement(options: ClubManagementOptions): ClubManage
 
     async inviteCandidates(request, query, page) {
       if (!(await isOpen(request.cookie))) return { kind: "closed" };
-      const { playerId } = await options.ensurePlayer(request.identity);
+      const playerId = await store.playerIdOf(request.identity.id);
+      if (playerId === null) return { kind: "profile_required" };
       const row = await store.readMyClub(playerId, now());
       const club = row.club;
       const role = club ? roleOf(club, playerId) : null;

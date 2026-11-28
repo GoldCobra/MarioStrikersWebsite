@@ -14,8 +14,8 @@ const OAUTH_STATE_COOKIE = "msc_oauth_state=";
 const SNAKE_CASED_PATHS = new Set(["/api/competitive-season/current", "/api/wiimmfi/msc-charged"]);
 
 // Discord login: /api/auth/me also says whether the login is available (login_available) and whether My Club
-// is open for the member (my_club, docs/adr/0012), and a member
-// without a player profile gets one at login instead of the "not linked" answer of /api/profile/me.
+// is open for the member (my_club, docs/adr/0012), and an account without a player profile, on the server or
+// not (docs/adr/0017), gets one at login instead of the "not linked" answer of /api/profile/me.
 const AUTH_ME_PATH = "/api/auth/me";
 const UNLINKED_SAMPLE_ACCOUNT = "900000000000000002";
 

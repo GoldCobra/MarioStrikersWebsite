@@ -2,7 +2,7 @@
 // It is formatted like the player popup (the same template, renderer and styles; the page itself is no
 // popup), shows the member's Discord username and is edited in place (profile-edit.ts). Instead of the
 // popup's rating cards it shows the member's statistics per game (profile-stats.ts, /api/profile/me/stats).
-// The login creates a missing profile; when that failed, the page asks for it once more.
+// The login creates the profile of every account (docs/adr/0017); when that failed, the page asks for it once more.
 
 import { toText } from "@ms/shared/text";
 import { escapeHtml } from "@ms/shared/html";
@@ -11,7 +11,6 @@ import { renderPlayerProfile } from "../players/player-profile-view.ts";
 import type { PlayerProfile } from "../players/profile-data.ts";
 import template from "../players/player-profile-popup.html?raw";
 import {
-  DISCORD_LINK,
   RETRY_BUTTON,
   loginRequiredHtml as accountLoginHtml,
   removeAuthQuery,
@@ -121,13 +120,6 @@ function authErrorHtml(payload: { code?: unknown } | null, status: number): stri
       "Profile Not Ready",
       "Your player profile could not be set up right now. Please try again in a moment.",
       actions(RETRY_BUTTON),
-    );
-  }
-  if (payload?.code === "PLAYER_PROFILE_CONFLICT") {
-    return statePanel(
-      "Profile Link Conflict",
-      "More than one player profile matches this Discord account. Contact staff on Discord so the duplicate link can be fixed.",
-      actions(DISCORD_LINK),
     );
   }
   return statePanel(

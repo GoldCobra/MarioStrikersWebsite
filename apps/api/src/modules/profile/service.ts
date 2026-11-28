@@ -1,5 +1,6 @@
-// The signed-in player's own profile. A profile is created at the first login and reused afterwards,
-// whether the website, futbot or robotic_nightmare created it: dbo.Player.DiscordID is unique.
+// The signed-in player's own profile. Every Discord account gets one at its first login, on the Discord server or
+// not (dbo.EnsurePlayer, docs/adr/0017); a profile that exists is reused, whoever created it: dbo.Player.DiscordID
+// is unique.
 //
 // The editor changes the country and the friend codes in the tables robotic_nightmare's /profile
 // commands use, in their exact form: codes "1234-5678-9012" (GameType 3 / region "SW" for Switch,
@@ -38,6 +39,9 @@ export interface EnsuredPlayer {
   /** True when this call created the profile. */
   readonly created: boolean;
 }
+
+/** Who asks dbo.EnsurePlayer for a profile, as its dbo.CommandLog row names it: the login, or My Profile after it. */
+export type PlayerSource = "website-login" | "website-profile";
 
 /** One dbo.FriendCodes row. */
 export interface StoredFriendCode {
@@ -89,8 +93,8 @@ export interface SaveDecision<T> {
 
 /** Where profiles are kept: the database (repository.ts) or the memory of the fixtures. */
 export interface ProfileStore {
-  /** The player of this Discord id; one with this name is created when there is none. */
-  ensurePlayer(discordId: string, name: string): Promise<EnsuredPlayer>;
+  /** The player of this Discord id; dbo.EnsurePlayer creates one with this name when there is none. */
+  ensurePlayer(discordId: string, name: string, source: PlayerSource): Promise<EnsuredPlayer>;
   findPlayerId(discordId: string): Promise<number | null>;
   readProfile(playerId: number): Promise<StoredProfile>;
   /** dbo.Enumeration's countries, code in lower case, every row. */
@@ -136,12 +140,11 @@ export type SaveOutcome =
   | { readonly kind: "saved"; readonly changed: boolean; readonly profile: EditableProfile }
   | { readonly kind: "invalid"; readonly errors: readonly FieldError[] }
   | { readonly kind: "conflict"; readonly current: EditableProfile }
-  | { readonly kind: "taken"; readonly errors: readonly FieldError[] }
-  | { readonly kind: "not_member" };
+  | { readonly kind: "taken"; readonly errors: readonly FieldError[] };
 
 export interface ProfileService {
-  ensurePlayer(identity: DiscordIdentity): Promise<EnsuredPlayer>;
-  /** null when the member has no player profile yet. */
+  ensurePlayer(identity: DiscordIdentity, source: PlayerSource): Promise<EnsuredPlayer>;
+  /** null when the account has no player profile yet. */
   getEditableProfile(identity: DiscordIdentity): Promise<EditableProfile | null>;
   saveEditableProfile(identity: DiscordIdentity, body: unknown): Promise<SaveOutcome>;
 }
@@ -396,8 +399,8 @@ export function createProfileService({ store, memberList, members, onChange }: P
     | { readonly kind: "conflict"; readonly current: StoredProfile };
 
   return {
-    async ensurePlayer(identity) {
-      return store.ensurePlayer(playerDiscordId(identity), playerNameFromDiscord(identity));
+    async ensurePlayer(identity, source) {
+      return store.ensurePlayer(playerDiscordId(identity), playerNameFromDiscord(identity), source);
     },
 
     async getEditableProfile(identity) {
@@ -414,12 +417,10 @@ export function createProfileService({ store, memberList, members, onChange }: P
     async saveEditableProfile(identity, body) {
       const discordId = playerDiscordId(identity);
       const names = await discordNames(identity);
-      // Membership was checked at login; a member who has left since cannot change the profile.
-      if (names.membership === "not_member") return { kind: "not_member" };
       const requestedVersion = (body as { version?: unknown } | null)?.version;
       const version = typeof requestedVersion === "string" ? requestedVersion : "";
       const countries = await store.countries();
-      const { playerId } = await store.ensurePlayer(discordId, playerNameFromDiscord(identity));
+      const { playerId } = await store.ensurePlayer(discordId, playerNameFromDiscord(identity), "website-profile");
       let added: readonly DesiredCode[] = [];
 
       const decide = (current: StoredProfile, taken: readonly CodeKey[]): SaveDecision<Decided> => {

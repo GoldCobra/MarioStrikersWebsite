@@ -31,7 +31,9 @@ import { createUploadedLogos, type UploadedLogo } from "./modules/clubs/uploaded
 import { getMsblClubProfile, getMsblClubs } from "./modules/clubs/service.ts";
 import { CommunityEventsCache, fetchCommunityEvents, type EventsPayload } from "./modules/events/service.ts";
 import { getLeaderboardRows, type LeaderboardQuery, type LeaderboardRow } from "./modules/leaderboards/service.ts";
+import { createPlayerAdmin, type PlayerAdmin } from "./modules/players/admin.ts";
 import type { PlayerProfile } from "./modules/players/mappers.ts";
+import { createSqlPlayerAdminStore } from "./modules/players/repository.ts";
 import { withListedName } from "./modules/players/server-names.ts";
 import { getPlayerProfile, getPlayerProfileByDiscordId, getPlayersList } from "./modules/players/service.ts";
 import { createSqlProfileStore } from "./modules/profile/repository.ts";
@@ -59,7 +61,7 @@ export interface DataSource {
   getPlayerProfile(playerId: number): Promise<PlayerProfile | null>;
   /** null when no player is linked to this Discord account. */
   getPlayerProfileByDiscordId(discordId: string): Promise<PlayerProfile | null>;
-  /** The signed-in player's own profile: created at the first login, changed in the profile editor. */
+  /** The signed-in player's own profile: created at the first login of any account, changed in the profile editor. */
   readonly profiles: ProfileService;
   /** MY PROFILE's statistics of the player linked to this Discord account; null when none is linked. */
   getProfileStatsByDiscordId(discordId: string): Promise<ProfileStats | null>;
@@ -74,6 +76,8 @@ export interface DataSource {
   readonly login: { readonly sessions: SessionManager; readonly oauth: DiscordOAuthClient } | null;
   /** Absent unless the admin page is switched on and configured (and the login is); then nobody is an admin. */
   readonly admin: AdminAccess | null;
+  /** The Admin Panel's players: search and rename (docs/adr/0017); its routes check the admin. */
+  readonly playerAdmin: PlayerAdmin;
   /** My Club (docs/adr/0012); absent when Discord login is not configured. */
   readonly clubs: ClubManagement | null;
   /** The Recharged API's data (docs/adr/0016); its routes exist only with RECHARGED_API_KEYS. */
@@ -199,6 +203,18 @@ export function createLiveDataSource(config: Config, log: Logger): DataSource {
     },
   });
 
+  // The Admin Panel's player rename: the leaderboards show the stored name, so they are read again at once.
+  const playerAdmin = createPlayerAdmin({
+    store: createSqlPlayerAdminStore(database),
+    onChange: () => {
+      for (const { game, mode } of PUBLIC_LEADERBOARD_VARIANTS) {
+        publicData.refresh(leaderboardCacheKey(game, mode)).catch((err: unknown) => {
+          log.warn({ err }, "[players] Leaderboard refresh after a rename failed");
+        });
+      }
+    },
+  });
+
   const uploadedLogos = createUploadedLogos(
     {
       hashes: () => fetchUploadedLogoHashes(database),
@@ -227,7 +243,6 @@ export function createLiveDataSource(config: Config, log: Logger): DataSource {
           failureCacheTtlMs: 15_000,
         }),
         memberList,
-        ensurePlayer: (identity) => profiles.ensurePlayer(identity),
         isAdmin: async (cookie) => (adminGuard ? (await adminGuard.check(cookie)).ok : false),
         adminRoleIds: config.admin.roleIds,
         logoUrl: (club) =>
@@ -269,6 +284,7 @@ export function createLiveDataSource(config: Config, log: Logger): DataSource {
     getWiimmfiPlayers: () => wiimmfi.getPlayers(),
     login,
     admin,
+    playerAdmin,
     clubs,
     recharged: createSqlRechargedStore(database),
     start() {

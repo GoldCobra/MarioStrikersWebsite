@@ -78,6 +78,10 @@
         "states/error-profile-popup*"
       ],
       "reason": "Owner 2026-11-24 (docs/adr/0015): the player list shows the members of the Discord server only, by server name. Of the 48 fixture players 20 are on the fixture server, so the list is shorter, and players 18 and 24 share the name Rocket Toad, each with the username in brackets. The popup states, the failed-profile one included, open over that list (and the first trigger is another player now); the popups themselves are unchanged."
+    },
+    {
+      "screenshots": ["pages/privacy-policy-*"],
+      "reason": "Owner 2026-11-28 (docs/adr/0017): the privacy policy's Discord login line says that the server nickname is read only from members of the Discord server, that everyone who logs in gets a player profile and that profiles are edited on the website. Only that line changes; it wraps to three lines, so what follows moves down by one line."
     }
   ]
 }

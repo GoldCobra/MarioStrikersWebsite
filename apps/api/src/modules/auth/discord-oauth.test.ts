@@ -8,7 +8,7 @@ import {
   DISCORD_TEST_USER,
   createFakeDiscordFetch,
 } from "../../test-support/fake-discord.ts";
-import { NotGuildMemberError, createDiscordOAuthClient } from "./discord-oauth.ts";
+import { createDiscordOAuthClient } from "./discord-oauth.ts";
 
 const discord = loadConfig(DISCORD_TEST_ENV).discord;
 
@@ -54,11 +54,31 @@ test("completeLogin reports no nickname for members without one", async () => {
   assert.equal(login.user.id, DISCORD_TEST_USER.id);
 });
 
-test("completeLogin rejects non-members and failed exchanges", async () => {
-  await assert.rejects(
-    createDiscordOAuthClient(discord, createFakeDiscordFetch({ member: false }).fetch).completeLogin("abc"),
-    NotGuildMemberError,
-  );
+/** The fake Discord, with the member check answered by `status`. */
+function memberCheckAnswering(status: number): typeof fetch {
+  const fake = createFakeDiscordFetch();
+  return (input: string | URL | Request, init?: RequestInit) =>
+    fake
+      .fetch(input, init)
+      .then((response) =>
+        String(input instanceof Request ? input.url : input).endsWith("/member")
+          ? new Response(JSON.stringify({ message: "refused" }), { status })
+          : response,
+      );
+}
+
+test("an account that is not on the server logs in too, without a nickname and roles (docs/adr/0017)", async () => {
+  const notMember = { user: DISCORD_TEST_USER, nick: "", roles: [] };
+  const unknownMember = createFakeDiscordFetch({ member: false }).fetch;
+  assert.deepEqual(await createDiscordOAuthClient(discord, unknownMember).completeLogin("abc"), notMember);
+  assert.deepEqual(await createDiscordOAuthClient(discord, memberCheckAnswering(403)).completeLogin("abc"), notMember);
+});
+
+test("completeLogin rejects failed exchanges and member checks that fail otherwise", async () => {
   const failing = (() => Promise.resolve(new Response("{}", { status: 401 }))) as typeof fetch;
   await assert.rejects(createDiscordOAuthClient(discord, failing).completeLogin("abc"), /token exchange failed/);
+  await assert.rejects(
+    createDiscordOAuthClient(discord, memberCheckAnswering(500)).completeLogin("abc"),
+    /guild member request failed/,
+  );
 });

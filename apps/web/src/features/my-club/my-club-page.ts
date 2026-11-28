@@ -55,6 +55,12 @@ function errorHtml(response: ClubResponse<MyClubState>): string {
         "Only members of the Mario Strikers Discord server can manage clubs.",
         stateActions(DISCORD_LINK),
       );
+    case "PROFILE_REQUIRED":
+      return statePanel(
+        "Profile Not Ready",
+        "Your player profile is not set up yet. Open My Profile, then come back.",
+        stateActions('<a class="profile-action-button" href="/profile">Open My Profile</a>'),
+      );
     case "DISCORD_UNAVAILABLE":
       return statePanel(
         "Discord Unavailable",

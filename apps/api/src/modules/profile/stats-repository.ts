@@ -4,7 +4,7 @@
 
 import type { Queries } from "../../db/database.ts";
 import { sql, type Statement } from "../../db/sql.ts";
-import { findLinkedPlayerId } from "../players/service.ts";
+import { findPlayerIdByDiscordId } from "../players/service.ts";
 import { buildProfileStats, type ProfileStats } from "./stats.ts";
 
 const ACTIVE_SEASON = sql`s.IsActive = 1 AND s.LifecycleStatus = 'active'`;
@@ -69,11 +69,11 @@ function buildProfileStatsQuery(playerId: number): Statement {
 }
 
 /**
- * The statistics of the player linked to this Discord account (from the signed session, never from the
- * request); null when none is linked. One batch, read fresh on every call like the rest of /api/profile/me.
+ * The statistics of this Discord account's player (from the signed session, never from the request); null when the
+ * account has no profile. One batch, read fresh on every call like the rest of /api/profile/me.
  */
 export async function getProfileStatsByDiscordId(db: Queries, discordId: string): Promise<ProfileStats | null> {
-  const playerId = await findLinkedPlayerId(db, discordId);
+  const playerId = await findPlayerIdByDiscordId(db, discordId);
   if (playerId === null) return null;
   return buildProfileStats(await db.sets(buildProfileStatsQuery(playerId)));
 }

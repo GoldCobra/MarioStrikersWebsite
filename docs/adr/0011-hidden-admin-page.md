@@ -1,6 +1,7 @@
 # 0011: A hidden admin page behind the Discord admin role
 
-Status: accepted (2026-10-06), amended 2026-11-23 (no time limit, no marked login)
+Status: accepted (2026-10-06), amended 2026-11-23 (no time limit, no marked login) and 2026-11-28 (player
+rename, [ADR 0017](0017-everyone-who-logs-in-gets-a-profile.md))
 
 ## Context
 
@@ -39,8 +40,9 @@ whether a role was taken away since.
   only a confirmed admin's answer has one. The public bundle holds no admin
   text, path or code.
 - **Audit**: `dbo.WebsiteAdminAudit` (created once by `ops:admin-audit`, since removed) records the
-  page's opening once per session and day and, later, every admin action, with
-  the address, kept 180 days; never a token, cookie or the page's path.
+  page's opening once per session and day and every admin action (the club
+  moderation, `club.*`, and the player rename, `player.rename`), with the
+  address, kept 180 days; never a token, cookie or the page's path.
 
 ## Consequences
 

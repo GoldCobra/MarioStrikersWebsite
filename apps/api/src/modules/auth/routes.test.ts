@@ -18,7 +18,7 @@ import { OAUTH_STATE_COOKIE, SessionManager } from "./session.ts";
 interface LoginApp {
   app: FastifyInstance;
   sessions: SessionManager;
-  ensured: DiscordIdentity[];
+  ensured: { identity: DiscordIdentity; source: string }[];
 }
 
 async function createLoginApp({
@@ -26,7 +26,7 @@ async function createLoginApp({
   ensure = () => Promise.resolve({ playerId: 42, created: true }),
 }: { member?: boolean; ensure?: ProfileService["ensurePlayer"] } = {}): Promise<LoginApp> {
   let sessions: SessionManager | undefined;
-  const ensured: DiscordIdentity[] = [];
+  const ensured: LoginApp["ensured"] = [];
   const { app } = await createTestApp({
     env: DISCORD_TEST_ENV,
     data: (config: Config) => {
@@ -34,9 +34,9 @@ async function createLoginApp({
       return {
         login: { sessions, oauth: createDiscordOAuthClient(config.discord, createFakeDiscordFetch({ member }).fetch) },
         profiles: {
-          ensurePlayer: (identity) => {
-            ensured.push(identity);
-            return ensure(identity);
+          ensurePlayer: (identity, source) => {
+            ensured.push({ identity, source });
+            return ensure(identity, source);
           },
           getEditableProfile: () => Promise.resolve(null),
           saveEditableProfile: () => Promise.reject(new Error("unused")),
@@ -96,7 +96,10 @@ test("Discord callback creates the member's player profile, once per login", asy
   const { state, stateCookie } = await startLogin(app);
   await callback(app, state, stateCookie);
   assert.deepEqual(ensured, [
-    { id: DISCORD_TEST_USER.id, username: "goldcobra", globalName: "GoldCobra", nick: DISCORD_TEST_NICK },
+    {
+      identity: { id: DISCORD_TEST_USER.id, username: "goldcobra", globalName: "GoldCobra", nick: DISCORD_TEST_NICK },
+      source: "website-login",
+    },
   ]);
 });
 
@@ -108,16 +111,24 @@ test("a failed profile creation does not stop the login", async () => {
   assert.ok(setCookies(response.headers["set-cookie"]).some((value) => value.startsWith("msc_session=")));
 });
 
-test("Discord callback rejects non-members without a session or a profile", async () => {
-  const { app, ensured } = await createLoginApp({ member: false });
+test("an account that is not on the server logs in and gets its profile, without a nickname (docs/adr/0017)", async () => {
+  const { app, sessions, ensured } = await createLoginApp({ member: false });
   const { state, stateCookie } = await startLogin(app);
   const response = await callback(app, state, stateCookie);
-  assert.equal(response.headers.location, "/profile?auth=not_member");
-  assert.deepEqual(
-    setCookies(response.headers["set-cookie"]).map((cookie) => cookie.split("=")[0]),
-    [OAUTH_STATE_COOKIE],
-  );
-  assert.deepEqual(ensured, []);
+  assert.equal(response.headers.location, "/profile?auth=success");
+  const session = setCookies(response.headers["set-cookie"]).find((cookie) => cookie.startsWith("msc_session="));
+  assert.ok(session);
+  // The session is the one of a member without a nickname.
+  const read = sessions.readSession(cookiePair(session));
+  assert.ok(read);
+  assert.equal(read.discord_user_id, DISCORD_TEST_USER.id);
+  assert.equal(read.guild_nick, "");
+  assert.deepEqual(ensured, [
+    {
+      identity: { id: DISCORD_TEST_USER.id, username: "goldcobra", globalName: "GoldCobra", nick: "" },
+      source: "website-login",
+    },
+  ]);
 });
 
 test("invalid, forged and cross-browser OAuth states are rejected", async () => {

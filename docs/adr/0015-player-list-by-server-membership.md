@@ -24,8 +24,9 @@ whole member list of the server in the background
   (owner, 2026-11-24), and nobody else. A profile of someone who left stays in
   the database, keeps its own pages and still opens from leaderboards and
   rosters. The 44 profiles without any content were deleted once before the
-  change (backup first); from then on every new profile is listed, even an
-  empty one.
+  change (backup first); from then on every new profile of a member is listed,
+  even an empty one (the login creates profiles for accounts off the server too,
+  ADR 0017; they are not listed).
 - **The name is the server's**: the nickname, else the global display name,
   else the username, without the club tags Robotic Nightmare puts in front
   (`[KFC] Virt` becomes `Virt`). A tag is recognized by the club tags

@@ -1,14 +1,14 @@
 // The signed-in player's own profile: reading it, creating it when the login could not, the editor's
 // reading and saving of the country, the friend codes and the title, and MY PROFILE's statistics. Every route takes the player
-// from the signed session only; no request can name another player.
+// from the signed session only; no request can name another player. Every account may edit its profile, on the
+// Discord server or not (docs/adr/0017).
 
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { HttpError } from "../../http/errors.ts";
 import { isCrossSiteRequest, rateLimit, sendNoStore, type RouteContext } from "../../http/route-context.ts";
 import { SessionManager } from "../auth/session.ts";
-import type { PlayerProfile } from "../players/mappers.ts";
 import { identityFromSession, toEditableResponse } from "./mappers.ts";
-import { toProfileStatsResponse, type ProfileStats } from "./stats.ts";
+import { toProfileStatsResponse } from "./stats.ts";
 
 const AUTH_REQUIRED = { error: "Authentication required.", code: "AUTH_REQUIRED" } as const;
 const NOT_LINKED = { error: "No linked player profile.", code: "PLAYER_PROFILE_NOT_LINKED" } as const;
@@ -25,25 +25,18 @@ export function registerProfileRoutes(app: FastifyInstance, { config, data }: Ro
     if (!session) return sendNoStore(reply, AUTH_REQUIRED, 401);
     const me = SessionManager.toAuthMeResponse(session);
     const account = me.authenticated ? me.user : null;
-    let profile: PlayerProfile | null;
-    try {
-      profile = await data.getPlayerProfileByDiscordId(session.discord_user_id);
-    } catch (error) {
-      if (error instanceof HttpError && error.code === "PLAYER_PROFILE_CONFLICT") {
-        return sendNoStore(reply, { error: error.message, code: error.code, account }, 409);
-      }
-      throw error;
-    }
+    const profile = await data.getPlayerProfileByDiscordId(session.discord_user_id);
     if (!profile) return sendNoStore(reply, { ...NOT_LINKED, account }, 404);
     return sendNoStore(reply, { account, profile });
   });
 
-  // The login creates the profile; when that failed (database unavailable), the profile page asks again.
+  // The login creates the profile of every account; when that failed (database unavailable), the profile page asks
+  // again.
   app.post("/api/profile/me", rateLimit(config, 10), async (request, reply) => {
     refuseCrossSite(request);
     const session = sessions?.readSession(request.headers.cookie) ?? null;
     if (!session) return sendNoStore(reply, AUTH_REQUIRED, 401);
-    const player = await data.profiles.ensurePlayer(identityFromSession(session));
+    const player = await data.profiles.ensurePlayer(identityFromSession(session), "website-profile");
     return sendNoStore(reply, { player_id: player.playerId, created: player.created });
   });
 
@@ -51,15 +44,7 @@ export function registerProfileRoutes(app: FastifyInstance, { config, data }: Ro
   app.get("/api/profile/me/stats", rateLimit(config, 60), async (request, reply) => {
     const session = sessions?.readSession(request.headers.cookie) ?? null;
     if (!session) return sendNoStore(reply, AUTH_REQUIRED, 401);
-    let stats: ProfileStats | null;
-    try {
-      stats = await data.getProfileStatsByDiscordId(session.discord_user_id);
-    } catch (error) {
-      if (error instanceof HttpError && error.code === "PLAYER_PROFILE_CONFLICT") {
-        return sendNoStore(reply, { error: error.message, code: error.code }, 409);
-      }
-      throw error;
-    }
+    const stats = await data.getProfileStatsByDiscordId(session.discord_user_id);
     if (!stats) return sendNoStore(reply, NOT_LINKED, 404);
     return sendNoStore(reply, toProfileStatsResponse(stats));
   });
@@ -108,12 +93,6 @@ export function registerProfileRoutes(app: FastifyInstance, { config, data }: Ro
             current: toEditableResponse(outcome.current),
           },
           409,
-        );
-      case "not_member":
-        return sendNoStore(
-          reply,
-          { error: "Only members of the Discord server can change their profile.", code: "NOT_GUILD_MEMBER" },
-          403,
         );
     }
   });

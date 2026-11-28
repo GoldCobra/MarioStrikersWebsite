@@ -16,9 +16,10 @@ const SETTINGS = { is_open: true, regions: ["EU"], club_codes: ["ABC1234"] };
 
 /**
  * Club 5 "Hammer Bros" [HB], open: captain Cap (1), officer Olga (2), member Zed (4). Club-less: New (8), Ivy (9),
- * Gone (10, not on the server), Adam (11, an admin). Everyone on the server joined 400 days ago.
+ * Gone (10, not on the server), Adam (11, an admin). Nora (12) is on the server without a player profile. Everyone on
+ * the server joined 400 days ago.
  */
-function world(options: { mode?: "off" | "admins" | "on"; discordDown?: boolean } = {}) {
+function world(options: { mode?: "off" | "admins" | "on"; discordDown?: boolean; noMemberList?: boolean } = {}) {
   const clock = { now: NOW };
   const discordId = (playerId: number): string => `1000000000000000${String(playerId).padStart(2, "0")}`;
   const names: Record<number, string> = { 1: "Cap", 2: "Olga", 4: "Zed", 8: "New", 9: "Ivy", 10: "Gone", 11: "Adam" };
@@ -74,7 +75,7 @@ function world(options: { mode?: "off" | "admins" | "on"; discordDown?: boolean 
   ];
   const snapshot: GuildMemberSnapshot = {
     takenAt: NOW,
-    members: new Map([listed(1), listed(2), listed(4), listed(8), listed(9), listed(11, [ADMIN_ROLE])]),
+    members: new Map([listed(1), listed(2), listed(4), listed(8), listed(9), listed(11, [ADMIN_ROLE]), listed(12)]),
   };
   const changes: string[] = [];
   const clubs = createClubManagement({
@@ -98,11 +99,9 @@ function world(options: { mode?: "off" | "admins" | "on"; discordDown?: boolean 
         );
       },
     },
-    memberList: { get: () => Promise.resolve(snapshot) },
-    ensurePlayer: (identity) => {
-      const player = [...store.players.values()].find((entry) => entry.discordId === identity.id);
-      if (!player) throw new Error(`no player for ${identity.id}`);
-      return Promise.resolve({ playerId: player.playerId });
+    memberList: {
+      get: () => Promise.resolve(options.noMemberList ? null : snapshot),
+      peek: () => (options.noMemberList ? null : snapshot),
     },
     isAdmin: (cookie) => Promise.resolve(cookie === "admin"),
     adminRoleIds: [ADMIN_ROLE],
@@ -114,7 +113,7 @@ function world(options: { mode?: "off" | "admins" | "on"; discordDown?: boolean 
     cookie,
     identity: {
       id: discordId(playerId),
-      username: names[playerId] ?? "",
+      username: names[playerId] ?? (playerId === 12 ? "nora" : ""),
       globalName: "",
       nick: "",
     } satisfies DiscordIdentity,
@@ -164,6 +163,28 @@ test("every change checks the server live and fails closed when Discord cannot b
   const down = world({ discordDown: true });
   assert.equal((await down.clubs.join(down.as(8), 5)).kind, "discord_unavailable");
   assert.equal(store.memberClub(8), null);
+});
+
+test("no club path creates a profile: without one, every path answers profile_required (docs/adr/0017)", async () => {
+  const { clubs, as, store, changes } = world();
+  const before = store.players.size;
+  assert.equal((await clubs.view(as(12))).kind, "profile_required");
+  assert.equal((await clubs.join(as(12), 5)).kind, "profile_required");
+  assert.equal((await clubs.create(as(12), { name: "Nora Club", tag: "NORA", ...SETTINGS })).kind, "profile_required");
+  assert.equal((await clubs.inviteCandidates(as(12), "", 1)).kind, "profile_required");
+  const admin = { ...as(12, "admin").identity };
+  assert.equal((await clubs.adminRemoveLogo(admin, 5)).kind, "profile_required");
+  assert.equal(store.players.size, before);
+  assert.equal(store.memberClub(12), null);
+  assert.deepEqual(changes, []);
+});
+
+test("an account the member list does not show sees why My Club is not for it; without a list the view opens", async () => {
+  const { clubs, as } = world();
+  assert.equal((await clubs.view(as(10))).kind, "not_member", "Gone has a profile but left the server");
+  const unlisted = world({ noMemberList: true });
+  assert.equal((await unlisted.clubs.view(unlisted.as(10))).kind, "ok");
+  assert.equal((await unlisted.clubs.join(unlisted.as(10), 5)).kind, "not_member", "a change still asks live");
 });
 
 test("the view shows the role, the permissions, the roster in club order and the club codes", async () => {

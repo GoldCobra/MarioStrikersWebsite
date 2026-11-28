@@ -176,10 +176,11 @@ runtime data, not source data. Account/profile responses use `no-store`. Season
 responses also use `no-store`: season data remains cached internally, but
 `server_now_utc` is generated at response time for countdown synchronization.
 
-Discord OAuth requests `identify` and `guilds.members.read`, checks membership
-in the configured guild, and sets a signed HTTP-only session cookie (with the
-member's server nickname at login). The access token is used only during the
-callback and never stored. The main navigation's last button, LOGIN (after
+Discord OAuth requests `identify` and `guilds.members.read` and sets a signed
+HTTP-only session cookie. Every Discord account may log in
+([ADR 0017](adr/0017-everyone-who-logs-in-gets-a-profile.md)); a member of the
+configured guild also brings the server nickname at login. The access token is
+used only during the callback and never stored. The main navigation's last button, LOGIN (after
 PARTNERS, `rel="nofollow"`, active on the account's pages `/profile` and `/my-club`), is static and starts the
 login; without a configured login it leads to the profile page's explanation.
 Signed in (`/api/auth/me`), `features/nav/nav.ts` turns it into the account
@@ -188,14 +189,17 @@ the links the account carries (`account_links`: ADMIN PANEL for an admin, nothin
 anyone else), MY PROFILE, MY CLUB (while `my_club` says My Club is open for the member) and LOGOUT; the
 menu is built once, with every entry. All six buttons stand 1px apart and shrink only where the
 row would otherwise reach the logo.
-`/api/profile/me` maps the Discord user to `Player.DiscordID` (unique). A member
-without a player profile gets one at login (`modules/profile/`): one batch locks
-the Discord id's key range, inserts `dbo.Player` named after the member's server
-display name (nickname, else global name, else username, without a leading
-`[TAG]` of the bot's nickname sync) and logs it in `dbo.CommandLog`, so parallel
-logins and the bots' own inserts never create a second row. When that fails, the
-login still succeeds and the profile page asks again (`POST /api/profile/me`).
-On the profile page (`/profile`, `features/profile/`) the member changes the
+`/api/profile/me` finds the profile by one exact match on `Player.DiscordID`
+(unique, bare ids only: the check `CK_Player_DiscordID`). An account without a
+profile, on the server or not, gets one at login through `dbo.EnsurePlayer`, the
+one routine that creates profiles (`modules/profile/player-identity.ts`, created
+by `npm run ops:player-identity`): it locks the Discord id's key range, inserts
+`dbo.Player` named after the nickname without a leading `[TAG]` of the bot's
+nickname sync, else the global name, else the username, and logs it with its
+source in `dbo.CommandLog`, so parallel logins never create a second row. When
+that fails, the login still succeeds and the profile page asks again
+(`POST /api/profile/me`).
+On the profile page (`/profile`, `features/profile/`) the player changes the
 title, the country and the friend codes in place: a pencil opens one field (the
 title, the country, the Switch code, an MSC code) without saving it, "+" adds an MSC code and "−"
 removes an open one; a click outside an open field closes it again, keeping what was entered (an empty
@@ -211,9 +215,8 @@ transaction, refused with `409 PROFILE_CHANGED` when the profile changed since
 the page loaded it (a version hash; the page then lays the draft on top of what
 is saved now and marks what was changed on both sides), and with
 `409 FRIEND_CODE_TAKEN` for a code another profile has. The rules live once in `packages/shared/src/friend-codes.ts`; an older MSC
-code saved without a platform may stay so, a new or changed one needs it. Saves
-are refused for members who left the server, checked with the bot token
-(`integrations/discord/members.ts`).
+code saved without a platform may stay so, a new or changed one needs it. Every
+account may save its profile, on the server or not.
 A bot token enables Discord name lookups and event discovery.
 
 **Admins** (`modules/admin/`, [ADR 0011](adr/0011-hidden-admin-page.md)). `guard.ts`
@@ -230,7 +233,12 @@ complete (`.env.example`). The Admin Panel moderates clubs (club management B2):
 club with its backend id, and renames one (name and/or tag, the shared rules, unique), removes its
 logo or deletes it, through the club service (`management.ts` `admin*`, rules in `rules.ts`) while
 My Club is in mode `admins` or `on`; each action is a `club.*` line in the audit log with what was
-asked and how it ended (`features/admin/admin-clubs.ts` draws it, only in the private bundle).
+asked and how it ended (`features/admin/admin-clubs.ts` draws it, only in the private bundle). It also
+renames players ([ADR 0017](adr/0017-everyone-who-logs-in-gets-a-profile.md), `modules/players/admin.ts`):
+it finds up to 20 by name, Discord id or player id and saves a name of 3–24 characters
+(`packages/shared/src/player-names.ts`; anything else is refused, never cut); only `dbo.Player.Name`
+changes, logged as a `player.rename` audit line and a `WebsiteAdminPlayerRename` `CommandLog` row
+(`features/admin/admin-players.ts` draws it).
 
 **Player titles** ([ADR 0008](adr/0008-player-titles.md), [ADR 0009](adr/0009-per-game-titles-and-test-unlocks.md),
 `modules/titles/`).
@@ -287,7 +295,10 @@ or a refusal, and the store applies the plan in the same transaction.
 mode of `dbo.ClubSystemState` (`off`, `admins` = confirmed admins only, `on`; cached
 30 s for reads, read again under the lock of every change), the member's server
 membership asked live on every change (refused when Discord cannot be asked), the
-request checked by `packages/shared/src/clubs.ts`. An uploaded logo
+member's profile looked up, never created (`409 PROFILE_REQUIRED` without one,
+[ADR 0017](adr/0017-everyone-who-logs-in-gets-a-profile.md); the view tells an account
+the member list does not hold that clubs are for members), the request checked by
+`packages/shared/src/clubs.ts`. An uploaded logo
 ([ADR 0013](adr/0013-club-logo-uploads-with-sharp.md), `logo-upload.ts`) is checked
 (type from its bytes, 2 MB, 256–2048 px, no animation), decoded and re-encoded with
 sharp as a 512 px WebP without metadata (`logo-image.ts`; a link logo gets the same
@@ -381,7 +392,7 @@ All endpoints below use the same origin as the website.
 | GET | `/api/auth/discord/callback` | Complete login |
 | GET | `/api/auth/me` | Current login state, whether login is available, an admin's `account_links`, and `my_club` while My Club is open for the member |
 | POST | `/api/auth/logout` | Clear session |
-| GET | `/api/profile/me` | Authenticated user's linked profile |
+| GET | `/api/profile/me` | The signed-in account's profile (one exact lookup by its Discord id) |
 | POST | `/api/profile/me` | Create the authenticated user's profile when the login could not |
 | GET | `/api/profile/me/editable` | The editor's profile: Discord names, title, country, friend codes, the member's titles, countries |
 | GET | `/api/profile/me/stats` | MY PROFILE's statistics per game (MSBL, MSC, SMS) of the signed-in player; `null` for a value not available |
@@ -406,6 +417,8 @@ All endpoints below use the same origin as the website.
 | POST | `/api/admin/clubs/:clubId/rename` | Admin only: a club's new name and/or tag (JSON: `name`, `tag`), logged |
 | DELETE | `/api/admin/clubs/:clubId/logo` | Admin only: remove a club's logo, logged |
 | POST | `/api/admin/clubs/:clubId/delete` | Admin only: delete a club (JSON: `confirm_tag`, the exact tag), logged |
+| GET | `/api/admin/players?query=` | Admin only: up to 20 players by name (any case), Discord id or player id |
+| POST | `/api/admin/players/:playerId/rename` | Admin only: a player's new name (JSON: `name`, 3–24 characters, refused otherwise), logged |
 | GET | `/api/recharged/v1/players/:discordId` | Recharged key only (404 without keys, 401 without one): the player's MSC 1v1 rating of the active season |
 | GET | `/api/recharged/v1/ranks` | Recharged key only: the rank ladder, the starting ELO and the placement matches |
 | POST | `/api/recharged/v1/matches` | Recharged key only: store a match report (JSON), once per match id and key environment |

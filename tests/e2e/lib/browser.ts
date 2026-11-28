@@ -159,8 +159,13 @@ export async function hideDevNotice(page: Page): Promise<void> {
 }
 
 // Simulated Discord login: "linked" has a player profile, "unlinked" does not, "admin" holds the fixture
-// admin role (docs/adr/0011).
-const LOGIN_CODES = { linked: "sample", unlinked: "sample-unlinked", admin: "sample-admin" } as const;
+// admin role (docs/adr/0011), "guest" is not on the Discord server (docs/adr/0017).
+const LOGIN_CODES = {
+  linked: "sample",
+  unlinked: "sample-unlinked",
+  admin: "sample-admin",
+  guest: "sample-guest",
+} as const;
 
 export async function login(page: Page, kind: keyof typeof LOGIN_CODES): Promise<void> {
   const start = await page.request.get("/api/auth/discord/start?returnTo=/", { maxRedirects: 0 });

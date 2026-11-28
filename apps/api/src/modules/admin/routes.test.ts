@@ -7,6 +7,7 @@ import { UNKNOWN_MEMBER, type GuildMember } from "../../integrations/discord/mem
 import { createFixtureDataSource } from "../../fixtures/data-source.ts";
 import { TEST_NOW, cookiePair, createTestApp, setCookies, tamper } from "../../test-support/app.ts";
 import type { ClubManagement } from "../clubs/management.ts";
+import { createPlayerAdmin, type AdminPlayer, type PlayerAdmin } from "../players/admin.ts";
 import {
   DISCORD_TEST_ADMIN_ROLE,
   DISCORD_TEST_ENV,
@@ -46,6 +47,7 @@ async function createAdminApp({
   adminOn = true,
   loginRoles = [DISCORD_TEST_ADMIN_ROLE] as readonly string[],
   clubs = null as ClubManagement | null,
+  playerAdmin = undefined as PlayerAdmin | undefined,
 } = {}): Promise<AdminApp> {
   let sessions: SessionManager | undefined;
   const member = { value: ADMIN_MEMBER };
@@ -83,6 +85,7 @@ async function createAdminApp({
         admin: adminOn ? admin : null,
         // My Club's menu flag is the clubs module's (auth/routes.test.ts); the club tests pass their own.
         clubs,
+        ...(playerAdmin ? { playerAdmin } : {}),
         profiles: {
           ensurePlayer: () => Promise.resolve({ playerId: 42, created: false }),
           getEditableProfile: () => Promise.resolve(null),
@@ -195,7 +198,12 @@ test("every refused admin request looks exactly like an unknown path", async () 
     ],
   ];
   for (const [name, headers] of refusals) {
-    for (const url of ["/api/admin/overview", "/API/ADMIN/OVERVIEW/", "/api/admin/clubs"]) {
+    for (const url of [
+      "/api/admin/overview",
+      "/API/ADMIN/OVERVIEW/",
+      "/api/admin/clubs",
+      "/api/admin/players?query=a",
+    ]) {
       assert.deepEqual(visible(await app.inject({ url, headers: headers() })), unknown, `${name} GET ${url}`);
       // HEAD: the same status and headers; an HTTP server never sends a HEAD body (inject keeps the unknown
       // path's), so the body is not compared.
@@ -290,9 +298,20 @@ test("the login marks nothing: a role given in Discord later counts for the same
 });
 
 test("B2: the Admin Panel lists every club with its backend id, and each club action is logged", async () => {
-  const clubs = createFixtureDataSource({ fixedNow: TEST_NOW, clubMode: "admins" }).clubs;
-  const { app, cookie, audit } = await createAdminApp({ clubs });
+  const fixture = createFixtureDataSource({ fixedNow: TEST_NOW, clubMode: "admins" });
+  const { app, cookie, audit } = await createAdminApp({ clubs: fixture.clubs });
   const session = cookie();
+  // An admin acts as a player, and no club path creates a profile (docs/adr/0017): without one, an action is refused.
+  const withoutProfile = await app.inject({
+    method: "DELETE",
+    url: "/api/admin/clubs/1/logo",
+    headers: { cookie: session },
+  });
+  assert.equal(withoutProfile.statusCode, 409);
+  assert.equal(withoutProfile.json<{ code: string }>().code, "PROFILE_REQUIRED");
+  // The login creates the admin's profile.
+  const { id, username, global_name: globalName } = DISCORD_TEST_USER;
+  await fixture.profiles.ensurePlayer({ id, username, globalName, nick: "" }, "website-login");
   const list = await app.inject({ url: "/api/admin/clubs", headers: { cookie: session } });
   assert.equal(list.statusCode, 200);
   assert.equal(list.headers["cache-control"], "no-store");
@@ -338,6 +357,7 @@ test("B2: the Admin Panel lists every club with its backend id, and each club ac
       .filter((event) => event.action.startsWith("club."))
       .map(({ action, target, outcome, details }) => [action, target, outcome, details ?? ""]),
     [
+      ["club.logo.remove", "club 1", "denied", "profile_required"],
       ["club.rename", `club ${String(club.club_id)}`, "allowed", "to Fixture Renamed [FIX]"],
       ["club.rename", `club ${String(club.club_id)}`, "denied", "to Fixture Renamed [MOD] · invalid"],
       ["club.delete", `club ${String(club.club_id)}`, "denied", "CONFIRMATION_MISMATCH"],
@@ -345,5 +365,134 @@ test("B2: the Admin Panel lists every club with its backend id, and each club ac
       ["club.delete", `club ${String(club.club_id)}`, "allowed", ""],
     ],
     "the cross-site request never reached the action",
+  );
+});
+
+/** The Admin Panel's players over a list in memory, with the names the store was asked to save. */
+function playersInMemory(rows: readonly AdminPlayer[]) {
+  const players = new Map(rows.map((row) => [row.playerId, row]));
+  const saved: string[] = [];
+  const playerAdmin = createPlayerAdmin({
+    store: {
+      search: (text, playerId) =>
+        Promise.resolve(
+          [...players.values()].filter(
+            (player) =>
+              player.playerId === playerId ||
+              player.discordId === text ||
+              player.name.toLowerCase().includes(text.toLowerCase()),
+          ),
+        ),
+      rename: (playerId, name) => {
+        const before = players.get(playerId);
+        if (!before) return Promise.resolve(null);
+        saved.push(name);
+        players.set(playerId, { ...before, name });
+        return Promise.resolve({ before, changed: before.name !== name });
+      },
+    },
+  });
+  return { playerAdmin, saved };
+}
+
+test("the Admin Panel finds players by name, Discord id or player id", async () => {
+  const { playerAdmin } = playersInMemory([
+    { playerId: 223, name: "goldcobra111", discordId: "195905866527014912" },
+    { playerId: 9, name: "einBirnenbaum", discordId: "125000000000000009" },
+  ]);
+  const { app, cookie } = await createAdminApp({ playerAdmin });
+  const search = async (query: string) => {
+    const response = await app.inject({
+      url: `/api/admin/players?query=${encodeURIComponent(query)}`,
+      headers: { cookie: cookie() },
+    });
+    assert.equal(response.statusCode, 200);
+    assert.equal(response.headers["cache-control"], "no-store");
+    return response.json<{ players: { player_id: number; name: string; discord_id: string }[] }>().players;
+  };
+  assert.deepEqual(await search("GOLD"), [{ player_id: 223, name: "goldcobra111", discord_id: "195905866527014912" }]);
+  assert.deepEqual(
+    (await search("125000000000000009")).map((player) => player.player_id),
+    [9],
+  );
+  assert.deepEqual(
+    (await search("9")).map((player) => player.player_id),
+    [9],
+  );
+  assert.deepEqual(await search("   "), []);
+});
+
+test("a rename has 3–24 characters: refused otherwise, never cut, trimmed, every outcome logged", async () => {
+  const { playerAdmin, saved } = playersInMemory([{ playerId: 1632, name: "Virtue", discordId: "300000000000001632" }]);
+  const { app, cookie, audit, lookups } = await createAdminApp({ playerAdmin });
+  const rename = (name: unknown, options: { playerId?: string; origin?: string } = {}) =>
+    app.inject({
+      method: "POST",
+      url: `/api/admin/players/${options.playerId ?? "1632"}/rename`,
+      headers: {
+        cookie: cookie(),
+        "content-type": "application/json",
+        ...(options.origin ? { origin: options.origin, host: "mariostrikers.gg" } : {}),
+      },
+      payload: JSON.stringify({ name }),
+    });
+  const refusal = async (name: unknown) => {
+    const response = await rename(name);
+    assert.equal(response.statusCode, 400, JSON.stringify(name));
+    const body = response.json<{ code: string; fields: { field: string; code: string; message: string }[] }>();
+    assert.equal(body.code, "VALIDATION_FAILED");
+    return body.fields;
+  };
+
+  assert.deepEqual(await refusal("Vi"), [
+    { field: "name", code: "LENGTH", message: "A name has 3–24 characters; this one has 2." },
+  ]);
+  assert.equal((await refusal("x".repeat(25)))[0]?.code, "LENGTH");
+  assert.equal((await refusal("Vir\nt"))[0]?.code, "CHARACTERS");
+  assert.equal((await refusal(undefined))[0]?.code, "REQUIRED");
+  assert.deepEqual(saved, [], "a refused name never reaches the database, cut or not");
+
+  const lookupsBefore = lookups.length;
+  for (const [name, stored] of [
+    ["Vir", "Vir"],
+    ["x".repeat(24), "x".repeat(24)],
+    ["⚽🔥⚽", "⚽🔥⚽"],
+    ["  Virt  ", "Virt"],
+  ] as const) {
+    const response = await rename(name);
+    assert.equal(response.statusCode, 200, name);
+    assert.deepEqual(response.json(), {
+      player: { player_id: 1632, name: stored, discord_id: "300000000000001632" },
+      changed: true,
+    });
+  }
+  assert.deepEqual(saved, ["Vir", "x".repeat(24), "⚽🔥⚽", "Virt"]);
+  assert.ok(lookups.length > lookupsBefore, "a change asks Discord for the role without the cache");
+
+  const unchanged = await rename("Virt");
+  assert.equal(unchanged.json<{ changed: boolean }>().changed, false);
+  const missing = await rename("Nobody", { playerId: "77" });
+  assert.equal(missing.statusCode, 404);
+  assert.equal(missing.json<{ code: string }>().code, "PLAYER_NOT_FOUND");
+  assert.equal((await rename("Elsewhere", { origin: "https://evil.example" })).statusCode, 403);
+  assert.equal((await rename("Bad Id", { playerId: "abc" })).statusCode, 400);
+
+  assert.deepEqual(
+    audit.events
+      .filter((event) => event.action === "player.rename")
+      .map(({ target, outcome, details }) => [target, outcome, details ?? ""]),
+    [
+      ["player 1632", "denied", "to Vi · LENGTH"],
+      ["player 1632", "denied", `to ${"x".repeat(25)} · LENGTH`],
+      ["player 1632", "denied", "to Vir\nt · CHARACTERS"],
+      ["player 1632", "denied", "to  · REQUIRED"],
+      ["player 1632", "allowed", "from Virtue to Vir"],
+      ["player 1632", "allowed", `from Vir to ${"x".repeat(24)}`],
+      ["player 1632", "allowed", `from ${"x".repeat(24)} to ⚽🔥⚽`],
+      ["player 1632", "allowed", "from ⚽🔥⚽ to Virt"],
+      ["player 1632", "allowed", "unchanged: Virt"],
+      ["player 77", "denied", "to Nobody · PLAYER_NOT_FOUND"],
+    ],
+    "the cross-site request and the bad id never reached the rename",
   );
 });
