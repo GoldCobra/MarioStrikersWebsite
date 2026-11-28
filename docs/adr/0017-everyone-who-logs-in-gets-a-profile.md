@@ -38,6 +38,11 @@ Panel, with 3 to 24 characters.
   could not (`website-profile`). A new profile is named after the nickname
   without a leading club tag, else the global name, else the username, else
   `Player <id>`.
+- **The Recharged login uses the same routine** (`POST /api/recharged/v1/players`,
+  ADR 0016): the Recharged server sends a player's Discord access token, and
+  only a token Discord confirms for Recharged's application finds or creates
+  the profile (source `recharged-login`), named by the same rule with the
+  nickname from the server's member list.
 - **Every account edits its own profile**; the editor refuses nobody for not
   being on the server.
 - **Club paths only look up.** My Club and the Admin Panel's club actions need

@@ -8,7 +8,7 @@ import {
   DISCORD_TEST_USER,
   createFakeDiscordFetch,
 } from "../../test-support/fake-discord.ts";
-import { createDiscordOAuthClient } from "./discord-oauth.ts";
+import { DiscordUnavailableError, createDiscordOAuthClient, readDiscordAuthorization } from "./discord-oauth.ts";
 
 const discord = loadConfig(DISCORD_TEST_ENV).discord;
 
@@ -80,5 +80,87 @@ test("completeLogin rejects failed exchanges and member checks that fail otherwi
   await assert.rejects(
     createDiscordOAuthClient(discord, memberCheckAnswering(500)).completeLogin("abc"),
     /guild member request failed/,
+  );
+});
+
+/** Discord's GET /oauth2/@me as a fake: records the requests and answers with `status` and `body`. */
+function authorizationDiscord(status: number, body: unknown) {
+  const requests: { url: string; authorization: string | null; signal: boolean }[] = [];
+  const fetchFn = ((input: string | URL | Request, init?: RequestInit) => {
+    requests.push({
+      url: String(input instanceof Request ? input.url : input),
+      authorization: new Headers(init?.headers).get("authorization"),
+      signal: init?.signal instanceof AbortSignal,
+    });
+    return Promise.resolve(new Response(JSON.stringify(body), { status }));
+  }) as typeof fetch;
+  return { fetchFn, requests };
+}
+
+const RECHARGED_AUTHORIZATION = {
+  application: { id: "1444000000000000001", name: "Recharged" },
+  scopes: ["identify"],
+  expires: "2026-12-05T18:00:00.000000+00:00",
+  user: { id: DISCORD_TEST_USER.id, username: "goldcobra", global_name: "GoldCobra", avatar: null },
+};
+
+test("Discord's view of an access token: the application, the scopes and the user, asked with that token", async () => {
+  const discordFake = authorizationDiscord(200, RECHARGED_AUTHORIZATION);
+  assert.deepEqual(
+    await readDiscordAuthorization("player-token", { apiBase: discord.apiBase, fetchFn: discordFake.fetchFn }),
+    {
+      applicationId: "1444000000000000001",
+      scopes: ["identify"],
+      user: { id: DISCORD_TEST_USER.id, username: "goldcobra", globalName: "GoldCobra", bot: false },
+    },
+  );
+  assert.deepEqual(discordFake.requests, [
+    { url: "https://discord.test/api/oauth2/@me", authorization: "Bearer player-token", signal: true },
+  ]);
+
+  const withoutIdentify = authorizationDiscord(200, {
+    ...RECHARGED_AUTHORIZATION,
+    scopes: ["guilds"],
+    user: undefined,
+  });
+  const read = await readDiscordAuthorization("t", { apiBase: discord.apiBase, fetchFn: withoutIdentify.fetchFn });
+  assert.equal(read?.user, null, "without identify Discord names no user");
+  const bot = authorizationDiscord(200, { ...RECHARGED_AUTHORIZATION, user: { id: "1", bot: true } });
+  assert.equal(
+    (await readDiscordAuthorization("t", { apiBase: discord.apiBase, fetchFn: bot.fetchFn }))?.user?.bot,
+    true,
+  );
+});
+
+test("a token Discord refuses is null; a Discord that cannot answer is DiscordUnavailableError", async () => {
+  for (const status of [400, 401, 403, 404]) {
+    const refused = authorizationDiscord(status, { message: "401: Unauthorized", code: 0 });
+    assert.equal(await readDiscordAuthorization("t", { apiBase: discord.apiBase, fetchFn: refused.fetchFn }), null);
+  }
+  const unavailable: [string, typeof fetch][] = [
+    ["429", authorizationDiscord(429, { retry_after: 1 }).fetchFn],
+    ["500", authorizationDiscord(500, {}).fetchFn],
+    ["502", authorizationDiscord(502, {}).fetchFn],
+    ["another shape", authorizationDiscord(200, { scopes: ["identify"] }).fetchFn],
+    ["no JSON", () => Promise.resolve(new Response("<html>", { status: 200 }))],
+    ["no answer", () => Promise.reject(new TypeError("fetch failed"))],
+  ];
+  for (const [name, fetchFn] of unavailable) {
+    await assert.rejects(
+      readDiscordAuthorization("t", { apiBase: discord.apiBase, fetchFn }),
+      DiscordUnavailableError,
+      name,
+    );
+  }
+  // A Discord that does not answer in time counts as one that cannot answer.
+  const silent = ((_input: string | URL | Request, init?: RequestInit) =>
+    new Promise<Response>((_resolve, reject) => {
+      init?.signal?.addEventListener("abort", () => {
+        reject(new DOMException("The operation timed out.", "TimeoutError"));
+      });
+    })) as typeof fetch;
+  await assert.rejects(
+    readDiscordAuthorization("t", { apiBase: discord.apiBase, fetchFn: silent, timeoutMs: 20 }),
+    DiscordUnavailableError,
   );
 });

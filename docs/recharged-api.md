@@ -20,9 +20,9 @@ then a report changes no rating.
 - The Discord ids you send must come from Recharged's Discord login, so they are
   the players' verified accounts.
 - Answers are JSON with snake_case keys and `Cache-Control: no-store`.
-- Limits per key and minute: `GET /players` 600, `GET /ranks` 60,
-  `POST /matches` 120, `GET /matches` 600. The `x-ratelimit-*` headers show the
-  state; beyond a limit the answer is `429` with `retry-after`.
+- Limits per key and minute: `POST /players` 120, `GET /players` 600,
+  `GET /ranks` 60, `POST /matches` 120, `GET /matches` 600. The `x-ratelimit-*`
+  headers show the state; beyond a limit the answer is `429` with `retry-after`.
 
 ## Errors
 
@@ -34,14 +34,77 @@ Every error is `{ "error": "<message>", "code": "<CODE>" }`; a `429` also has
 | 400 | `BAD_REQUEST` | A value breaks a rule; the message names the field |
 | 400 | `FST_ERR_CTP_INVALID_JSON_BODY` | The body is not valid JSON |
 | 401 | `INVALID_API_KEY` | No key, or not a valid one |
+| 401 | `INVALID_DISCORD_TOKEN` | Login: Discord does not accept the access token, or it lacks `identify` |
+| 403 | `WRONG_DISCORD_APPLICATION` | Login: the access token was issued to another Discord application |
 | 404 | `PLAYER_NOT_FOUND` | No player is linked to this Discord account |
 | 404 | `MATCH_NOT_FOUND` | No report with this `match_id` for this key's kind |
 | 404 | `NOT_FOUND` | Unknown path |
 | 409 | `MATCH_ID_CONFLICT` | The `match_id` was already reported with other values |
 | 413 | `FST_ERR_CTP_BODY_TOO_LARGE` | The body is larger than 16 KB |
-| 415 | `UNSUPPORTED_MEDIA_TYPE` | A report not sent as `application/json` |
+| 415 | `UNSUPPORTED_MEDIA_TYPE` | A report or a login not sent as `application/json` |
 | 429 | `RATE_LIMITED` | Over the limit |
 | 500 | `INTERNAL` | Our side failed; try again later |
+| 503 | `DISCORD_UNAVAILABLE` | Login: Discord could not be asked; try again |
+
+## POST /players (Discord login)
+
+Gives a player who logs in with Discord in Recharged their player profile on
+mariostrikers.gg: the one they have, or a new one at their first login. It is
+the same profile the website's own login gives every Discord account
+([ADR 0017](adr/0017-everyone-who-logs-in-gets-a-profile.md)).
+
+```http
+POST /api/recharged/v1/players
+Authorization: Bearer rch_test_…
+Content-Type: application/json
+
+{ "discord_access_token": "<the player's Discord access token>" }
+```
+
+1. Recharged logs the player in with its own Discord application (OAuth2,
+   scope `identify`).
+2. Right after the login the Recharged **server** sends the player's access
+   token here. Never the game client: the key must not leave the server.
+3. We ask Discord (`GET /oauth2/@me`) whose token it is and which application
+   it was issued to. Only a token of Recharged's application (its client id is
+   registered with us), with `identify`, of a user (not a bot) counts.
+4. That Discord account's profile is found, or created with the account's
+   name: the server nickname (without a club tag) for members of our Discord
+   server, else the display name, else the username.
+
+The answer is the player as `GET /players/{discord_id}` gives it, with
+`created`: `201` when the profile was created now, `200` when it existed. A
+login can therefore be repeated safely.
+
+```json
+{
+  "created": true,
+  "player": {
+    "discord_id": "329703291980087296",
+    "player_id": 2600,
+    "name": "Anosch",
+    "stats_hidden": false,
+    "msc_1v1": {
+      "season": { "id": 3, "name": "Dusk Season 2026", "ends_at": "2026-12-02T08:00:00.000Z" },
+      "elo": 500,
+      "rank": { "number": 0, "name": "Unranked" },
+      "placement": { "played": 0, "required": 5, "complete": false },
+      "wins": 0,
+      "losses": 0
+    }
+  }
+}
+```
+
+- The token is used for this one question to Discord and is never stored or
+  logged. Send it only in the body (never in a URL), and do not keep it longer
+  than your login needs it.
+- A Discord id alone never creates a profile, only a token Discord confirms.
+  So a leaked key cannot create profiles.
+- A test key's logins create real profiles too (a profile is the identity of a
+  real Discord account); they are logged apart from a live key's.
+- The route answers once we have registered your Discord application's client
+  id; until then it is an unknown path (`404`).
 
 ## GET /players/{discord_id}
 

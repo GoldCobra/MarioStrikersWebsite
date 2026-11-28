@@ -19,7 +19,12 @@ import { DiscordMemberDirectory } from "./integrations/discord/members.ts";
 import type { Logger } from "./lib/logger.ts";
 import { createSqlAdminAuditStore } from "./modules/admin/audit-repository.ts";
 import { AdminGuard, type AdminAccess } from "./modules/admin/guard.ts";
-import { createDiscordOAuthClient, type DiscordOAuthClient } from "./modules/auth/discord-oauth.ts";
+import {
+  createDiscordOAuthClient,
+  readDiscordAuthorization,
+  type DiscordAuthorization,
+  type DiscordOAuthClient,
+} from "./modules/auth/discord-oauth.ts";
 import { SessionManager } from "./modules/auth/session.ts";
 import { createClubLifecycle } from "./modules/clubs/lifecycle.ts";
 import { ClubLogoCache, type LogoFile } from "./modules/clubs/logo-cache.ts";
@@ -82,6 +87,11 @@ export interface DataSource {
   readonly clubs: ClubManagement | null;
   /** The Recharged API's data (docs/adr/0016); its routes exist only with RECHARGED_API_KEYS. */
   readonly recharged: RechargedStore;
+  /**
+   * Discord's answer about a user's access token (GET /oauth2/@me) for the Recharged login: null when Discord refuses
+   * the token; throws DiscordUnavailableError when Discord cannot be asked.
+   */
+  readDiscordAuthorization(accessToken: string): Promise<DiscordAuthorization | null>;
   start(): void;
   stop(): Promise<void>;
 }
@@ -287,6 +297,8 @@ export function createLiveDataSource(config: Config, log: Logger): DataSource {
     playerAdmin,
     clubs,
     recharged: createSqlRechargedStore(database),
+    readDiscordAuthorization: (accessToken) =>
+      readDiscordAuthorization(accessToken, { apiBase: config.discord.apiBase }),
     start() {
       memberList.start();
       publicData.start();

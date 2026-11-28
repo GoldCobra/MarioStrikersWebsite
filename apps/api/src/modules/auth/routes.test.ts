@@ -40,6 +40,7 @@ async function createLoginApp({
           },
           getEditableProfile: () => Promise.resolve(null),
           saveEditableProfile: () => Promise.reject(new Error("unused")),
+          ensureDiscordUser: () => Promise.reject(new Error("unused")),
         },
       };
     },

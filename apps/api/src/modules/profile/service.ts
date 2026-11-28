@@ -40,8 +40,11 @@ export interface EnsuredPlayer {
   readonly created: boolean;
 }
 
-/** Who asks dbo.EnsurePlayer for a profile, as its dbo.CommandLog row names it: the login, or My Profile after it. */
-export type PlayerSource = "website-login" | "website-profile";
+/**
+ * Who asks dbo.EnsurePlayer for a profile, as its dbo.CommandLog row names it: the website's login, My Profile after
+ * it, or the Recharged login (a test key's logins apart).
+ */
+export type PlayerSource = "website-login" | "website-profile" | "recharged-login" | "recharged-login-test";
 
 /** One dbo.FriendCodes row. */
 export interface StoredFriendCode {
@@ -144,6 +147,14 @@ export type SaveOutcome =
 
 export interface ProfileService {
   ensurePlayer(identity: DiscordIdentity, source: PlayerSource): Promise<EnsuredPlayer>;
+  /**
+   * The profile of a Discord user another application's login confirmed (the Recharged login): named like at the
+   * website's login, with the server nickname from the member list when the user is on the server.
+   */
+  ensureDiscordUser(
+    user: { readonly id: string; readonly username: string; readonly globalName: string },
+    source: PlayerSource,
+  ): Promise<EnsuredPlayer>;
   /** null when the account has no player profile yet. */
   getEditableProfile(identity: DiscordIdentity): Promise<EditableProfile | null>;
   saveEditableProfile(identity: DiscordIdentity, body: unknown): Promise<SaveOutcome>;
@@ -400,6 +411,12 @@ export function createProfileService({ store, memberList, members, onChange }: P
 
   return {
     async ensurePlayer(identity, source) {
+      return store.ensurePlayer(playerDiscordId(identity), playerNameFromDiscord(identity), source);
+    },
+
+    async ensureDiscordUser(user, source) {
+      const listed = (await memberList?.get().catch(() => null))?.members.get(user.id);
+      const identity = { id: user.id, username: user.username, globalName: user.globalName, nick: listed?.nick ?? "" };
       return store.ensurePlayer(playerDiscordId(identity), playerNameFromDiscord(identity), source);
     },
 

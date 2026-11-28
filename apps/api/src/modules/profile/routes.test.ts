@@ -36,6 +36,7 @@ async function createProfileApp({
           },
           getEditableProfile: () => Promise.resolve(null),
           saveEditableProfile: () => Promise.reject(new Error("unused")),
+          ensureDiscordUser: () => Promise.reject(new Error("unused")),
         },
         ...(profile ? { getPlayerProfileByDiscordId: profile } : {}),
         ...(stats ? { getProfileStatsByDiscordId: stats } : {}),

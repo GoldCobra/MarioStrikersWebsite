@@ -1252,6 +1252,8 @@ export function createFixtureDataSource(options: FixtureOptions = {}): DataSourc
     playerAdmin,
     clubs: clubManagement,
     recharged,
+    // Discord is never asked with fixtures: every access token counts as refused.
+    readDiscordAuthorization: () => Promise.resolve(null),
     start: () => undefined,
     stop: () => Promise.resolve(),
   };

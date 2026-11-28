@@ -2,14 +2,17 @@
 // Without RECHARGED_API_KEYS none of these routes exists (an unknown path's 404); a wrong setting is logged and keeps
 // them off instead of stopping the API. With keys, every route needs one ("Authorization: Bearer <key>", 401
 // otherwise), checked in the scope's first hook, so a route added later cannot skip it. Limits count per key, after
-// that check. A test key's reports are kept apart from a live key's and are never rated.
+// that check. A test key's reports are kept apart from a live key's and are never rated. The Recharged login
+// (POST /players, docs/adr/0017) exists only with RECHARGED_DISCORD_CLIENT_IDS as well.
 
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { Config } from "../../config.ts";
 import { NO_STORE } from "../../http/cache-control.ts";
 import { HttpError, badRequest } from "../../http/errors.ts";
 import { sendNoStore, type RouteContext } from "../../http/route-context.ts";
+import { DiscordUnavailableError, type DiscordAuthorization } from "../auth/discord-oauth.ts";
 import { findApiKey, parseApiKeys, type ApiKey } from "./keys.ts";
+import { accessTokenOf, checkAuthorization, loginSource, parseDiscordClientIds } from "./login.ts";
 import {
   DISCORD_ID,
   MATCH_ID,
@@ -28,6 +31,14 @@ export function registerRechargedRoutes(app: FastifyInstance, { config, data }: 
     return;
   }
   if (!keys.length) return;
+  const login = parseDiscordClientIds(config.recharged.discordClientIds);
+  if (login.problems.length) {
+    app.log.error(
+      { settings: login.problems },
+      "[recharged] RECHARGED_DISCORD_CLIENT_IDS is set, but the Recharged login stays off",
+    );
+  }
+  const clientIds = login.problems.length ? [] : login.ids;
   const store = data.recharged;
   const presented = new WeakMap<FastifyRequest, ApiKey>();
 
@@ -116,6 +127,42 @@ export function registerRechargedRoutes(app: FastifyInstance, { config, data }: 
           return sendNoStore(reply, { report: toReportResponse(report) });
         },
       );
+
+      // The Recharged login: a player's Discord access token, which Discord confirms for one of Recharged's
+      // applications, gives that account its one profile, found or created. The token is asked about once and never
+      // stored or logged (it travels in the body, which is never logged); the answer is GET /players' player.
+      if (clientIds.length) {
+        recharged.post("/players", keyRateLimit(config, 120), async (request, reply) => {
+          const key = keyOf(request);
+          if (!(request.headers["content-type"] ?? "").startsWith("application/json")) {
+            throw new HttpError(415, "UNSUPPORTED_MEDIA_TYPE", "Send the login as JSON.");
+          }
+          const token = accessTokenOf(request.body);
+          if (!token) throw badRequest("discord_access_token must be the player's Discord access token.");
+          let authorization: DiscordAuthorization | null;
+          try {
+            authorization = await data.readDiscordAuthorization(token);
+          } catch (error) {
+            if (!(error instanceof DiscordUnavailableError)) throw error;
+            request.log.warn({ recharged: { environment: key.environment } }, "[recharged] Discord could not be asked");
+            throw new HttpError(503, "DISCORD_UNAVAILABLE", "Discord could not be asked right now. Please try again.");
+          }
+          const verdict = checkAuthorization(authorization, clientIds);
+          if (!verdict.ok) throw new HttpError(verdict.status, verdict.code, verdict.message);
+          const ensured = await data.profiles.ensureDiscordUser(verdict.user, loginSource(key.environment));
+          const record = await store.findPlayer(verdict.user.id);
+          if (!record) throw new Error("The profile is missing right after the Recharged login.");
+          request.log.info(
+            { recharged: { environment: key.environment, player_id: ensured.playerId, created: ensured.created } },
+            "[recharged] Login",
+          );
+          return sendNoStore(
+            reply,
+            { created: ensured.created, ...toPlayerResponse(verdict.user.id, record) },
+            ensured.created ? 201 : 200,
+          );
+        });
+      }
       done();
     },
     { prefix: RECHARGED_API_PREFIX },

@@ -331,7 +331,11 @@ The Recharged API ([ADR 0016](adr/0016-recharged-api-with-keys.md); the contract
 [recharged-api.md](recharged-api.md)) serves the Recharged WFC server under `/api/recharged/v1/`, only
 with a key whose SHA-256 is in `RECHARGED_API_KEYS` (without one the routes do not exist): a player's
 MSC 1v1 rating by Discord id, the rank ladder, and match reports, stored in
-`rocci121_toby.ExternalMatchReport` but not rated yet; a test key's reports never are.
+`rocci121_toby.ExternalMatchReport` but not rated yet; a test key's reports never are. Its login
+(`POST /players`, only with `RECHARGED_DISCORD_CLIENT_IDS`; `modules/recharged/login.ts`) takes a player's
+Discord access token, asks Discord whose it is and which application issued it
+(`readDiscordAuthorization` in `auth/discord-oauth.ts`), and gives that account its profile through
+`dbo.EnsurePlayer`, like the website's login.
 
 Responses use snake_case keys throughout; code inside the API uses camelCase
 and converts at the route (the season route shows how, since its cached
@@ -419,6 +423,7 @@ All endpoints below use the same origin as the website.
 | POST | `/api/admin/clubs/:clubId/delete` | Admin only: delete a club (JSON: `confirm_tag`, the exact tag), logged |
 | GET | `/api/admin/players?query=` | Admin only: up to 20 players by name (any case), Discord id or player id |
 | POST | `/api/admin/players/:playerId/rename` | Admin only: a player's new name (JSON: `name`, 3–24 characters, refused otherwise), logged |
+| POST | `/api/recharged/v1/players` | Recharged key only, with `RECHARGED_DISCORD_CLIENT_IDS`: the Recharged login, a player's Discord access token in, the player's profile (found or created) out |
 | GET | `/api/recharged/v1/players/:discordId` | Recharged key only (404 without keys, 401 without one): the player's MSC 1v1 rating of the active season |
 | GET | `/api/recharged/v1/ranks` | Recharged key only: the rank ladder, the starting ELO and the placement matches |
 | POST | `/api/recharged/v1/matches` | Recharged key only: store a match report (JSON), once per match id and key environment |

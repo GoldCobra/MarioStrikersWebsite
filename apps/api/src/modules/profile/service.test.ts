@@ -68,7 +68,7 @@ const PROFILE: StoredProfile = {
 };
 
 interface Harness {
-  store: ProfileStore & { saved: StoredProfile; writes: number; audits: string[]; sources: string[] };
+  store: ProfileStore & { saved: StoredProfile; writes: number; audits: string[]; sources: string[]; names: string[] };
   service: ReturnType<typeof createProfileService>;
   changes: number;
   /** Live member lookups (the member list answers without one). */
@@ -94,8 +94,10 @@ function harness({
     writes: 0,
     audits: [] as string[],
     sources: [] as string[],
-    ensurePlayer(_discordId: string, _name: string, source: string) {
+    names: [] as string[],
+    ensurePlayer(_discordId: string, name: string, source: string) {
       store.sources.push(source);
+      store.names.push(name);
       return Promise.resolve({ playerId: 223, created: false });
     },
     findPlayerId: () => Promise.resolve(223),
@@ -456,4 +458,31 @@ test("the plan changes the title only when asked for another one", () => {
   assert.equal(planChanges(withTitle, "de", withTitle.codes, "og-player"), null);
   assert.equal(planChanges(withTitle, "de", withTitle.codes, "")?.title, "");
   assert.equal(planChanges(PROFILE, "de", PROFILE.codes, "og-player")?.title, "og-player");
+});
+
+test("another application's login is named like the website's: the member list's nickname, else the global name", async () => {
+  const listed: SnapshotMember = {
+    id: IDENTITY.id,
+    username: "goldcobra",
+    globalName: "GoldCobra",
+    nick: "[CE] Cobra",
+    roles: [],
+    joinedAt: null,
+  };
+  const memberList = { get: () => Promise.resolve({ takenAt: 0, members: new Map([[IDENTITY.id, listed]]) }) };
+  const member = harness({ memberList });
+  const user = { id: IDENTITY.id, username: "goldcobra", globalName: "GoldCobra" };
+  assert.deepEqual(await member.service.ensureDiscordUser(user, "recharged-login"), { playerId: 223, created: false });
+  assert.deepEqual(member.store.names, ["Cobra"], "the nickname without its club tag");
+  assert.deepEqual(member.store.sources, ["recharged-login"]);
+  assert.equal(member.lookups, 0, "the member list answers; Discord is not asked");
+
+  const stranger = harness({ memberList: { get: () => Promise.resolve({ takenAt: 0, members: new Map() }) } });
+  await stranger.service.ensureDiscordUser({ ...user, id: "300000000000004242" }, "recharged-login-test");
+  assert.deepEqual(stranger.store.names, ["GoldCobra"]);
+  assert.deepEqual(stranger.store.sources, ["recharged-login-test"]);
+
+  const withoutList = harness({ memberList: { get: () => Promise.reject(new Error("Discord down")) } });
+  await withoutList.service.ensureDiscordUser({ ...user, globalName: "" }, "recharged-login");
+  assert.deepEqual(withoutList.store.names, ["goldcobra"], "without a list: the global name, else the username");
 });

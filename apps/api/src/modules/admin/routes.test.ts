@@ -90,6 +90,7 @@ async function createAdminApp({
           ensurePlayer: () => Promise.resolve({ playerId: 42, created: false }),
           getEditableProfile: () => Promise.resolve(null),
           saveEditableProfile: () => Promise.reject(new Error("unused")),
+          ensureDiscordUser: () => Promise.reject(new Error("unused")),
         },
       };
     },
