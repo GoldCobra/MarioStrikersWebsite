@@ -1,14 +1,15 @@
 // The profile editor's store (ProfileStore of service.ts): SQL of the signed-in player's own profile. A new profile
-// is created in one batch that first locks the Discord id's key range (UPDLOCK, HOLDLOCK), so parallel logins wait
-// for each other and reuse the row the first one created; the unique index IX_Player_DiscordID stays the last guard
-// against a second row. A save reads the profile under update locks, decides and writes in one transaction. Like the
-// bot's procedures, every creation and every save is written to dbo.CommandLog. The selected title, the player's
-// unlocked titles and their temporary test unlocks are read with the profile; the title catalog comes from its cache.
+// is created by dbo.EnsurePlayer (player-identity.ts, docs/adr/0017), the one routine that creates profiles: it locks
+// the Discord id's key range, so parallel logins wait for each other and reuse the row the first one created, and it
+// logs every creation in dbo.CommandLog. A save reads the profile under update locks, decides and writes in one
+// transaction, and is logged too. The selected title, the player's unlocked titles and their temporary test unlocks
+// are read with the profile; the title catalog comes from its cache.
 
 import { normalizeText } from "@ms/shared/text";
 import type { Database, Queries, Row } from "../../db/database.ts";
 import { sql, t, type Statement } from "../../db/sql.ts";
 import { isUniqueViolation } from "../../lib/sql-errors.ts";
+import { fetchPlayerIdByDiscordId } from "../players/repository.ts";
 import { availableTitles, selectedTitle, toTitleOption, type CatalogTitle } from "../titles/availability.ts";
 import type { TitleCatalog } from "../titles/repository.ts";
 import type {
@@ -16,6 +17,7 @@ import type {
   CodeKey,
   CountryOption,
   EnsuredPlayer,
+  PlayerSource,
   ProfileStore,
   StoredFriendCode,
   StoredProfile,
@@ -24,14 +26,10 @@ import type {
 /** dbo.Enumeration rarely changes; the countries are read once an hour. */
 const COUNTRIES_TTL_MS = 60 * 60 * 1000;
 
-/** The creation batch's answer: the Discord id's player and whether this batch created it. */
+/** dbo.EnsurePlayer's answer: the Discord id's player and whether this call created it. */
 interface EnsuredPlayerRecord {
-  player_id: number | null;
-  created: boolean;
-}
-
-interface PlayerIdRecord {
-  player_id: number;
+  PlayerId: number | null;
+  Created: boolean;
 }
 
 interface CountryRecord {
@@ -72,35 +70,19 @@ type ProfileSets = [
   taken?: TakenCodeRecord[],
 ];
 
-/** The Discord id's player; one with this name is created (and logged) when there is none. */
-async function ensurePlayerOnce(db: Queries, discordId: string, name: string): Promise<EnsuredPlayer> {
-  const logParameters = JSON.stringify({ discord_id: discordId, name, source: "website login" });
+/** The Discord id's player; dbo.EnsurePlayer creates one with this name (and logs the source) when there is none. */
+async function ensurePlayerOnce(
+  db: Queries,
+  discordId: string,
+  name: string,
+  source: PlayerSource,
+): Promise<EnsuredPlayer> {
   const record = await db.row<EnsuredPlayerRecord>(sql`
-    BEGIN TRANSACTION;
-    DECLARE @discordId NVARCHAR(25) = ${t.nvarchar(discordId, 25)};
-    DECLARE @playerId INT = NULL;
-    DECLARE @created BIT = 0;
-    SELECT TOP 1 @playerId = ID FROM dbo.Player WITH (UPDLOCK, HOLDLOCK) WHERE DiscordID = @discordId ORDER BY ID;
-    IF @playerId IS NULL
-    BEGIN
-      INSERT INTO dbo.Player (Name, DiscordID) VALUES (${t.nvarchar(name, 100)}, @discordId);
-      SET @playerId = CONVERT(INT, SCOPE_IDENTITY());
-      SET @created = 1;
-      INSERT INTO dbo.CommandLog (Command, Parameters)
-      VALUES (N'WebsiteCreatePlayer', ${t.nvarchar(logParameters, 4000)});
-    END;
-    COMMIT TRANSACTION;
-    SELECT @playerId AS player_id, @created AS created;
+    EXEC dbo.EnsurePlayer @DiscordId = ${t.nvarchar(discordId, 25)}, @Name = ${t.nvarchar(name, 100)},
+      @Source = ${t.varchar(source, 32)};
   `);
-  if (!record?.player_id) throw new Error("Player profile could not be created.");
-  return { playerId: record.player_id, created: record.created };
-}
-
-async function fetchPlayerId(db: Queries, discordId: string): Promise<number | null> {
-  const record = await db.row<PlayerIdRecord>(sql`
-    SELECT TOP 1 ID AS player_id FROM dbo.Player WHERE DiscordID = ${t.nvarchar(discordId, 25)} ORDER BY ID;
-  `);
-  return record?.player_id ?? null;
+  if (!record?.PlayerId) throw new Error("Player profile could not be created.");
+  return { playerId: record.PlayerId, created: record.Created };
 }
 
 /** dbo.Enumeration's countries, the code in lower case; a row without a code is left out. */
@@ -214,18 +196,19 @@ export function createSqlProfileStore(database: Database, titles: Pick<TitleCata
   let countries: { readonly at: number; readonly rows: Promise<readonly CountryOption[]> } | null = null;
 
   return {
-    async ensurePlayer(discordId, name) {
+    async ensurePlayer(discordId, name, source) {
       try {
-        return await ensurePlayerOnce(database, discordId, name);
+        return await ensurePlayerOnce(database, discordId, name, source);
       } catch (error) {
-        // Another writer (a bot) inserted the same Discord id at the same moment: use its row.
+        // A bot's legacy procedure inserted the same Discord id at the same moment (they do not take the procedure's
+        // lock): use its row.
         if (!isUniqueViolation(error)) throw error;
-        return ensurePlayerOnce(database, discordId, name);
+        return ensurePlayerOnce(database, discordId, name, source);
       }
     },
 
     findPlayerId(discordId) {
-      return fetchPlayerId(database, discordId);
+      return fetchPlayerIdByDiscordId(database, discordId);
     },
 
     async readProfile(playerId) {

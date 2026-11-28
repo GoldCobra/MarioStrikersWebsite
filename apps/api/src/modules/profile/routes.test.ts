@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Config } from "../../config.ts";
-import { HttpError } from "../../http/errors.ts";
 import { cookiePair, createTestApp, setCookies } from "../../test-support/app.ts";
 import { DISCORD_TEST_ENV } from "../../test-support/fake-discord.ts";
 import { SessionManager } from "../auth/session.ts";
@@ -20,7 +19,7 @@ async function createProfileApp({
   ensure?: ProfileService["ensurePlayer"];
 } = {}) {
   let sessions: SessionManager | undefined;
-  const ensured: DiscordIdentity[] = [];
+  const ensured: { identity: DiscordIdentity; source: string }[] = [];
   const { app } = await createTestApp({
     env: DISCORD_TEST_ENV,
     data: (config: Config) => {
@@ -31,9 +30,9 @@ async function createProfileApp({
           oauth: { authorizeUrl: () => "", completeLogin: () => Promise.reject(new Error("unused")) },
         },
         profiles: {
-          ensurePlayer: (identity) => {
-            ensured.push(identity);
-            return ensure(identity);
+          ensurePlayer: (identity, source) => {
+            ensured.push({ identity, source });
+            return ensure(identity, source);
           },
           getEditableProfile: () => Promise.resolve(null),
           saveEditableProfile: () => Promise.reject(new Error("unused")),
@@ -89,21 +88,7 @@ test("/api/profile/me returns profile data for the authenticated Discord account
   assert.equal(body.profile.player.club_id, 8);
 });
 
-test("/api/profile/me fails closed on duplicate Discord profile links", async () => {
-  const { app, cookie } = await createProfileApp({
-    profile: () =>
-      Promise.reject(
-        new HttpError(409, "PLAYER_PROFILE_CONFLICT", "Multiple player profiles match this Discord account."),
-      ),
-  });
-  const response = await app.inject({ url: "/api/profile/me", headers: { cookie } });
-  assert.equal(response.statusCode, 409);
-  const body = response.json<{ code: string; account: { id: string } }>();
-  assert.equal(body.code, "PLAYER_PROFILE_CONFLICT");
-  assert.equal(body.account.id, "123");
-});
-
-test("POST /api/profile/me creates the signed-in member's profile", async () => {
+test("POST /api/profile/me creates the signed-in account's profile", async () => {
   const { app, cookie, ensured } = await createProfileApp({
     ensure: () => Promise.resolve({ playerId: 1124, created: true }),
   });
@@ -111,7 +96,9 @@ test("POST /api/profile/me creates the signed-in member's profile", async () => 
   assert.equal(response.statusCode, 200);
   assert.equal(response.headers["cache-control"], "no-store");
   assert.deepEqual(response.json(), { player_id: 1124, created: true });
-  assert.deepEqual(ensured, [{ id: "123", username: "tester", globalName: "Tester", nick: "Nick" }]);
+  assert.deepEqual(ensured, [
+    { identity: { id: "123", username: "tester", globalName: "Tester", nick: "Nick" }, source: "website-profile" },
+  ]);
 });
 
 test("POST /api/profile/me refuses anonymous and cross-site requests", async () => {
@@ -288,35 +275,8 @@ test("saves need JSON, a same-site page and a session", async () => {
   assert.equal(anonymous.statusCode, 401);
 });
 
-test("a former member's save is refused, and a member without a profile has nothing to edit", async () => {
-  let sessions: SessionManager | undefined;
-  const { app } = await createTestApp({
-    env: DISCORD_TEST_ENV,
-    data: (config: Config) => {
-      sessions = new SessionManager({ ...config.session, now: Date.now });
-      return {
-        login: {
-          sessions,
-          oauth: { authorizeUrl: () => "", completeLogin: () => Promise.reject(new Error("unused")) },
-        },
-        profiles: {
-          ensurePlayer: () => Promise.resolve({ playerId: 42, created: false }),
-          getEditableProfile: () => Promise.resolve(null),
-          saveEditableProfile: () => Promise.resolve({ kind: "not_member" as const }),
-        },
-      };
-    },
-  });
-  assert.ok(sessions);
-  const cookie = cookiePair(sessions.createSessionCookie({ id: "123", username: "tester" }));
-  const response = await app.inject({
-    method: "PUT",
-    url: EDITABLE_URL,
-    headers: { cookie, ...JSON_HEADERS },
-    payload: {},
-  });
-  assert.equal(response.statusCode, 403);
-  assert.equal(response.json<{ code: string }>().code, "NOT_GUILD_MEMBER");
+test("an account without a profile has nothing to edit", async () => {
+  const { app, cookie } = await createProfileApp();
   const missing = await app.inject({ url: EDITABLE_URL, headers: { cookie } });
   assert.equal(missing.statusCode, 404);
   assert.equal(missing.json<{ code: string }>().code, "PLAYER_PROFILE_NOT_LINKED");
@@ -368,21 +328,11 @@ test("/api/profile/me/stats: only the signed-in player's own statistics, never a
   assert.deepEqual(asked, ["123", "123", "123"]);
 });
 
-test("/api/profile/me/stats reports an account without a player and duplicate links", async () => {
+test("/api/profile/me/stats reports an account without a player", async () => {
   const none = await createProfileApp({ stats: () => Promise.resolve(null) });
   const missing = await none.app.inject({ url: "/api/profile/me/stats", headers: { cookie: none.cookie } });
   assert.equal(missing.statusCode, 404);
   assert.equal(missing.json<{ code: string }>().code, "PLAYER_PROFILE_NOT_LINKED");
-
-  const doubled = await createProfileApp({
-    stats: () =>
-      Promise.reject(
-        new HttpError(409, "PLAYER_PROFILE_CONFLICT", "Multiple player profiles match this Discord account."),
-      ),
-  });
-  const conflict = await doubled.app.inject({ url: "/api/profile/me/stats", headers: { cookie: doubled.cookie } });
-  assert.equal(conflict.statusCode, 409);
-  assert.equal(conflict.json<{ code: string }>().code, "PLAYER_PROFILE_CONFLICT");
 });
 
 test("the simulated member's statistics: every value, a game without this season, a real 0-0", async () => {

@@ -22,6 +22,7 @@ import type { LeaderboardRow } from "../modules/leaderboards/service.ts";
 import { normalizeCountryCode } from "@ms/shared/countries";
 import { toText } from "@ms/shared/text";
 import { UNKNOWN_MEMBER, type GuildMemberLookup } from "../integrations/discord/members.ts";
+import { createPlayerAdmin, type AdminPlayer } from "../modules/players/admin.ts";
 import type { PlayerProfile, RatingBlock, SeasonRewardLevelDto } from "../modules/players/mappers.ts";
 import { buildPlayerList, clubTagList, withListedName } from "../modules/players/server-names.ts";
 import {
@@ -409,12 +410,17 @@ export function createFixtureDataSource(options: FixtureOptions = {}): DataSourc
     avatar: "",
   };
   const adminUser = { id: "900000000000000003", username: "sample_admin", global_name: "Sample Admin", avatar: "" };
+  const guestUser = { id: "900000000000000004", username: "sample_guest", global_name: "Sample Guest", avatar: "" };
   const loginsByCode: Readonly<Record<string, DiscordLogin>> = {
     sample: { user: linkedUser, nick: "[SMP] Sample Player", roles: [] },
     "sample-unlinked": { user: unlinkedUser, nick: "", roles: [] },
     // Holds the fixture admin role: the account menu offers the admin page (docs/adr/0011).
     "sample-admin": { user: adminUser, nick: "", roles: [FIXTURE_ADMIN_ROLE] },
+    // Not on the Discord server: the login is open to every account and creates its profile (docs/adr/0017).
+    "sample-guest": { user: guestUser, nick: "", roles: [] },
   };
+  /** The sample logins that are on the simulated server: all but the guest. */
+  const memberLogins = Object.values(loginsByCode).filter((login) => login.user.id !== guestUser.id);
 
   const clubs: ClubListItem[] = CLUB_DEFS.map(([name, tag, status, region, regions], index) => {
     const clubId = index + 1;
@@ -777,7 +783,8 @@ export function createFixtureDataSource(options: FixtureOptions = {}): DataSourc
   const findClub = (id: unknown): ClubListItem | undefined => clubs.find((row) => String(row.club_id) === String(id));
 
   // Discord login is simulated: "sample" logs in the linked player, "sample-unlinked" a Discord user
-  // without a profile, who gets a new one like on the live site. The session and state logic is the real one.
+  // without a profile, who gets a new one like on the live site, and "sample-guest" an account that is not on the
+  // server, who gets one too. The session and state logic is the real one.
   const oauth: DiscordOAuthClient = {
     authorizeUrl: (state) => `/api/auth/discord/callback?code=sample&state=${encodeURIComponent(state)}`,
     completeLogin: (code) => {
@@ -841,13 +848,24 @@ export function createFixtureDataSource(options: FixtureOptions = {}): DataSourc
     };
   }
 
+  // dbo.EnsurePlayer in memory (docs/adr/0017): finds the profile of a Discord id or creates it (a blank name becomes
+  // "Player <id>"); My Club's store sees a new profile too, as both read the one dbo.Player.
   const profileStore: ProfileStore = {
     ensurePlayer: (discordId, name) => {
       if (discordId === linkedUser.id) return Promise.resolve({ playerId: 1, created: false });
       const existing = createdPlayers.get(discordId);
       if (existing) return Promise.resolve({ playerId: existing.player_id, created: false });
-      const player = { player_id: players.length + createdPlayers.size + 1, name };
+      const player = {
+        player_id: players.length + createdPlayers.size + 1,
+        name: name.trim() || `Player ${discordId}`,
+      };
       createdPlayers.set(discordId, player);
+      clubStore.players.set(player.player_id, {
+        playerId: player.player_id,
+        discordId,
+        name: player.name,
+        country: "",
+      });
       return Promise.resolve({ playerId: player.player_id, created: true });
     },
     findPlayerId: (discordId) =>
@@ -873,10 +891,11 @@ export function createFixtureDataSource(options: FixtureOptions = {}): DataSourc
     },
   };
 
-  // The simulated members' names on the server.
+  // The simulated members' names on the server; the guest is not on it.
   const members: GuildMemberLookup = {
     getMember: (discordId) => {
-      const login = Object.values(loginsByCode).find((entry) => entry.user.id === discordId);
+      if (discordId === guestUser.id) return Promise.resolve({ ...UNKNOWN_MEMBER, membership: "not_member" });
+      const login = memberLogins.find((entry) => entry.user.id === discordId);
       if (!login) return Promise.resolve(UNKNOWN_MEMBER);
       return Promise.resolve({
         membership: "member",
@@ -1047,9 +1066,9 @@ export function createFixtureDataSource(options: FixtureOptions = {}): DataSourc
     roles: login.roles,
     joinedAt: now - 400 * DAY_MS,
   });
-  // On the server: the sample logins, the players with a Discord id, and players 2, 4 and 5 (the popup checks open
-  // them from the player list; their nicknames carry the club tag the way the bot sets it). Player 24 goes by player
-  // 18's name, so the player list tells the two apart by username (docs/adr/0015).
+  // On the server: the sample logins but the guest, the players with a Discord id, and players 2, 4 and 5 (the popup
+  // checks open them from the player list; their nicknames carry the club tag the way the bot sets it). Player 24 goes
+  // by player 18's name, so the player list tells the two apart by username (docs/adr/0015).
   const ALSO_ON_SERVER = new Set([2, 4, 5]);
   const serverNick = (player: { player_id: number; name: string; club_tag: string | null }): string => {
     if (player.player_id === 24) return "Rocket Toad";
@@ -1058,10 +1077,7 @@ export function createFixtureDataSource(options: FixtureOptions = {}): DataSourc
   const memberSnapshot: GuildMemberSnapshot = {
     takenAt: now,
     members: new Map([
-      ...Object.values(loginsByCode).map((login): [string, SnapshotMember] => [
-        toText(login.user.id),
-        loginMember(login),
-      ]),
+      ...memberLogins.map((login): [string, SnapshotMember] => [toText(login.user.id), loginMember(login)]),
       ...players
         .filter((player) => discordIdFor(player) !== null || ALSO_ON_SERVER.has(player.player_id))
         .map((player): [string, SnapshotMember] => {
@@ -1087,23 +1103,44 @@ export function createFixtureDataSource(options: FixtureOptions = {}): DataSourc
     },
   };
   const profiles = createProfileService({ store: profileStore, members });
+
+  // The Admin Panel's players (docs/adr/0017): the fixture players and the profiles created at login. A rename lasts
+  // as long as the process.
+  const adminPlayers = (): AdminPlayer[] => [
+    ...players.map((player) => ({
+      playerId: player.player_id,
+      name: player.name,
+      discordId: discordIdFor(player) ?? fakeDiscordId(player.player_id),
+    })),
+    ...[...createdPlayers].map(([discordId, player]) => ({ playerId: player.player_id, name: player.name, discordId })),
+  ];
+  const playerAdmin = createPlayerAdmin({
+    store: {
+      search: (text, playerId, limit) => {
+        const needle = text.toLowerCase();
+        const exact = (player: AdminPlayer): boolean => player.playerId === playerId || player.discordId === text;
+        const found = adminPlayers()
+          .filter((player) => exact(player) || player.name.toLowerCase().includes(needle))
+          .sort(
+            (a, b) => Number(exact(b)) - Number(exact(a)) || a.name.localeCompare(b.name) || a.playerId - b.playerId,
+          );
+        return Promise.resolve(found.slice(0, limit));
+      },
+      rename: (playerId, name) => {
+        const before = adminPlayers().find((player) => player.playerId === playerId);
+        if (!before) return Promise.resolve(null);
+        const fixture = players.find((player) => player.player_id === playerId);
+        if (fixture) fixture.name = name;
+        else createdPlayers.set(before.discordId, { player_id: playerId, name });
+        return Promise.resolve({ before, changed: before.name !== name });
+      },
+    },
+  });
   const fixtureAdminGuard = new AdminGuard(admin, sessions, nowFn);
   const clubManagement = createClubManagement({
     store: clubStore,
     members: clubMembers,
-    memberList: { get: () => Promise.resolve(memberSnapshot) },
-    ensurePlayer: async (identity) => {
-      const { playerId } = await profiles.ensurePlayer(identity);
-      if (!clubStore.players.has(playerId)) {
-        clubStore.players.set(playerId, {
-          playerId,
-          discordId: identity.id,
-          name: identity.globalName || identity.username,
-          country: "",
-        });
-      }
-      return { playerId };
-    },
+    memberList: { get: () => Promise.resolve(memberSnapshot), peek: () => memberSnapshot },
     isAdmin: async (cookie) => (await fixtureAdminGuard.check(cookie)).ok,
     adminRoleIds: [FIXTURE_ADMIN_ROLE],
     logoUrl: (club) => Promise.resolve(club.logoUrl),
@@ -1212,6 +1249,7 @@ export function createFixtureDataSource(options: FixtureOptions = {}): DataSourc
       ]),
     login: { sessions, oauth },
     admin,
+    playerAdmin,
     clubs: clubManagement,
     recharged,
     start: () => undefined,

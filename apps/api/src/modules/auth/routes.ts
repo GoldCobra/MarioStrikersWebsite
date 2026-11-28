@@ -1,13 +1,14 @@
-// Discord login and the current account. The login also creates the player profile of a member who has
-// none yet; the profile itself is served by modules/profile. For a confirmed admin the account carries
-// the admin page's link (docs/adr/0011); for everyone else the answer stays exactly as it was.
+// Discord login and the current account. Every Discord account may log in, on the server or not, and the login
+// creates its player profile when it has none yet (docs/adr/0017); the profile itself is served by modules/profile.
+// For a confirmed admin the account carries the admin page's link (docs/adr/0011); for everyone else the answer
+// stays exactly as it was.
 
 import type { FastifyInstance } from "fastify";
 import { HttpError } from "../../http/errors.ts";
 import { isCrossSiteRequest, rateLimit, sendNoStore, type RouteContext } from "../../http/route-context.ts";
 import { createAdminGuard } from "../admin/guard.ts";
 import { identityFromLogin } from "../profile/mappers.ts";
-import { NotGuildMemberError, type DiscordLogin } from "./discord-oauth.ts";
+import type { DiscordLogin } from "./discord-oauth.ts";
 import { SessionManager } from "./session.ts";
 import { DEFAULT_RETURN_TO, appendQuery, normalizeReturnTo, serializeCookie } from "./tokens.ts";
 
@@ -42,16 +43,13 @@ export function registerAuthRoutes(app: FastifyInstance, { config, data }: Route
       try {
         login = await oauth.completeLogin(code);
       } catch (err) {
-        const notMember = err instanceof NotGuildMemberError;
-        if (!notMember) request.log.error({ err }, "[auth] Discord login failed");
-        return reply
-          .header("Set-Cookie", clearState)
-          .redirect(appendQuery(verified.returnTo, { auth: notMember ? "not_member" : "failed" }), 302);
+        request.log.error({ err }, "[auth] Discord login failed");
+        return reply.header("Set-Cookie", clearState).redirect(appendQuery(verified.returnTo, { auth: "failed" }), 302);
       }
-      // A member without a player profile gets one now. A failure (database unavailable) does not stop
+      // An account without a player profile gets one now. A failure (database unavailable) does not stop
       // the login: the profile page asks for the profile again.
       try {
-        await data.profiles.ensurePlayer(identityFromLogin(login));
+        await data.profiles.ensurePlayer(identityFromLogin(login), "website-login");
       } catch (err) {
         request.log.error({ err }, "[auth] Player profile could not be created at login");
       }

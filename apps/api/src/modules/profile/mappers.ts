@@ -40,8 +40,8 @@ export function identityFromSession(session: Session): DiscordIdentity {
 }
 
 /**
- * The name of a new profile: the name the member shows on the server (nickname, else global display
- * name, else username), as futbot names the players it creates.
+ * The name of a new profile (docs/adr/0017): the server nickname without a leading club tag, else the global display
+ * name, else the username, else "Player <id>". An account that is not on the server has no nickname.
  */
 export function playerNameFromDiscord(identity: DiscordIdentity): string {
   const nick = toText(identity.nick).trim().replace(CLUB_TAG_PREFIX, "").trim();

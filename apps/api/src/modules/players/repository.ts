@@ -1,9 +1,10 @@
-// SQL of the player list and profiles. A profile is read in one batch of twelve result sets; their order is the
-// contract with mappers.ts (PROFILE_RECORDSET). The competitive tables live in the rocci121_toby schema (futbot's),
-// players, clubs, friend codes, tournaments and titles in dbo.
+// SQL of the player list and profiles, and of the Admin Panel's players (admin.ts). A profile is read in one batch of
+// twelve result sets; their order is the contract with mappers.ts (PROFILE_RECORDSET). The competitive tables live in
+// the rocci121_toby schema (futbot's), players, clubs, friend codes, tournaments and titles in dbo.
 
-import type { Queries, Row } from "../../db/database.ts";
+import type { Database, Queries, Row } from "../../db/database.ts";
 import { sql, t, type Statement } from "../../db/sql.ts";
+import type { AdminPlayer, PlayerAdminStore } from "./admin.ts";
 
 /** Result set positions of the profile batch (fetchPlayerProfileRecordsets). */
 export const PROFILE_RECORDSET = {
@@ -33,17 +34,14 @@ interface ClubTagRecord extends Row {
   tag: string;
 }
 
-/** A player whose stored Discord id names the account in one of its legacy forms. */
-export interface DiscordPlayerRecord extends Row {
+interface PlayerIdRecord extends Row {
+  player_id: number;
+}
+
+interface AdminPlayerRecord extends Row {
   player_id: number;
   name: string;
-  country: string | null;
-  id_start_gg: string | null;
-  activity: Date | null;
   discord_id: string;
-  club_id: number | null;
-  club_name: string | null;
-  club_tag: string | null;
 }
 
 // A player's club: the roster entry with the best rank, then by club name.
@@ -252,22 +250,61 @@ export async function fetchPlayerListSource(
 }
 
 /**
- * Players whose stored Discord id names this account in any of the legacy forms Player.DiscordID still holds: the
- * plain id, <@id> or <@!id>, or such a mention followed by a name.
+ * The player of a Discord account: an exact match on the bare id. dbo.Player.DiscordID is unique (IX_Player_DiscordID)
+ * and holds bare ids only (CK_Player_DiscordID, docs/adr/0017), so there is one profile or none.
  */
-export function fetchPlayersByDiscordId(db: Queries, discordId: string): Promise<DiscordPlayerRecord[]> {
-  const storedForm = (form: string) => t.nvarchar(form, 256);
-  return db.rows<DiscordPlayerRecord>(sql`
-    SELECT p.ID AS player_id, p.Name AS name, p.Country AS country, p.IdStartGG AS id_start_gg,
-      p.Activity AS activity, p.DiscordID AS discord_id, club.club_id AS club_id, club.ClubName AS club_name,
-      club.ClanTag AS club_tag
-    FROM dbo.Player p
-    ${PLAYER_CLUB_APPLY}
-    WHERE LTRIM(RTRIM(ISNULL(p.DiscordID, ''))) = ${storedForm(discordId)}
-      OR LTRIM(RTRIM(ISNULL(p.DiscordID, ''))) = ${storedForm(`<@${discordId}>`)}
-      OR LTRIM(RTRIM(ISNULL(p.DiscordID, ''))) = ${storedForm(`<@!${discordId}>`)}
-      OR LTRIM(RTRIM(ISNULL(p.DiscordID, ''))) LIKE ${storedForm(`<@${discordId}>%`)}
-      OR LTRIM(RTRIM(ISNULL(p.DiscordID, ''))) LIKE ${storedForm(`<@!${discordId}>%`)}
-    ORDER BY p.ID ASC;
+export async function fetchPlayerIdByDiscordId(db: Queries, discordId: string): Promise<number | null> {
+  const record = await db.row<PlayerIdRecord>(sql`
+    SELECT ID AS player_id FROM dbo.Player WHERE DiscordID = ${t.nvarchar(discordId, 25)};
   `);
+  return record?.player_id ?? null;
+}
+
+const toAdminPlayer = (row: AdminPlayerRecord): AdminPlayer => ({
+  playerId: row.player_id,
+  name: row.name,
+  discordId: row.discord_id.trim(),
+});
+
+/** A LIKE pattern that finds `text` anywhere, its own wildcards taken literally (with the escape character "!"). */
+export function containsPattern(text: string): string {
+  return `%${text.replace(/[!%_[]/g, (character) => `!${character}`)}%`;
+}
+
+export function createSqlPlayerAdminStore(database: Database): PlayerAdminStore {
+  return {
+    async search(text, playerId, limit) {
+      // Any case whatever the column's collation; an exact id (player or Discord) first.
+      const rows = await database.rows<AdminPlayerRecord>(sql`
+        DECLARE @text NVARCHAR(100) = ${t.nvarchar(text, 100)};
+        DECLARE @playerId INT = ${t.int(playerId)};
+        SELECT TOP (${limit}) p.ID AS player_id, p.Name AS name, p.DiscordID AS discord_id
+        FROM dbo.Player p
+        WHERE p.Name COLLATE Latin1_General_100_CI_AS LIKE ${t.nvarchar(containsPattern(text), 300)} ESCAPE N'!'
+          OR p.DiscordID = @text OR p.ID = @playerId
+        ORDER BY CASE WHEN p.ID = @playerId OR p.DiscordID = @text THEN 0 ELSE 1 END, p.Name, p.ID;
+      `);
+      return rows.map(toAdminPlayer);
+    },
+
+    rename(playerId, name) {
+      return database.transaction(async (tx) => {
+        const row = await tx.row<AdminPlayerRecord>(sql`
+          SELECT ID AS player_id, Name AS name, DiscordID AS discord_id
+          FROM dbo.Player WITH (UPDLOCK, HOLDLOCK) WHERE ID = ${t.int(playerId)};
+        `);
+        if (!row) return null;
+        const before = toAdminPlayer(row);
+        // Compared exactly: a change of case is a rename too.
+        if (before.name === name) return { before, changed: false };
+        const log = JSON.stringify({ player_id: playerId, old: before.name, new: name });
+        await tx.execute(sql`
+          UPDATE dbo.Player SET Name = ${t.nvarchar(name, 100)} WHERE ID = ${t.int(playerId)};
+          INSERT INTO dbo.CommandLog (Command, Parameters)
+          VALUES (N'WebsiteAdminPlayerRename', ${t.nvarchar(log, 4000)});
+        `);
+        return { before, changed: true };
+      });
+    },
+  };
 }

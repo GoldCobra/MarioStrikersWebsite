@@ -4,7 +4,8 @@
 // outside an open field closes it again; what was entered stays in the draft.
 // Every change is kept in a draft, marked as unsaved, until SAVE sends the whole profile in one request
 // (PUT /api/profile/me/editable) or DISCARD drops it. When the profile was changed elsewhere meanwhile (in
-// Discord), the draft is laid on top of what is saved now, so nothing is overwritten unseen.
+// Discord), the draft is laid on top of what is saved now, so nothing is overwritten unseen. Every account edits
+// its profile, on the Discord server or not (docs/adr/0017).
 
 import { escapeHtml } from "@ms/shared/html";
 import { LEGACY_MSC_REGIONS, MSC_PLATFORMS, MSC_REGIONS, type FieldError } from "@ms/shared/friend-codes";
@@ -49,7 +50,6 @@ const MESSAGES = {
   checkFields: "Check the marked fields.",
   saveFailed: "Your changes could not be saved right now. Please try again.",
   tooMany: "Too many requests. Please try again in a minute.",
-  notMember: "Only members of the Mario Strikers Discord server can change their profile.",
   loginExpired: "Your login has expired. Your changes are kept for the next login.",
   changedElsewhere: "Your profile was changed elsewhere (for example in Discord) meanwhile.",
   checkAgain: "Your changes are kept on top of it. Check them and save again.",
@@ -174,9 +174,7 @@ export function createProfileEditor({ root, profile: initial, reload }: ProfileE
   /** How often the lines were drawn; a click outside a field draws them only if nothing else did. */
   let renders = 0;
 
-  const blocked = (): boolean => profile.discord.membership === "not_member";
   const dirty = (): boolean => changedFields(draft, base).size > 0;
-  const content = (): HTMLElement | null => root.querySelector<HTMLElement>(".player-popup-content");
   const list = (key: string): HTMLElement | null => root.querySelector<HTMLElement>(`[data-list="${key}"]`);
   const nameOf = (code: string): string =>
     countryLabel(code, profile.countries.find((country) => country.code === code)?.name);
@@ -192,7 +190,7 @@ export function createProfileEditor({ root, profile: initial, reload }: ProfileE
   }
 
   function pencil(field: string, label: string): string {
-    return blocked() ? "" : rowActions(iconButton(`data-edit-open="${escapeHtml(field)}"`, label, ICONS.pencil));
+    return rowActions(iconButton(`data-edit-open="${escapeHtml(field)}"`, label, ICONS.pencil));
   }
 
   function viewRow(field: string, inner: string, actions: string, extraClass = ""): string {
@@ -226,7 +224,7 @@ export function createProfileEditor({ root, profile: initial, reload }: ProfileE
   function renderTitle(): void {
     const mount = titleSection();
     if (!mount) return;
-    if (openFields.has(TITLE_FIELD) && !blocked()) {
+    if (openFields.has(TITLE_FIELD)) {
       mount.innerHTML = editRow(TITLE_FIELD, "title", "");
       const select = createDropdown({
         id: "profile-title-select",
@@ -274,7 +272,7 @@ export function createProfileEditor({ root, profile: initial, reload }: ProfileE
   function renderCountry(): void {
     const mount = countrySection();
     if (!mount) return;
-    if (openFields.has(COUNTRY_FIELD) && !blocked()) {
+    if (openFields.has(COUNTRY_FIELD)) {
       mount.innerHTML = editRow(COUNTRY_FIELD, "country", "");
       const row = mount.querySelector<HTMLElement>("[data-edit-row]");
       const select = createDropdown({
@@ -310,7 +308,7 @@ export function createProfileEditor({ root, profile: initial, reload }: ProfileE
     const mount = list("fc-switch");
     if (!mount) return;
     showSection(mount);
-    if (openFields.has(SWITCH_FIELD) && !blocked()) {
+    if (openFields.has(SWITCH_FIELD)) {
       mount.innerHTML = editRow(
         SWITCH_FIELD,
         "switch",
@@ -369,7 +367,7 @@ export function createProfileEditor({ root, profile: initial, reload }: ProfileE
       pencil(mscField(row), `Change MSC friend code ${mscPrefix(row)} ${code}`),
     );
     // An older code saved without a platform asks for one.
-    return row.platform || blocked() ? html : `${html}<p class="profile-row-hint">${MESSAGES.missingPlatform}</p>`;
+    return row.platform ? html : `${html}<p class="profile-row-hint">${MESSAGES.missingPlatform}</p>`;
   }
 
   function renderMsc(): void {
@@ -378,15 +376,13 @@ export function createProfileEditor({ root, profile: initial, reload }: ProfileE
     showSection(mount);
     const section = mount.closest<HTMLElement>(".player-popup-section");
     section?.querySelector(":scope > .profile-section-actions")?.remove();
-    if (section && !blocked() && canAddMscCode(draft)) {
+    if (section && canAddMscCode(draft)) {
       section.insertAdjacentHTML(
         "afterbegin",
         `<span class="profile-section-actions">${iconButton('data-edit-action="add"', "Add an MSC friend code", ICONS.plus)}</span>`,
       );
     }
-    const rows = draft.msc.map((row) =>
-      openFields.has(mscField(row)) && !blocked() ? mscEditRow(row) : mscViewRow(row),
-    );
+    const rows = draft.msc.map((row) => (openFields.has(mscField(row)) ? mscEditRow(row) : mscViewRow(row)));
     mount.innerHTML =
       (rows.length
         ? rows.join("")
@@ -428,7 +424,7 @@ export function createProfileEditor({ root, profile: initial, reload }: ProfileE
   const barButton = (action: string): HTMLButtonElement | null => bar.button(action);
 
   function renderBar(): void {
-    bar.render({ hidden: blocked(), dirty: dirty(), saving, confirming });
+    bar.render({ hidden: false, dirty: dirty(), saving, confirming });
   }
 
   // -------------------------------------------------------------------------------------------------
@@ -437,23 +433,6 @@ export function createProfileEditor({ root, profile: initial, reload }: ProfileE
   function renderHeaderFlag(): void {
     const flag = root.querySelector<HTMLImageElement>(".player-popup-flag");
     if (flag) showFlag(flag, draft.country);
-  }
-
-  function renderNotice(): void {
-    const mount = content();
-    let notice = mount?.querySelector<HTMLElement>(":scope > .profile-edit-notice") ?? null;
-    if (!blocked()) {
-      notice?.remove();
-      return;
-    }
-    if (!mount) return;
-    if (!notice) {
-      notice = document.createElement("p");
-      notice.className = "profile-edit-notice";
-      mount.querySelector(":scope > .profile-top-line")?.after(notice);
-      if (!notice.isConnected) mount.prepend(notice);
-    }
-    notice.textContent = MESSAGES.notMember;
   }
 
   /** Unsaved marks and the save bar, after the draft changed without the lines changing. */
@@ -472,7 +451,6 @@ export function createProfileEditor({ root, profile: initial, reload }: ProfileE
 
   function render(): void {
     renders += 1;
-    renderNotice();
     renderCountry();
     renderTitle();
     renderSwitch();
@@ -546,7 +524,7 @@ export function createProfileEditor({ root, profile: initial, reload }: ProfileE
   }
 
   function openField(field: string): void {
-    if (saving || blocked()) return;
+    if (saving) return;
     confirming = false;
     openFields.add(field);
     render();
@@ -583,7 +561,7 @@ export function createProfileEditor({ root, profile: initial, reload }: ProfileE
   }
 
   function addRow(): void {
-    if (saving || blocked() || !canAddMscCode(draft)) return;
+    if (saving || !canAddMscCode(draft)) return;
     confirming = false;
     const row = newMscRow(draft);
     draft = { ...draft, msc: [...draft.msc, row] };
@@ -656,7 +634,7 @@ export function createProfileEditor({ root, profile: initial, reload }: ProfileE
   }
 
   async function save(): Promise<void> {
-    if (saving || blocked() || !dirty()) return;
+    if (saving || !dirty()) return;
     confirming = false;
     const checked = checkDraft(draft, base, profile.countries, profile.titles);
     if (!checked.ok) {
@@ -722,12 +700,6 @@ export function createProfileEditor({ root, profile: initial, reload }: ProfileE
           level: "error",
           link: { href: loginPath("/profile"), label: "Log in again" },
         });
-      } else if (body.code === "NOT_GUILD_MEMBER") {
-        profile = { ...profile, discord: { ...profile.discord, membership: "not_member" } };
-        resetTo(profile);
-        saving = false;
-        render();
-        showToast({ text: MESSAGES.notMember, level: "error" });
       } else {
         showToast({ text: response.status === 429 ? MESSAGES.tooMany : MESSAGES.saveFailed, level: "error" });
       }
@@ -845,7 +817,7 @@ export function createProfileEditor({ root, profile: initial, reload }: ProfileE
     }
   });
   window.addEventListener("beforeunload", (event) => {
-    if (!dirty() || blocked()) return;
+    if (!dirty()) return;
     event.preventDefault();
   });
   window.addEventListener("resize", bar.place);
@@ -855,7 +827,7 @@ export function createProfileEditor({ root, profile: initial, reload }: ProfileE
   try {
     const stored = parseStoredDraft(sessionStorage.getItem(DRAFT_KEY), profile.discord.id);
     sessionStorage.removeItem(DRAFT_KEY);
-    if (stored && !blocked()) {
+    if (stored) {
       const rebased = rebaseDraft(stored.draft, stored.base, base, nameOf, titleNameOf);
       draft = rebased.draft;
       for (const field of changedFields(draft, base)) if (field !== MSC_LIST_FIELD) openFields.add(field);

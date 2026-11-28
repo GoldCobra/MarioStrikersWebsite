@@ -1,7 +1,6 @@
 // Player list and profiles from the database; the list's players and names from the server's member list.
 
 import { normalizeCountryCode } from "@ms/shared/countries";
-import { normalizeText } from "@ms/shared/text";
 import type { Queries } from "../../db/database.ts";
 import { HttpError } from "../../http/errors.ts";
 import type { GuildMemberSnapshot } from "../../integrations/discord/guild-members.ts";
@@ -9,7 +8,7 @@ import { isActivityActive, toActivityIso } from "../../lib/dates.ts";
 import { normalizeDiscordId } from "../../lib/discord-id.ts";
 import type { CatalogTitle } from "../titles/availability.ts";
 import { buildPlayerProfileFromRecordsets, type PlayerProfile } from "./mappers.ts";
-import { fetchPlayerListSource, fetchPlayerProfileRecordsets, fetchPlayersByDiscordId } from "./repository.ts";
+import { fetchPlayerIdByDiscordId, fetchPlayerListSource, fetchPlayerProfileRecordsets } from "./repository.ts";
 import { buildPlayerList, clubTagList, type PlayerListRow } from "./server-names.ts";
 
 /** The title catalog (titles/repository.ts, cached); without one, profiles show no title. */
@@ -56,32 +55,21 @@ export function getPlayerProfile(
 }
 
 /**
- * The id of the player linked to a Discord account; null when none is linked. Two linked profiles are a
- * data error the user cannot fix, reported as 409 PLAYER_PROFILE_CONFLICT.
+ * The id of the player of a Discord account (one exact lookup, docs/adr/0017); null when the account has no profile.
  */
-export async function findLinkedPlayerId(db: Queries, discordIdRaw: unknown): Promise<number | null> {
+export async function findPlayerIdByDiscordId(db: Queries, discordIdRaw: unknown): Promise<number | null> {
   const discordId = normalizeDiscordId(discordIdRaw);
   if (!discordId) throw new HttpError(400, "BAD_REQUEST", "Invalid Discord user id.");
-  const rows = await fetchPlayersByDiscordId(db, discordId);
-  const matches = rows.filter((row) => normalizeDiscordId(row.discord_id) === discordId && normalizeText(row.name));
-  if (matches.length === 0) return null;
-  if (matches.length > 1) {
-    throw new HttpError(409, "PLAYER_PROFILE_CONFLICT", "Multiple player profiles match this Discord account.");
-  }
-  const playerId = Number(matches[0]?.player_id);
-  return Number.isInteger(playerId) && playerId > 0 ? playerId : null;
+  return fetchPlayerIdByDiscordId(db, discordId);
 }
 
-/**
- * The profile linked to a Discord account; null when none is linked.
- * Two linked profiles are a data error the user cannot fix, reported as 409 PLAYER_PROFILE_CONFLICT.
- */
+/** The profile of a Discord account; null when the account has no profile. */
 export async function getPlayerProfileByDiscordId(
   db: Queries,
   discordIdRaw: unknown,
   titles: TitleCatalogSource = NO_TITLES,
 ): Promise<PlayerProfile | null> {
-  const playerId = await findLinkedPlayerId(db, discordIdRaw);
+  const playerId = await findPlayerIdByDiscordId(db, discordIdRaw);
   if (playerId === null) return null;
   const profile = await loadProfile(db, playerId, titles);
   if (!profile) throw new HttpError(404, "NOT_FOUND", "Player not found.");

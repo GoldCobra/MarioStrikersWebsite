@@ -1,5 +1,5 @@
-// The hidden admin page (docs/adr/0011): nginx's gate for its files and its API, and the club moderation of the
-// Admin Panel (club management plan B2, docs/adr/0012). Every refusal
+// The hidden admin page (docs/adr/0011): nginx's gate for its files and its API, the club moderation of the Admin
+// Panel (club management plan B2, docs/adr/0012) and its player rename (docs/adr/0017). Every refusal
 // looks exactly like a path that does not exist: the API answers its standard 404, and nginx turns a refused
 // gate into the site's not-found page. The API routes sit in one plugin whose first hook is the guard, so a
 // route added there later cannot be reached without it.
@@ -15,6 +15,7 @@ import { toPositiveIntId } from "../../lib/numbers.ts";
 import type { AdminClubsView, ClubManagement, ClubOutcome } from "../clubs/management.ts";
 import { toAdminClubsResponse } from "../clubs/mappers.ts";
 import { sendOutcome as sendClubOutcome } from "../clubs/routes.ts";
+import { toAdminPlayerResponse, type RenameOutcome } from "../players/admin.ts";
 import { identityFromSession, type DiscordIdentity } from "../profile/mappers.ts";
 import type { AdminAuditEntry } from "./audit.ts";
 import { createAdminGuard, type AdminCheck, type AdminIdentity } from "./guard.ts";
@@ -149,6 +150,18 @@ export function registerAdminRoutes(app: FastifyInstance, { config, data }: Rout
           clubs.adminDelete(identity, clubId, typeof body.confirm_tag === "string" ? body.confirm_tag : ""),
         ),
       );
+
+      // The players: up to 20 by name, Discord id or player id, and an admin's rename of one (docs/adr/0017).
+      admin.get<{ Querystring: { query?: unknown } }>(
+        "/players",
+        adminRateLimit(config, 30),
+        async (request, reply) => {
+          if (isCrossSiteRequest(request)) throw new HttpError(403, "FORBIDDEN", "Cross-site request refused.");
+          const players = await data.playerAdmin.search(request.query.query);
+          return sendNoStore(reply, { players: players.map(toAdminPlayerResponse) });
+        },
+      );
+      admin.post("/players/:playerId/rename", adminRateLimit(config, 30), renamePlayer);
       done();
     },
     { prefix: ADMIN_API_PREFIX },
@@ -206,6 +219,52 @@ export function registerAdminRoutes(app: FastifyInstance, { config, data }: Rout
       });
       return sendClubOutcome(reply, outcome, toAdminClubsResponse);
     };
+  }
+
+  /**
+   * The rename of a player (docs/adr/0017): same-site, the player from the path, the name checked (3 to 24 characters,
+   * refused otherwise, never cut), the outcome logged with what was asked.
+   */
+  async function renamePlayer(request: FastifyRequest, reply: FastifyReply): Promise<FastifyReply> {
+    if (!identities.get(request)) return sendNotFound(reply);
+    if (isCrossSiteRequest(request)) throw new HttpError(403, "FORBIDDEN", "Cross-site request refused.");
+    const playerId = toPositiveIntId((request.params as { playerId?: unknown }).playerId);
+    if (!playerId) throw badRequest("Invalid player id.");
+    const body = request.body && typeof request.body === "object" ? (request.body as Record<string, unknown>) : {};
+    const event = { action: "player.rename", target: `player ${String(playerId)}` };
+    const asked = `to ${toText(body.name).trim()}`;
+    let outcome: RenameOutcome;
+    try {
+      outcome = await data.playerAdmin.rename(playerId, body.name);
+    } catch (err) {
+      await recordAction(request, { ...event, outcome: "failed", details: asked });
+      throw err;
+    }
+    switch (outcome.kind) {
+      case "renamed":
+        await recordAction(request, {
+          ...event,
+          outcome: "allowed",
+          details: outcome.changed
+            ? `from ${outcome.previousName} to ${outcome.player.name}`
+            : `unchanged: ${outcome.player.name}`,
+        });
+        return sendNoStore(reply, { player: toAdminPlayerResponse(outcome.player), changed: outcome.changed });
+      case "invalid":
+        await recordAction(request, { ...event, outcome: "denied", details: `${asked} · ${outcome.code}` });
+        return sendNoStore(
+          reply,
+          {
+            error: "Some fields are not valid.",
+            code: "VALIDATION_FAILED",
+            fields: [{ field: "name", code: outcome.code, message: outcome.message }],
+          },
+          400,
+        );
+      case "not_found":
+        await recordAction(request, { ...event, outcome: "denied", details: `${asked} · PLAYER_NOT_FOUND` });
+        return sendNoStore(reply, { error: "This player does not exist.", code: "PLAYER_NOT_FOUND" }, 404);
+    }
   }
 
   /** Per admin (not per address), after the guard, without rate limit headers. */

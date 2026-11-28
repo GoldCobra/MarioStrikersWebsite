@@ -14,6 +14,13 @@ export function duplicateKeyName(error: unknown): string {
   return /(?:unique index|constraint) '([^']+)'/.exec(message)?.[1] ?? "";
 }
 
+/** The SQL Server error number of a failed statement (a THROW's own number too); null for any other error. */
+export function sqlErrorNumber(error: unknown): number | null {
+  const record = (error ?? {}) as { number?: unknown; originalError?: { info?: { number?: unknown } } };
+  const number = record.number ?? record.originalError?.info?.number;
+  return typeof number === "number" ? number : null;
+}
+
 /** A deadlock victim (1205) or a lock request that timed out (1222): the transaction may simply be repeated. */
 export function isDeadlock(error: unknown): boolean {
   const record = (error ?? {}) as { number?: unknown; originalError?: { info?: { number?: unknown } } };

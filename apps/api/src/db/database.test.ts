@@ -72,13 +72,19 @@ test("a missing database setting is reported by name", () => {
 
 test("no statement changes a session setting of a pooled connection", () => {
   // mssql lends a connection out again as it is: a SET in a batch would stay on it (SET NOCOUNT ON, for one, empties
-  // every later rowsAffected on that connection).
+  // every later rowsAffected on that connection). A procedure's own SET options end with it, so the text of a
+  // procedure definition (a template string that starts with CREATE OR ALTER PROCEDURE) is left out.
   const sessionSetting =
     /\bSET\s+(NOCOUNT|XACT_ABORT|LOCK_TIMEOUT|TRANSACTION\s+ISOLATION|IMPLICIT_TRANSACTIONS|DEADLOCK_PRIORITY|ANSI_\w+|ARITHABORT|QUOTED_IDENTIFIER|CONCAT_NULL_YIELDS_NULL|DATEFIRST|DATEFORMAT|LANGUAGE)\b/i;
+  const procedureDefinition = /`CREATE OR ALTER PROCEDURE [^`]*`/g;
   const root = path.join(import.meta.dirname, "..");
-  const offenders = fs
+  const text = (file: string): string => fs.readFileSync(path.join(root, file), "utf8");
+  const sources = fs
     .readdirSync(root, { recursive: true, encoding: "utf8" })
-    .filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"))
-    .filter((file) => sessionSetting.test(fs.readFileSync(path.join(root, file), "utf8")));
+    .filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"));
+  const offenders = sources.filter((file) => sessionSetting.test(text(file).replace(procedureDefinition, "")));
   assert.deepEqual(offenders, []);
+  // The exception is in use: EnsurePlayer's definition sets its own options (modules/profile/player-identity.ts).
+  const procedures = sources.filter((file) => text(file).includes("`CREATE OR ALTER PROCEDURE "));
+  assert.deepEqual(procedures, [path.join("modules", "profile", "player-identity.ts")]);
 });

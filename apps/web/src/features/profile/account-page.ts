@@ -37,12 +37,6 @@ export function authResult(): string {
 export function loginRequiredHtml(returnTo: string, message: string): string {
   const login = loginLink(returnTo);
   switch (authResult()) {
-    case "not_member":
-      return statePanel(
-        "Discord Server Required",
-        "Only members of the Mario Strikers Discord server can log in. Join the server, then log in again.",
-        stateActions(DISCORD_LINK, login),
-      );
     case "failed":
       return statePanel("Login Failed", "The Discord login did not complete. Please try again.", stateActions(login));
     case "unavailable":

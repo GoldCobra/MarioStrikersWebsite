@@ -138,6 +138,12 @@ export function sendOutcome<T>(
         { error: "Only members of the Discord server can manage clubs.", code: "NOT_GUILD_MEMBER" },
         403,
       );
+    case "profile_required":
+      return sendNoStore(
+        reply,
+        { error: "Your player profile is not set up yet. Open My Profile, then come back.", code: "PROFILE_REQUIRED" },
+        409,
+      );
     case "discord_unavailable":
       return sendNoStore(
         reply,

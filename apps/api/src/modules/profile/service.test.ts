@@ -68,7 +68,7 @@ const PROFILE: StoredProfile = {
 };
 
 interface Harness {
-  store: ProfileStore & { saved: StoredProfile; writes: number; audits: string[] };
+  store: ProfileStore & { saved: StoredProfile; writes: number; audits: string[]; sources: string[] };
   service: ReturnType<typeof createProfileService>;
   changes: number;
   /** Live member lookups (the member list answers without one). */
@@ -93,7 +93,11 @@ function harness({
     saved: profile,
     writes: 0,
     audits: [] as string[],
-    ensurePlayer: () => Promise.resolve({ playerId: 223, created: false }),
+    sources: [] as string[],
+    ensurePlayer(_discordId: string, _name: string, source: string) {
+      store.sources.push(source);
+      return Promise.resolve({ playerId: 223, created: false });
+    },
     findPlayerId: () => Promise.resolve(223),
     readProfile() {
       return Promise.resolve(store.saved);
@@ -323,12 +327,19 @@ test("invalid requests and former members change nothing", async () => {
   ]);
   const hidden = await h.service.saveEditableProfile(IDENTITY, request(profile, { country: "eu" }));
   assert.deepEqual(hidden.kind === "invalid" && hidden.errors.map((error) => error.code), ["UNKNOWN_COUNTRY"]);
+  assert.equal(h.store.writes, 0);
+});
 
-  const left = harness({ member: { ...UNKNOWN_MEMBER, membership: "not_member" } });
-  assert.deepEqual(await left.service.saveEditableProfile(IDENTITY, request(profile, { country: "us" })), {
-    kind: "not_member",
-  });
-  assert.equal(h.store.writes + left.store.writes, 0);
+test("an account that is not on the server saves its profile like anyone (docs/adr/0017)", async () => {
+  const guest = harness({ member: { ...UNKNOWN_MEMBER, membership: "not_member" } });
+  const profile = await editable(guest);
+  assert.equal(profile.discord.membership, "not_member");
+  const saved = await guest.service.saveEditableProfile(IDENTITY, request(profile, { country: "us" }));
+  assert.ok(saved.kind === "saved" && saved.changed);
+  assert.equal(guest.store.saved.country, "us");
+  assert.equal(guest.store.writes, 1);
+  // The save finds the profile through dbo.EnsurePlayer, the login's safety net, as My Profile.
+  assert.deepEqual(guest.store.sources, ["website-profile"]);
 });
 
 test("an older MSC code without a platform stays as it is while other parts change", async () => {

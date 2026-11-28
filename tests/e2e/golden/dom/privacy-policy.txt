@@ -124,7 +124,7 @@
                 </li>
                 #text "\n            "
                 <li>
-                  #text "If you log in with Discord: your Discord user ID, username, display name and your nickname on our Discord server. We use them to find your player profile, or to create one at your first login. We never receive your Discord password or email address."
+                  #text "If you log in with Discord: your Discord user ID, username, display name and, if you are a member of our Discord server, your nickname there. Everyone who logs in gets a player profile: we use these details to find yours, or to create it at your first login. You edit your profile here on the website. We never receive your Discord password or email address."
                 </li>
                 #text "\n          "
               </ul>

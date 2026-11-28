@@ -21,7 +21,7 @@ const DISCORD_ID = "195905866527014912";
 function linkedDatabase(answer: Row[][]) {
   return createFakeDatabase(({ text, values }) => {
     if (text.includes("DiscordID")) {
-      return values[0] === DISCORD_ID ? [{ player_id: 223, discord_id: DISCORD_ID, name: "GoldCobra" }] : [];
+      return values[0] === DISCORD_ID ? [{ player_id: 223 }] : [];
     }
     return { sets: answer };
   });
@@ -227,17 +227,17 @@ test("one batch for one player: the active season, 1v1, every rank source, the l
   assert.match(sql, /m\.MatchDate < @cutoff/);
 });
 
-test("the player comes from the Discord account; an unlinked account reads nothing", async () => {
+test("the player comes from the Discord account by one exact lookup; an account without one reads nothing", async () => {
   const database = linkedDatabase(
     sets({ season: SEASON, playerStats: [{ GameType: 3, Whr: null, MatchWins: 3, MatchLosses: 1 }] }),
   );
   const stats = await getProfileStatsByDiscordId(database, DISCORD_ID);
   assert.equal(stats?.games[0]?.totalMatches, 4);
-  assert.deepEqual(
-    database.statements[0]?.values,
-    [DISCORD_ID, `<@${DISCORD_ID}>`, `<@!${DISCORD_ID}>`, `<@${DISCORD_ID}>%`, `<@!${DISCORD_ID}>%`],
-    "the stored id in every legacy form",
+  assert.equal(
+    database.statements[0]?.text.replace(/\s+/g, " ").trim(),
+    "SELECT ID AS player_id FROM dbo.Player WHERE DiscordID = @p0;",
   );
+  assert.deepEqual(database.statements[0].values, [DISCORD_ID], "the bare id only (docs/adr/0017)");
   assert.deepEqual(database.statements.find(isStatsBatch)?.values, [223]);
   assert.equal(await getProfileStatsByDiscordId(database, "1"), null);
   assert.equal(database.statements.filter(isStatsBatch).length, 1);
