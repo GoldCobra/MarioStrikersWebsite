@@ -132,12 +132,13 @@ test("Discord's view of an access token: the application, the scopes and the use
   );
 });
 
-test("a token Discord refuses is null; a Discord that cannot answer is DiscordUnavailableError", async () => {
-  for (const status of [400, 401, 403, 404]) {
-    const refused = authorizationDiscord(status, { message: "401: Unauthorized", code: 0 });
-    assert.equal(await readDiscordAuthorization("t", { apiBase: discord.apiBase, fetchFn: refused.fetchFn }), null);
-  }
+test("a token Discord refuses (401) is null; any other failure is DiscordUnavailableError, never a bad token", async () => {
+  const refused = authorizationDiscord(401, { message: "401: Unauthorized", code: 0 });
+  assert.equal(await readDiscordAuthorization("t", { apiBase: discord.apiBase, fetchFn: refused.fetchFn }), null);
   const unavailable: [string, typeof fetch][] = [
+    ["400", authorizationDiscord(400, {}).fetchFn],
+    ["403 (a block in front of Discord)", authorizationDiscord(403, { message: "blocked" }).fetchFn],
+    ["404 (a wrong API base)", authorizationDiscord(404, {}).fetchFn],
     ["429", authorizationDiscord(429, { retry_after: 1 }).fetchFn],
     ["500", authorizationDiscord(500, {}).fetchFn],
     ["502", authorizationDiscord(502, {}).fetchFn],
@@ -152,6 +153,11 @@ test("a token Discord refuses is null; a Discord that cannot answer is DiscordUn
       name,
     );
   }
+  await assert.rejects(
+    readDiscordAuthorization("t", { apiBase: discord.apiBase, fetchFn: authorizationDiscord(503, {}).fetchFn }),
+    (error: unknown) => error instanceof DiscordUnavailableError && error.status === 503,
+    "the status goes to the log",
+  );
   // A Discord that does not answer in time counts as one that cannot answer.
   const silent = ((_input: string | URL | Request, init?: RequestInit) =>
     new Promise<Response>((_resolve, reject) => {

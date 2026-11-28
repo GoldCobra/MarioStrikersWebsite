@@ -95,11 +95,17 @@ export interface DiscordAuthorization {
   } | null;
 }
 
-/** Discord could not be asked (no answer in time, 429, a server error or an answer of another shape). */
+/**
+ * Discord could not be asked: no answer in time, or any answer but 200 and 401 (429, a server error, a block, a wrong
+ * API base) or a 200 of another shape. `status` is Discord's (0 without an answer), for the log; never the token.
+ */
 export class DiscordUnavailableError extends Error {
-  constructor() {
-    super("Discord could not be asked about the access token.");
+  readonly status: number;
+
+  constructor(status = 0) {
+    super(`Discord could not be asked about the access token (status ${String(status)}).`);
     this.name = "DiscordUnavailableError";
+    this.status = status;
   }
 }
 
@@ -111,8 +117,9 @@ export interface DiscordAuthorizationOptions {
 
 /**
  * Discord's own view of a user's access token (GET /oauth2/@me): the application it was issued to, its scopes and,
- * with identify, the user. Null when Discord refuses the token (invalid, expired or revoked); DiscordUnavailableError
- * when Discord cannot be asked. The token goes to Discord only, as the request's Bearer credential, and is never kept.
+ * with identify, the user. Null when Discord refuses the token with 401 (invalid, expired or revoked);
+ * DiscordUnavailableError for any other failure, so an outage is never mistaken for a bad token. The token goes to
+ * Discord only, as the request's Bearer credential, and is never kept.
  */
 export async function readDiscordAuthorization(
   accessToken: string,
@@ -132,10 +139,10 @@ export async function readDiscordAuthorization(
     scopes?: unknown;
     user?: { id?: unknown; username?: unknown; global_name?: unknown; bot?: unknown } | null;
   } | null;
-  if (response.status === 429 || response.status >= 500) throw new DiscordUnavailableError();
-  if (!response.ok) return null;
+  if (response.status === 401) return null;
+  if (response.status !== 200) throw new DiscordUnavailableError(response.status);
   const applicationId = normalizeText(body?.application?.id);
-  if (!applicationId || !Array.isArray(body?.scopes)) throw new DiscordUnavailableError();
+  if (!applicationId || !Array.isArray(body?.scopes)) throw new DiscordUnavailableError(response.status);
   const scopes = (body.scopes as unknown[]).filter((scope): scope is string => typeof scope === "string");
   const user = body.user;
   return {

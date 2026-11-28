@@ -10,10 +10,12 @@ import type { KeyEnvironment } from "./keys.ts";
 import { DISCORD_ID } from "./service.ts";
 
 /**
- * An OAuth 2.0 bearer token as RFC 6750 writes it (b64token), at most 512 characters: anything else never reaches
- * Discord, so the token cannot carry a line break or a second header.
+ * An OAuth 2.0 bearer token as RFC 6750 writes it (b64token: token characters, then "=" padding only), at most
+ * MAX_ACCESS_TOKEN_LENGTH characters in all: anything else never reaches Discord, so the token cannot carry a line
+ * break or a second header.
  */
-export const ACCESS_TOKEN = /^[A-Za-z0-9._~+/-]{1,512}=*$/;
+export const ACCESS_TOKEN = /^[A-Za-z0-9._~+/-]+=*$/;
+export const MAX_ACCESS_TOKEN_LENGTH = 512;
 
 const CLIENT_ID = /^\d{15,20}$/;
 
@@ -33,7 +35,9 @@ export function parseDiscordClientIds(entries: readonly string[]): { ids: string
 /** The access token of a login request ({ "discord_access_token": "…" }); null when it is missing or malformed. */
 export function accessTokenOf(body: unknown): string | null {
   const token = (body as { discord_access_token?: unknown } | null)?.discord_access_token;
-  return typeof token === "string" && ACCESS_TOKEN.test(token) ? token : null;
+  return typeof token === "string" && token.length <= MAX_ACCESS_TOKEN_LENGTH && ACCESS_TOKEN.test(token)
+    ? token
+    : null;
 }
 
 export interface LoginUser {

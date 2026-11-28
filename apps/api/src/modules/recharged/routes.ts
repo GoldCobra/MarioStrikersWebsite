@@ -144,7 +144,10 @@ export function registerRechargedRoutes(app: FastifyInstance, { config, data }: 
             authorization = await data.readDiscordAuthorization(token);
           } catch (error) {
             if (!(error instanceof DiscordUnavailableError)) throw error;
-            request.log.warn({ recharged: { environment: key.environment } }, "[recharged] Discord could not be asked");
+            request.log.warn(
+              { recharged: { environment: key.environment, discord_status: error.status } },
+              "[recharged] Discord could not be asked",
+            );
             throw new HttpError(503, "DISCORD_UNAVAILABLE", "Discord could not be asked right now. Please try again.");
           }
           const verdict = checkAuthorization(authorization, clientIds);

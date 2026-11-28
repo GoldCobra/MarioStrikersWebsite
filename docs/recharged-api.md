@@ -27,7 +27,8 @@ then a report changes no rating.
 ## Errors
 
 Every error is `{ "error": "<message>", "code": "<CODE>" }`; a `429` also has
-`retryAfter`.
+`retryAfter`. Tell errors apart by `code`, not only by status: a wrong key and
+a refused Discord token are both `401`.
 
 | Status | Code | When |
 | --- | --- | --- |

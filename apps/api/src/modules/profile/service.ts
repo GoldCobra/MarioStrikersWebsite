@@ -403,6 +403,11 @@ export function createProfileService({ store, memberList, members, onChange }: P
     return discordId;
   }
 
+  /** Every login's one way to a profile: the bare Discord id, the name rule (mappers.ts), dbo.EnsurePlayer. */
+  function ensureProfile(identity: DiscordIdentity, source: PlayerSource): Promise<EnsuredPlayer> {
+    return store.ensurePlayer(playerDiscordId(identity), playerNameFromDiscord(identity), source);
+  }
+
   type Decided =
     | { readonly kind: "saved"; readonly changed: boolean; readonly current: StoredProfile }
     | { readonly kind: "invalid"; readonly errors: readonly FieldError[] }
@@ -410,14 +415,11 @@ export function createProfileService({ store, memberList, members, onChange }: P
     | { readonly kind: "conflict"; readonly current: StoredProfile };
 
   return {
-    async ensurePlayer(identity, source) {
-      return store.ensurePlayer(playerDiscordId(identity), playerNameFromDiscord(identity), source);
-    },
+    ensurePlayer: ensureProfile,
 
     async ensureDiscordUser(user, source) {
       const listed = (await memberList?.get().catch(() => null))?.members.get(user.id);
-      const identity = { id: user.id, username: user.username, globalName: user.globalName, nick: listed?.nick ?? "" };
-      return store.ensurePlayer(playerDiscordId(identity), playerNameFromDiscord(identity), source);
+      return ensureProfile({ ...user, nick: listed?.nick ?? "" }, source);
     },
 
     async getEditableProfile(identity) {
@@ -432,12 +434,12 @@ export function createProfileService({ store, memberList, members, onChange }: P
     },
 
     async saveEditableProfile(identity, body) {
-      const discordId = playerDiscordId(identity);
+      playerDiscordId(identity); // A malformed id is refused (400) before anything is read.
       const names = await discordNames(identity);
       const requestedVersion = (body as { version?: unknown } | null)?.version;
       const version = typeof requestedVersion === "string" ? requestedVersion : "";
       const countries = await store.countries();
-      const { playerId } = await store.ensurePlayer(discordId, playerNameFromDiscord(identity), "website-profile");
+      const { playerId } = await ensureProfile(identity, "website-profile");
       let added: readonly DesiredCode[] = [];
 
       const decide = (current: StoredProfile, taken: readonly CodeKey[]): SaveDecision<Decided> => {

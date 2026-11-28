@@ -10,8 +10,8 @@ import { normalizeText } from "@ms/shared/text";
 /** At most this many players answer a search. */
 export const ADMIN_PLAYER_SEARCH_LIMIT = 20;
 
-/** The largest dbo.Player.ID (INT). */
-const MAX_PLAYER_ID = 2_147_483_647;
+/** The largest dbo.Player.ID (INT): a larger id names no player. */
+export const MAX_PLAYER_ID = 2_147_483_647;
 
 export interface AdminPlayer {
   readonly playerId: number;

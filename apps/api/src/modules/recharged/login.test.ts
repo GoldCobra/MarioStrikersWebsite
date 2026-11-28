@@ -30,6 +30,8 @@ test("the access token must look like an OAuth bearer token; nothing else is eve
   for (const body of [
     { discord_access_token: "" },
     { discord_access_token: "x".repeat(513) },
+    { discord_access_token: `a${"=".repeat(15999)}` },
+    { discord_access_token: `${"x".repeat(510)}===` },
     { discord_access_token: "token\r\nX-Injected: 1" },
     { discord_access_token: "token with spaces" },
     { discord_access_token: "Bearer token" },
