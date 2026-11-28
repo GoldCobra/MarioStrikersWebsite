@@ -90,6 +90,7 @@ async function createAdminApp({
           ensurePlayer: () => Promise.resolve({ playerId: 42, created: false }),
           getEditableProfile: () => Promise.resolve(null),
           saveEditableProfile: () => Promise.reject(new Error("unused")),
+          ensureDiscordUser: () => Promise.reject(new Error("unused")),
         },
       };
     },
@@ -476,6 +477,7 @@ test("a rename has 3–24 characters: refused otherwise, never cut, trimmed, eve
   assert.equal(missing.json<{ code: string }>().code, "PLAYER_NOT_FOUND");
   assert.equal((await rename("Elsewhere", { origin: "https://evil.example" })).statusCode, 403);
   assert.equal((await rename("Bad Id", { playerId: "abc" })).statusCode, 400);
+  assert.equal((await rename("Too Big", { playerId: "3000000000" })).statusCode, 400, "beyond an INT, no player");
 
   assert.deepEqual(
     audit.events
@@ -493,6 +495,6 @@ test("a rename has 3–24 characters: refused otherwise, never cut, trimmed, eve
       ["player 1632", "allowed", "unchanged: Virt"],
       ["player 77", "denied", "to Nobody · PLAYER_NOT_FOUND"],
     ],
-    "the cross-site request and the bad id never reached the rename",
+    "the cross-site request and the bad ids never reached the rename",
   );
 });

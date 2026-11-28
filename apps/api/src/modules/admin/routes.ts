@@ -15,7 +15,7 @@ import { toPositiveIntId } from "../../lib/numbers.ts";
 import type { AdminClubsView, ClubManagement, ClubOutcome } from "../clubs/management.ts";
 import { toAdminClubsResponse } from "../clubs/mappers.ts";
 import { sendOutcome as sendClubOutcome } from "../clubs/routes.ts";
-import { toAdminPlayerResponse, type RenameOutcome } from "../players/admin.ts";
+import { MAX_PLAYER_ID, toAdminPlayerResponse, type RenameOutcome } from "../players/admin.ts";
 import { identityFromSession, type DiscordIdentity } from "../profile/mappers.ts";
 import type { AdminAuditEntry } from "./audit.ts";
 import { createAdminGuard, type AdminCheck, type AdminIdentity } from "./guard.ts";
@@ -229,7 +229,7 @@ export function registerAdminRoutes(app: FastifyInstance, { config, data }: Rout
     if (!identities.get(request)) return sendNotFound(reply);
     if (isCrossSiteRequest(request)) throw new HttpError(403, "FORBIDDEN", "Cross-site request refused.");
     const playerId = toPositiveIntId((request.params as { playerId?: unknown }).playerId);
-    if (!playerId) throw badRequest("Invalid player id.");
+    if (!playerId || playerId > MAX_PLAYER_ID) throw badRequest("Invalid player id.");
     const body = request.body && typeof request.body === "object" ? (request.body as Record<string, unknown>) : {};
     const event = { action: "player.rename", target: `player ${String(playerId)}` };
     const asked = `to ${toText(body.name).trim()}`;

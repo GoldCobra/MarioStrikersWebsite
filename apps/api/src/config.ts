@@ -65,6 +65,11 @@ export interface ClubConfig {
 export interface RechargedConfig {
   /** RECHARGED_API_KEYS: "test:<sha256 hex>" and "live:<sha256 hex>" entries; none keeps the API off. */
   readonly apiKeys: readonly string[];
+  /**
+   * RECHARGED_DISCORD_CLIENT_IDS: the client ids of Recharged's Discord applications, whose players' access tokens the
+   * Recharged login accepts; none keeps the login route off (docs/adr/0017).
+   */
+  readonly discordClientIds: readonly string[];
 }
 
 export type LogLevel = "fatal" | "error" | "warn" | "info" | "debug" | "trace" | "silent";
@@ -187,6 +192,7 @@ export function loadConfig(env: Env, options: LoadConfigOptions = {}): Config {
     },
     recharged: {
       apiKeys: readList(env, "RECHARGED_API_KEYS"),
+      discordClientIds: readList(env, "RECHARGED_DISCORD_CLIENT_IDS"),
     },
     discord: {
       clientId: readString(env, "DISCORD_CLIENT_ID"),

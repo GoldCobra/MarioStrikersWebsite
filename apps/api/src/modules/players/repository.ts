@@ -2,6 +2,7 @@
 // twelve result sets; their order is the contract with mappers.ts (PROFILE_RECORDSET). The competitive tables live in
 // the rocci121_toby schema (futbot's), players, clubs, friend codes, tournaments and titles in dbo.
 
+import { normalizeText } from "@ms/shared/text";
 import type { Database, Queries, Row } from "../../db/database.ts";
 import { sql, t, type Statement } from "../../db/sql.ts";
 import type { AdminPlayer, PlayerAdminStore } from "./admin.ts";
@@ -41,7 +42,7 @@ interface PlayerIdRecord extends Row {
 interface AdminPlayerRecord extends Row {
   player_id: number;
   name: string;
-  discord_id: string;
+  discord_id: string | null;
 }
 
 // A player's club: the roster entry with the best rank, then by club name.
@@ -263,7 +264,7 @@ export async function fetchPlayerIdByDiscordId(db: Queries, discordId: string): 
 const toAdminPlayer = (row: AdminPlayerRecord): AdminPlayer => ({
   playerId: row.player_id,
   name: row.name,
-  discordId: row.discord_id.trim(),
+  discordId: normalizeText(row.discord_id),
 });
 
 /** A LIKE pattern that finds `text` anywhere, its own wildcards taken literally (with the escape character "!"). */

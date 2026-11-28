@@ -40,8 +40,11 @@ export interface EnsuredPlayer {
   readonly created: boolean;
 }
 
-/** Who asks dbo.EnsurePlayer for a profile, as its dbo.CommandLog row names it: the login, or My Profile after it. */
-export type PlayerSource = "website-login" | "website-profile";
+/**
+ * Who asks dbo.EnsurePlayer for a profile, as its dbo.CommandLog row names it: the website's login, My Profile after
+ * it, or the Recharged login (a test key's logins apart).
+ */
+export type PlayerSource = "website-login" | "website-profile" | "recharged-login" | "recharged-login-test";
 
 /** One dbo.FriendCodes row. */
 export interface StoredFriendCode {
@@ -144,6 +147,14 @@ export type SaveOutcome =
 
 export interface ProfileService {
   ensurePlayer(identity: DiscordIdentity, source: PlayerSource): Promise<EnsuredPlayer>;
+  /**
+   * The profile of a Discord user another application's login confirmed (the Recharged login): named like at the
+   * website's login, with the server nickname from the member list when the user is on the server.
+   */
+  ensureDiscordUser(
+    user: { readonly id: string; readonly username: string; readonly globalName: string },
+    source: PlayerSource,
+  ): Promise<EnsuredPlayer>;
   /** null when the account has no player profile yet. */
   getEditableProfile(identity: DiscordIdentity): Promise<EditableProfile | null>;
   saveEditableProfile(identity: DiscordIdentity, body: unknown): Promise<SaveOutcome>;
@@ -392,6 +403,11 @@ export function createProfileService({ store, memberList, members, onChange }: P
     return discordId;
   }
 
+  /** Every login's one way to a profile: the bare Discord id, the name rule (mappers.ts), dbo.EnsurePlayer. */
+  function ensureProfile(identity: DiscordIdentity, source: PlayerSource): Promise<EnsuredPlayer> {
+    return store.ensurePlayer(playerDiscordId(identity), playerNameFromDiscord(identity), source);
+  }
+
   type Decided =
     | { readonly kind: "saved"; readonly changed: boolean; readonly current: StoredProfile }
     | { readonly kind: "invalid"; readonly errors: readonly FieldError[] }
@@ -399,8 +415,11 @@ export function createProfileService({ store, memberList, members, onChange }: P
     | { readonly kind: "conflict"; readonly current: StoredProfile };
 
   return {
-    async ensurePlayer(identity, source) {
-      return store.ensurePlayer(playerDiscordId(identity), playerNameFromDiscord(identity), source);
+    ensurePlayer: ensureProfile,
+
+    async ensureDiscordUser(user, source) {
+      const listed = (await memberList?.get().catch(() => null))?.members.get(user.id);
+      return ensureProfile({ ...user, nick: listed?.nick ?? "" }, source);
     },
 
     async getEditableProfile(identity) {
@@ -415,12 +434,12 @@ export function createProfileService({ store, memberList, members, onChange }: P
     },
 
     async saveEditableProfile(identity, body) {
-      const discordId = playerDiscordId(identity);
+      playerDiscordId(identity); // A malformed id is refused (400) before anything is read.
       const names = await discordNames(identity);
       const requestedVersion = (body as { version?: unknown } | null)?.version;
       const version = typeof requestedVersion === "string" ? requestedVersion : "";
       const countries = await store.countries();
-      const { playerId } = await store.ensurePlayer(discordId, playerNameFromDiscord(identity), "website-profile");
+      const { playerId } = await ensureProfile(identity, "website-profile");
       let added: readonly DesiredCode[] = [];
 
       const decide = (current: StoredProfile, taken: readonly CodeKey[]): SaveDecision<Decided> => {

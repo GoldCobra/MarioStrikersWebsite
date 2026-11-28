@@ -81,7 +81,7 @@
     },
     {
       "screenshots": ["pages/privacy-policy-*"],
-      "reason": "Owner 2026-11-28 (docs/adr/0017): the privacy policy's Discord login line says that the server nickname is read only from members of the Discord server, that everyone who logs in gets a player profile and that profiles are edited on the website. Only that line changes; it wraps to three lines, so what follows moves down by one line."
+      "reason": "Owner 2026-11-28 (docs/adr/0017): the privacy policy's Discord login line says that a login here or in Recharged counts, that the server nickname is read only from members of the Discord server, that everyone who logs in gets a player profile and that profiles are edited on the website. Only that line changes; it wraps to more lines, so what follows moves down."
     }
   ]
 }
