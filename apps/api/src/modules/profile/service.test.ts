@@ -182,7 +182,6 @@ test("the editor shows the profile with current server names, sorted MSC codes a
     username: "goldcobra",
     globalName: "GoldCobra",
     nick: "[CE] Cobra",
-    membership: "member",
     source: "live",
   });
   assert.equal(profile.switchCode, "0012-0000-0340");
@@ -197,7 +196,7 @@ test("the editor shows the profile with current server names, sorted MSC codes a
   assert.equal(profile.version, profileVersion(PROFILE));
 });
 
-test("names fall back to the login when Discord cannot be asked; a non-member is reported", async () => {
+test("names fall back to the login when Discord cannot be asked or the account is not on the server", async () => {
   const unknown = await editable(harness({ member: UNKNOWN_MEMBER }));
   assert.equal(unknown.discord.source, "login");
   assert.equal(unknown.discord.serverName, "Cobra");
@@ -206,7 +205,7 @@ test("names fall back to the login when Discord cannot be asked; a non-member is
   );
   assert.equal(noNick.discord.serverName, "goldcobra");
   const left = await editable(harness({ member: { ...UNKNOWN_MEMBER, membership: "not_member" } }));
-  assert.equal(left.discord.membership, "not_member");
+  assert.equal(left.discord.source, "login");
 });
 
 test("the names come from the server's member list; only a member it lacks is asked live", async () => {
@@ -222,7 +221,7 @@ test("the names come from the server's member list; only a member it lacks is as
   const withList = harness({ memberList: { get: () => Promise.resolve({ members, takenAt: 0 }) } });
   const fromList = await editable(withList);
   assert.equal(fromList.discord.serverName, "[CE] Listed");
-  assert.equal(fromList.discord.membership, "member");
+  assert.equal(fromList.discord.source, "live");
   assert.equal(withList.lookups, 0);
 
   const notListed = harness({ memberList: { get: () => Promise.resolve({ members: new Map(), takenAt: 0 }) } });
@@ -335,7 +334,7 @@ test("invalid requests and former members change nothing", async () => {
 test("an account that is not on the server saves its profile like anyone (docs/adr/0017)", async () => {
   const guest = harness({ member: { ...UNKNOWN_MEMBER, membership: "not_member" } });
   const profile = await editable(guest);
-  assert.equal(profile.discord.membership, "not_member");
+  assert.equal(profile.discord.source, "login");
   const saved = await guest.service.saveEditableProfile(IDENTITY, request(profile, { country: "us" }));
   assert.ok(saved.kind === "saved" && saved.changed);
   assert.equal(guest.store.saved.country, "us");
@@ -478,9 +477,9 @@ test("another application's login is named like the website's: the member list's
   assert.equal(member.lookups, 0, "the member list answers; Discord is not asked");
 
   const stranger = harness({ memberList: { get: () => Promise.resolve({ takenAt: 0, members: new Map() }) } });
-  await stranger.service.ensureDiscordUser({ ...user, id: "300000000000004242" }, "recharged-login-test");
+  await stranger.service.ensureDiscordUser({ ...user, id: "300000000000004242" }, "recharged-login");
   assert.deepEqual(stranger.store.names, ["GoldCobra"]);
-  assert.deepEqual(stranger.store.sources, ["recharged-login-test"]);
+  assert.deepEqual(stranger.store.sources, ["recharged-login"]);
 
   const withoutList = harness({ memberList: { get: () => Promise.reject(new Error("Discord down")) } });
   await withoutList.service.ensureDiscordUser({ ...user, globalName: "" }, "recharged-login");

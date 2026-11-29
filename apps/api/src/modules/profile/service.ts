@@ -20,7 +20,7 @@ import {
 import { normalizeText } from "@ms/shared/text";
 import { HttpError } from "../../http/errors.ts";
 import type { GuildMemberSnapshot } from "../../integrations/discord/guild-members.ts";
-import type { GuildMember, GuildMemberLookup, Membership } from "../../integrations/discord/members.ts";
+import type { GuildMember, GuildMemberLookup } from "../../integrations/discord/members.ts";
 import { normalizeDiscordId } from "../../lib/discord-id.ts";
 import { isUniqueViolation } from "../../lib/sql-errors.ts";
 import type { TitleOption } from "../titles/availability.ts";
@@ -42,9 +42,9 @@ export interface EnsuredPlayer {
 
 /**
  * Who asks dbo.EnsurePlayer for a profile, as its dbo.CommandLog row names it: the website's login, My Profile after
- * it, or the Recharged login (a test key's logins apart).
+ * it, or the Recharged login.
  */
-export type PlayerSource = "website-login" | "website-profile" | "recharged-login" | "recharged-login-test";
+export type PlayerSource = "website-login" | "website-profile" | "recharged-login";
 
 /** One dbo.FriendCodes row. */
 export interface StoredFriendCode {
@@ -120,7 +120,6 @@ export interface DiscordNames {
   readonly username: string;
   readonly globalName: string;
   readonly nick: string;
-  readonly membership: Membership;
   /** "live" from Discord now, "login" from the session when Discord could not be asked. */
   readonly source: "live" | "login";
 }
@@ -366,7 +365,6 @@ export function createProfileService({ store, memberList, members, onChange }: P
       username,
       globalName,
       nick,
-      membership: member.membership,
       source: live ? "live" : "login",
     };
   }

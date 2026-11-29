@@ -735,7 +735,7 @@ export function createSqlClubStore(database: Database, keyOf: (value: string) =>
 
     async playerIdOf(discordId) {
       const row = await database.row<Pick<PlayerStateRecord, "ID">>(
-        sql`SELECT TOP 1 ID FROM dbo.Player WHERE DiscordID = ${t.nvarchar(discordId, 25)} ORDER BY ID;`,
+        sql`SELECT ID FROM dbo.Player WHERE DiscordID = ${t.nvarchar(discordId, 25)};`,
       );
       const playerId = Number(row?.ID);
       return Number.isInteger(playerId) && playerId > 0 ? playerId : null;

@@ -66,29 +66,27 @@ function badRequestMessage(run: () => unknown): string {
 }
 
 test("a valid report is read with its time in whole UTC seconds", () => {
-  const report = parseMatchReport(VALID, "test", NOW);
+  const report = parseMatchReport(VALID, NOW);
   assert.deepEqual(report, {
-    environment: "test",
     matchId: "wfc-2026-11-27:000123",
     playedAt: new Date("2026-11-27T17:54:11.000Z"),
     player1: { discordId: ALICE, score: 2 },
     player2: { discordId: BOB, score: 1 },
   });
-  const offset = parseMatchReport({ ...VALID, played_at: "2026-11-27T19:54:11+02:00" }, "live", NOW);
+  const offset = parseMatchReport({ ...VALID, played_at: "2026-11-27T19:54:11+02:00" }, NOW);
   assert.equal(offset.playedAt.toISOString(), "2026-11-27T17:54:11.000Z");
-  assert.equal(offset.environment, "live");
 });
 
 test("played_at may lie up to 5 minutes ahead and up to 30 days back", () => {
   const at = (time: number): string => new Date(time).toISOString();
-  assert.ok(parseMatchReport({ ...VALID, played_at: at(NOW + 5 * MINUTE) }, "test", NOW));
-  assert.ok(parseMatchReport({ ...VALID, played_at: at(NOW - 30 * DAY) }, "test", NOW));
+  assert.ok(parseMatchReport({ ...VALID, played_at: at(NOW + 5 * MINUTE) }, NOW));
+  assert.ok(parseMatchReport({ ...VALID, played_at: at(NOW - 30 * DAY) }, NOW));
   assert.equal(
-    badRequestMessage(() => parseMatchReport({ ...VALID, played_at: at(NOW + 5 * MINUTE + 1000) }, "test", NOW)),
+    badRequestMessage(() => parseMatchReport({ ...VALID, played_at: at(NOW + 5 * MINUTE + 1000) }, NOW)),
     "played_at lies in the future.",
   );
   assert.equal(
-    badRequestMessage(() => parseMatchReport({ ...VALID, played_at: at(NOW - 30 * DAY - 1000) }, "test", NOW)),
+    badRequestMessage(() => parseMatchReport({ ...VALID, played_at: at(NOW - 30 * DAY - 1000) }, NOW)),
     "played_at is more than 30 days ago.",
   );
 });
@@ -137,24 +135,24 @@ test("every rule of a report has its own message", () => {
   ];
   for (const [body, message] of cases) {
     assert.equal(
-      badRequestMessage(() => parseMatchReport(body, "test", NOW)),
+      badRequestMessage(() => parseMatchReport(body, NOW)),
       message,
       JSON.stringify(body),
     );
   }
-  assert.ok(parseMatchReport({ ...VALID, match_id: "x".repeat(64) }, "test", NOW));
-  assert.ok(parseMatchReport({ ...VALID, match_id: "A" }, "test", NOW));
-  assert.ok(parseMatchReport({ ...VALID, player1: { discord_id: ALICE, score: 99 } }, "test", NOW));
+  assert.ok(parseMatchReport({ ...VALID, match_id: "x".repeat(64) }, NOW));
+  assert.ok(parseMatchReport({ ...VALID, match_id: "A" }, NOW));
+  assert.ok(parseMatchReport({ ...VALID, player1: { discord_id: ALICE, score: 99 } }, NOW));
 });
 
 test("a report is stored once: the same again is answered with it, other values with 409", async () => {
   const store = createMemoryRechargedStore({ players: () => null, ranks: LADDER, now: () => NOW });
-  const first = await submitMatchReport(store, VALID, "test", NOW);
+  const first = await submitMatchReport(store, VALID, NOW);
   assert.equal(first.created, true);
-  assert.equal(first.report.status, "test");
+  assert.equal(first.report.status, "pending");
   assert.equal(first.report.receivedAt.getTime(), NOW);
 
-  const again = await submitMatchReport(store, { ...VALID, played_at: "2026-11-27T17:54:11.000Z" }, "test", NOW + 1000);
+  const again = await submitMatchReport(store, { ...VALID, played_at: "2026-11-27T17:54:11.000Z" }, NOW + 1000);
   assert.equal(again.created, false);
   assert.deepEqual(again.report, first.report);
 
@@ -163,7 +161,7 @@ test("a report is stored once: the same again is answered with it, other values 
     { ...VALID, player1: { discord_id: ALICE, score: 3 } },
     { ...VALID, player1: VALID.player2, player2: VALID.player1 },
   ]) {
-    await assert.rejects(submitMatchReport(store, changed, "test", NOW), (error: unknown) => {
+    await assert.rejects(submitMatchReport(store, changed, NOW), (error: unknown) => {
       assert.ok(error instanceof HttpError);
       assert.equal(error.statusCode, 409);
       assert.equal(error.code, "MATCH_ID_CONFLICT");
@@ -171,11 +169,8 @@ test("a report is stored once: the same again is answered with it, other values 
     });
   }
 
-  const live = await submitMatchReport(store, VALID, "live", NOW);
-  assert.equal(live.created, true, "test and live reports are apart");
-  assert.equal(live.report.status, "pending");
-  assert.equal((await store.findReport("test", VALID.match_id))?.status, "test");
-  assert.equal(await store.findReport("test", "unknown"), null);
+  assert.deepEqual(await store.findReport(VALID.match_id), first.report);
+  assert.equal(await store.findReport("unknown"), null);
 });
 
 test("a player's MSC 1v1 rating of the season, and the profile's placement rule", () => {
@@ -244,11 +239,11 @@ test("the ladder, and a report, as the routes answer them", () => {
   });
   assert.throws(() => toRanksResponse(LADDER.slice(1)), /no active rank 0/);
 
-  const report = parseMatchReport(VALID, "test", NOW);
-  assert.deepEqual(toReportResponse({ ...report, status: "test", receivedAt: new Date(NOW), processedAt: null }), {
+  const report = parseMatchReport(VALID, NOW);
+  assert.deepEqual(toReportResponse({ ...report, status: "pending", receivedAt: new Date(NOW), processedAt: null }), {
     match_id: "wfc-2026-11-27:000123",
-    environment: "test",
-    status: "test",
+    environment: "live",
+    status: "pending",
     played_at: "2026-11-27T17:54:11.000Z",
     received_at: "2026-11-27T18:00:00.000Z",
     processed_at: null,

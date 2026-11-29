@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { DiscordAuthorization } from "../auth/discord-oauth.ts";
-import { accessTokenOf, checkAuthorization, loginSource, parseDiscordClientIds } from "./login.ts";
+import { accessTokenOf, checkAuthorization, parseDiscordClientIds } from "./login.ts";
 
 const RECHARGED_APP = "1444000000000000001";
 const PLAYER = { id: "195905866527014912", username: "goldcobra", globalName: "GoldCobra", bot: false };
@@ -75,9 +75,4 @@ test("only a token Discord confirms for Recharged's application, with identify, 
   const foreign = checkAuthorization({ applicationId: "1", scopes: [], user: null }, [RECHARGED_APP]);
   assert.equal(!foreign.ok && foreign.code, "WRONG_DISCORD_APPLICATION");
   assert.equal(checkAuthorization(AUTHORIZATION, []).ok, false, "without configured applications nothing logs in");
-});
-
-test("a test key's logins are logged under their own source", () => {
-  assert.equal(loginSource("live"), "recharged-login");
-  assert.equal(loginSource("test"), "recharged-login-test");
 });

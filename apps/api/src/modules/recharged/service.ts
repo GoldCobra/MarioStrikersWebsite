@@ -1,9 +1,8 @@
 // The Recharged API's rules and answers (docs/adr/0016, docs/recharged-api.md), without database code: the fixtures
 // use them too. A player's MSC 1v1 rating of the active season, the rank ladder, and match reports: checked, stored
-// once per match id and key environment, and read back. Reports are not rated here; a test key's never are.
+// once per match id as pending, and read back. Reports are not rated here.
 
 import { HttpError, badRequest } from "../../http/errors.ts";
-import type { KeyEnvironment } from "./keys.ts";
 
 /** futbot's PLACEMENT_GAMES_REQUIRED (src/utils/competitiveConstants.js): rated matches before a player has a rank. */
 export const PLACEMENT_MATCHES = 5;
@@ -16,7 +15,7 @@ const FUTURE_TOLERANCE_MS = 5 * 60 * 1000;
 const MAX_AGE_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export type ReportStatus = "pending" | "test" | "rated" | "rejected";
+export type ReportStatus = "pending" | "rated" | "rejected";
 
 export interface RechargedSeason {
   readonly id: number;
@@ -60,7 +59,6 @@ export interface MatchSide {
 }
 
 export interface MatchReport {
-  readonly environment: KeyEnvironment;
   readonly matchId: string;
   /** Whole seconds, as stored. */
   readonly playedAt: Date;
@@ -79,9 +77,9 @@ export interface RechargedStore {
   findPlayer(discordId: string): Promise<RechargedPlayerRecord | null>;
   /** The active ranks, rank 0 (Unranked) first. */
   listRanks(): Promise<RankRecord[]>;
-  /** Stores the report unless its environment already has the match id; answers with the stored report either way. */
-  saveReport(report: MatchReport, status: ReportStatus): Promise<{ created: boolean; report: StoredMatchReport }>;
-  findReport(environment: KeyEnvironment, matchId: string): Promise<StoredMatchReport | null>;
+  /** Stores the report as pending unless its match id is taken; answers with the stored report either way. */
+  saveReport(report: MatchReport): Promise<{ created: boolean; report: StoredMatchReport }>;
+  findReport(matchId: string): Promise<StoredMatchReport | null>;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -131,7 +129,7 @@ function parseSide(value: unknown, field: "player1" | "player2"): MatchSide {
 }
 
 /** A report from the request body, checked; `now` limits played_at (at most 5 minutes ahead, 30 days back). */
-export function parseMatchReport(body: unknown, environment: KeyEnvironment, now: number): MatchReport {
+export function parseMatchReport(body: unknown, now: number): MatchReport {
   if (!isRecord(body)) throw badRequest("Send the report as a JSON object.");
   const matchId = body.match_id;
   if (typeof matchId !== "string" || !MATCH_ID.test(matchId)) {
@@ -142,7 +140,7 @@ export function parseMatchReport(body: unknown, environment: KeyEnvironment, now
   const player2 = parseSide(body.player2, "player2");
   if (player1.discordId === player2.discordId) throw badRequest("player1 and player2 must be different players.");
   if (player1.score === player2.score) throw badRequest("A rated match has a winner: the scores must differ.");
-  return { environment, matchId, playedAt, player1, player2 };
+  return { matchId, playedAt, player1, player2 };
 }
 
 function sameReport(stored: MatchReport, sent: MatchReport): boolean {
@@ -162,11 +160,10 @@ function sameReport(stored: MatchReport, sent: MatchReport): boolean {
 export async function submitMatchReport(
   store: RechargedStore,
   body: unknown,
-  environment: KeyEnvironment,
   now: number,
 ): Promise<{ created: boolean; report: StoredMatchReport }> {
-  const report = parseMatchReport(body, environment, now);
-  const saved = await store.saveReport(report, environment === "test" ? "test" : "pending");
+  const report = parseMatchReport(body, now);
+  const saved = await store.saveReport(report);
   if (!saved.created && !sameReport(saved.report, report)) {
     throw new HttpError(409, "MATCH_ID_CONFLICT", "This match_id was already reported with other values.");
   }
@@ -229,7 +226,8 @@ export function toRanksResponse(ranks: readonly RankRecord[]): Record<string, un
 export function toReportResponse(report: StoredMatchReport): Record<string, unknown> {
   return {
     match_id: report.matchId,
-    environment: report.environment,
+    // Every report is a live key's since the test keys went (2026-11-28); v1 keeps the field for its clients.
+    environment: "live",
     status: report.status,
     played_at: report.playedAt.toISOString(),
     received_at: report.receivedAt.toISOString(),
@@ -246,18 +244,21 @@ export function createMemoryRechargedStore(options: {
   readonly now: () => number;
 }): RechargedStore {
   const reports = new Map<string, StoredMatchReport>();
-  const keyOf = (environment: KeyEnvironment, matchId: string): string => `${environment}:${matchId}`;
   return {
     findPlayer: (discordId) => Promise.resolve(options.players(discordId)),
     listRanks: () => Promise.resolve([...options.ranks].sort((a, b) => a.rankNumber - b.rankNumber)),
-    saveReport: (report, status) => {
-      const key = keyOf(report.environment, report.matchId);
-      const existing = reports.get(key);
+    saveReport: (report) => {
+      const existing = reports.get(report.matchId);
       if (existing) return Promise.resolve({ created: false, report: existing });
-      const stored: StoredMatchReport = { ...report, status, receivedAt: new Date(options.now()), processedAt: null };
-      reports.set(key, stored);
+      const stored: StoredMatchReport = {
+        ...report,
+        status: "pending",
+        receivedAt: new Date(options.now()),
+        processedAt: null,
+      };
+      reports.set(report.matchId, stored);
       return Promise.resolve({ created: true, report: stored });
     },
-    findReport: (environment, matchId) => Promise.resolve(reports.get(keyOf(environment, matchId)) ?? null),
+    findReport: (matchId) => Promise.resolve(reports.get(matchId) ?? null),
   };
 }

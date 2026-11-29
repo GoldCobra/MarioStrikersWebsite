@@ -3,68 +3,65 @@ import crypto from "node:crypto";
 import test from "node:test";
 import { digestApiKey, findApiKey, generateApiKey, parseApiKeys } from "./keys.ts";
 
-const TEST_KEY = "rch_test_" + "a".repeat(43);
-const LIVE_KEY = "rch_live_" + "b".repeat(43);
+const KEY = "rch_live_" + "a".repeat(43);
+const NEXT_KEY = "rch_live_" + "b".repeat(43);
 const hex = (key: string): string => crypto.createHash("sha256").update(key).digest("hex");
 
-test("keys are read from test: and live: entries of their SHA-256", () => {
-  const { keys, problems } = parseApiKeys([`test:${hex(TEST_KEY)}`, ` LIVE:${hex(LIVE_KEY).toUpperCase()} `]);
+test("keys are read from live: entries of their SHA-256, two while a key is replaced", () => {
+  const { keys, problems } = parseApiKeys([`live:${hex(KEY)}`, ` LIVE:${hex(NEXT_KEY).toUpperCase()} `]);
   assert.deepEqual(problems, []);
   assert.deepEqual(
-    keys.map((key) => [key.environment, key.digest.toString("hex")]),
-    [
-      ["test", hex(TEST_KEY)],
-      ["live", hex(LIVE_KEY)],
-    ],
+    keys.map((key) => key.digest.toString("hex")),
+    [hex(KEY), hex(NEXT_KEY)],
   );
 });
 
 test("a wrong entry is reported by its position, never by its value", () => {
   const { keys, problems } = parseApiKeys([
-    `test:${hex(TEST_KEY)}`,
-    "staging:" + hex(LIVE_KEY),
-    `live:${hex(LIVE_KEY).slice(1)}`,
-    TEST_KEY,
-    `live:${hex(TEST_KEY)}`,
+    `live:${hex(KEY)}`,
+    `test:${hex(NEXT_KEY)}`,
+    `live:${hex(NEXT_KEY).slice(1)}`,
+    KEY,
+    `live:${hex(KEY)}`,
   ]);
   assert.equal(keys.length, 1);
   assert.deepEqual(problems, [
-    "entry 2 is not test:<sha256 hex> or live:<sha256 hex>",
-    "entry 3 is not test:<sha256 hex> or live:<sha256 hex>",
-    "entry 4 is not test:<sha256 hex> or live:<sha256 hex>",
+    "entry 2 is not live:<sha256 hex>",
+    "entry 3 is not live:<sha256 hex>",
+    "entry 4 is not live:<sha256 hex>",
     "entry 5 repeats a key",
   ]);
-  assert.ok(problems.every((problem) => !problem.includes(hex(LIVE_KEY)) && !problem.includes(TEST_KEY)));
+  assert.ok(problems.every((problem) => !problem.includes(hex(NEXT_KEY)) && !problem.includes(KEY)));
 });
 
 test("a request's Bearer key finds its configured key, anything else none", () => {
-  const { keys } = parseApiKeys([`test:${hex(TEST_KEY)}`, `live:${hex(LIVE_KEY)}`]);
-  assert.equal(findApiKey(`Bearer ${TEST_KEY}`, keys)?.environment, "test");
-  assert.equal(findApiKey(`Bearer ${LIVE_KEY}`, keys)?.environment, "live");
-  assert.equal(findApiKey(`bearer   ${LIVE_KEY} `, keys)?.environment, "live");
+  const { keys } = parseApiKeys([`live:${hex(KEY)}`, `live:${hex(NEXT_KEY)}`]);
+  const [first, second] = keys;
+  assert.equal(findApiKey(`Bearer ${KEY}`, keys), first);
+  assert.equal(findApiKey(`Bearer ${NEXT_KEY}`, keys), second);
+  assert.equal(findApiKey(`bearer   ${NEXT_KEY} `, keys), second);
   for (const header of [
     undefined,
     "",
-    TEST_KEY,
-    `Basic ${TEST_KEY}`,
-    `Bearer ${TEST_KEY}x`,
-    `Bearer ${TEST_KEY} extra`,
+    KEY,
+    `Basic ${KEY}`,
+    `Bearer ${KEY}x`,
+    `Bearer ${KEY} extra`,
     "Bearer ",
-    ["Bearer", TEST_KEY],
+    ["Bearer", KEY],
   ]) {
     assert.equal(findApiKey(header, keys), null, String(header));
   }
-  assert.equal(findApiKey(`Bearer ${TEST_KEY}`, []), null);
+  assert.equal(findApiKey(`Bearer ${KEY}`, []), null);
 });
 
 test("a generated key has 256 random bits and its entry is its digest", () => {
-  const first = generateApiKey("test");
-  const second = generateApiKey("live");
-  assert.match(first.key, /^rch_test_[A-Za-z0-9_-]{43}$/);
-  assert.match(second.key, /^rch_live_[A-Za-z0-9_-]{43}$/);
-  assert.notEqual(first.key.slice(9), second.key.slice(9));
-  assert.equal(first.entry, `test:${digestApiKey(first.key).toString("hex")}`);
+  const first = generateApiKey();
+  const second = generateApiKey();
+  assert.match(first.key, /^rch_live_[A-Za-z0-9_-]{43}$/);
+  assert.notEqual(first.key, second.key);
+  assert.equal(first.entry, `live:${digestApiKey(first.key).toString("hex")}`);
   const { keys, problems } = parseApiKeys([first.entry, second.entry]);
   assert.deepEqual(problems, []);
-  assert.equal(findApiKey(`Bearer ${second.key}`, keys)?.environment, "live");
+  assert.equal(findApiKey(`Bearer ${second.key}`, keys), keys[1]);
 });

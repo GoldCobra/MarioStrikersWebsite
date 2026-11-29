@@ -11,16 +11,17 @@ import type { ProfileService } from "../profile/service.ts";
 import { digestApiKey } from "./keys.ts";
 import { createMemoryRechargedStore, type RankRecord, type RechargedPlayerRecord } from "./service.ts";
 
-const TEST_KEY = "rch_test_" + "t".repeat(43);
-const LIVE_KEY = "rch_live_" + "l".repeat(43);
+const KEY = "rch_live_" + "k".repeat(43);
+/** A second key, as while a key is being replaced. */
+const NEXT_KEY = "rch_live_" + "n".repeat(43);
 /** Recharged's Discord application, whose players' access tokens the login accepts. */
 const RECHARGED_APP = "1444000000000000001";
 const KEYS_ENV = {
-  RECHARGED_API_KEYS: `test:${digestApiKey(TEST_KEY).toString("hex")},live:${digestApiKey(LIVE_KEY).toString("hex")}`,
+  RECHARGED_API_KEYS: `live:${digestApiKey(KEY).toString("hex")},live:${digestApiKey(NEXT_KEY).toString("hex")}`,
   RECHARGED_DISCORD_CLIENT_IDS: RECHARGED_APP,
 };
-const TEST_AUTH = { authorization: `Bearer ${TEST_KEY}` };
-const LIVE_AUTH = { authorization: `Bearer ${LIVE_KEY}` };
+const AUTH = { authorization: `Bearer ${KEY}` };
+const NEXT_AUTH = { authorization: `Bearer ${NEXT_KEY}` };
 const BASE = "/api/recharged/v1";
 
 const ALICE = "195905866527014912";
@@ -73,13 +74,15 @@ const ROUTES = [
 test("without RECHARGED_API_KEYS, or with a wrong one, no route exists", async () => {
   const settings: readonly Readonly<Record<string, string>>[] = [
     {},
-    { RECHARGED_API_KEYS: "test:abc" },
+    { RECHARGED_API_KEYS: "live:abc" },
+    // A retired test key's entry keeps the API off as well.
+    { RECHARGED_API_KEYS: `test:${digestApiKey(KEY).toString("hex")}` },
     { RECHARGED_API_KEYS: `${KEYS_ENV.RECHARGED_API_KEYS},x` },
   ];
   for (const env of settings) {
     const app = await createRechargedApp(env);
     for (const route of ROUTES) {
-      for (const headers of [{}, TEST_AUTH]) {
+      for (const headers of [{}, AUTH]) {
         const response = await app.inject({ ...route, headers });
         assert.equal(response.statusCode, 404, `${route.url} ${JSON.stringify(env)}`);
         assert.deepEqual(response.json(), { error: "Not found.", code: "NOT_FOUND" });
@@ -97,7 +100,7 @@ test("a wrong RECHARGED_API_KEYS is logged by its entries' positions, never thei
       done();
     },
   });
-  const broken = `${KEYS_ENV.RECHARGED_API_KEYS},test:secret-looking-value`;
+  const broken = `${KEYS_ENV.RECHARGED_API_KEYS},live:secret-looking-value`;
   const config = loadConfig({ NODE_ENV: "test", RECHARGED_API_KEYS: broken });
   const app = await buildApp({
     config,
@@ -107,17 +110,17 @@ test("a wrong RECHARGED_API_KEYS is logged by its entries' positions, never thei
   await app.ready();
   const logged = lines.join("");
   assert.match(logged, /RECHARGED_API_KEYS is set, but the Recharged API stays off/);
-  assert.match(logged, /entry 3 is not test:<sha256 hex> or live:<sha256 hex>/);
+  assert.match(logged, /entry 3 is not live:<sha256 hex>/);
   assert.doesNotMatch(logged, /secret-looking-value/);
-  assert.doesNotMatch(logged, new RegExp(digestApiKey(TEST_KEY).toString("hex")));
-  assert.equal((await app.inject({ url: `${BASE}/ranks`, headers: TEST_AUTH })).statusCode, 404);
+  assert.doesNotMatch(logged, new RegExp(digestApiKey(KEY).toString("hex")));
+  assert.equal((await app.inject({ url: `${BASE}/ranks`, headers: AUTH })).statusCode, 404);
   await app.close();
 });
 
 test("every route needs a configured key", async () => {
   const app = await createRechargedApp();
   for (const route of ROUTES) {
-    for (const authorization of [undefined, `Bearer ${TEST_KEY}x`, `Basic ${TEST_KEY}`, TEST_KEY]) {
+    for (const authorization of [undefined, `Bearer ${KEY}x`, `Basic ${KEY}`, KEY]) {
       const response = await app.inject({ ...route, headers: authorization ? { authorization } : {} });
       assert.equal(response.statusCode, 401, `${route.url} ${String(authorization)}`);
       assert.deepEqual(response.json(), { error: "A valid API key is required.", code: "INVALID_API_KEY" });
@@ -130,7 +133,7 @@ test("every route needs a configured key", async () => {
 
 test("a player's MSC 1v1 rating by Discord id", async () => {
   const app = await createRechargedApp();
-  const found = await app.inject({ url: `${BASE}/players/${ALICE}`, headers: TEST_AUTH });
+  const found = await app.inject({ url: `${BASE}/players/${ALICE}`, headers: AUTH });
   assert.equal(found.statusCode, 200);
   assert.equal(found.headers["cache-control"], "no-store");
   assert.deepEqual(found.json(), {
@@ -149,11 +152,11 @@ test("a player's MSC 1v1 rating by Discord id", async () => {
       },
     },
   });
-  const unknown = await app.inject({ url: `${BASE}/players/${BOB}`, headers: LIVE_AUTH });
+  const unknown = await app.inject({ url: `${BASE}/players/${BOB}`, headers: NEXT_AUTH });
   assert.equal(unknown.statusCode, 404);
   assert.deepEqual(unknown.json(), { error: "No player is linked to this Discord account.", code: "PLAYER_NOT_FOUND" });
   for (const id of ["abc", "12345", `<@${ALICE}>`]) {
-    const invalid = await app.inject({ url: `${BASE}/players/${encodeURIComponent(id)}`, headers: TEST_AUTH });
+    const invalid = await app.inject({ url: `${BASE}/players/${encodeURIComponent(id)}`, headers: AUTH });
     assert.equal(invalid.statusCode, 400, id);
     assert.equal(invalid.json<{ code: string }>().code, "BAD_REQUEST");
   }
@@ -162,7 +165,7 @@ test("a player's MSC 1v1 rating by Discord id", async () => {
 
 test("the rank ladder", async () => {
   const app = await createRechargedApp();
-  const response = await app.inject({ url: `${BASE}/ranks`, headers: TEST_AUTH });
+  const response = await app.inject({ url: `${BASE}/ranks`, headers: AUTH });
   assert.equal(response.statusCode, 200);
   assert.deepEqual(response.json(), {
     default_elo: 500,
@@ -175,9 +178,9 @@ test("the rank ladder", async () => {
   await app.close();
 });
 
-test("a report is stored once per key environment: 201, the same again 200, other values 409", async () => {
+test("a report is stored once: 201, the same again 200 (with either key), other values 409", async () => {
   const app = await createRechargedApp();
-  const post = (payload: unknown, headers: Record<string, string> = TEST_AUTH) =>
+  const post = (payload: unknown, headers: Record<string, string> = AUTH) =>
     app.inject({ method: "POST", url: `${BASE}/matches`, headers, payload: payload as Record<string, unknown> });
 
   const created = await post(REPORT);
@@ -187,8 +190,8 @@ test("a report is stored once per key environment: 201, the same again 200, othe
     created: true,
     report: {
       match_id: "wfc-000123",
-      environment: "test",
-      status: "test",
+      environment: "live",
+      status: "pending",
       played_at: "2026-09-13T11:00:00.000Z",
       received_at: TEST_NOW,
       processed_at: null,
@@ -208,65 +211,76 @@ test("a report is stored once per key environment: 201, the same again 200, othe
     code: "MATCH_ID_CONFLICT",
   });
 
-  const live = await post(REPORT, LIVE_AUTH);
-  assert.equal(live.statusCode, 201, "a live key's reports are apart from a test key's");
-  assert.equal(live.json<{ report: { status: string } }>().report.status, "pending");
+  const otherKey = await post(REPORT, NEXT_AUTH);
+  assert.equal(otherKey.statusCode, 200, "every key sees the same reports");
+  assert.equal(otherKey.json<{ created: boolean }>().created, false);
 
-  const read = await app.inject({ url: `${BASE}/matches/wfc-000123`, headers: TEST_AUTH });
+  const read = await app.inject({ url: `${BASE}/matches/wfc-000123`, headers: NEXT_AUTH });
   assert.equal(read.statusCode, 200);
-  assert.equal(read.json<{ report: { status: string } }>().report.status, "test");
+  assert.deepEqual(read.json(), { report: created.json<{ report: unknown }>().report });
   await app.close();
 });
 
-test("a report must be JSON and valid; a match id is looked up in the key's own environment", async () => {
+test("a report must be JSON and valid; an unknown match id is 404", async () => {
   const app = await createRechargedApp();
   const text = await app.inject({
     method: "POST",
     url: `${BASE}/matches`,
-    headers: { ...TEST_AUTH, "content-type": "text/plain" },
+    headers: { ...AUTH, "content-type": "text/plain" },
     payload: JSON.stringify(REPORT),
   });
   assert.equal(text.statusCode, 415);
   assert.equal(text.json<{ code: string }>().code, "UNSUPPORTED_MEDIA_TYPE");
+  // A body Fastify has no parser for (a form, or a body without a type) is refused before the route, with Fastify's
+  // code; docs/recharged-api.md lists both 415 codes.
+  for (const type of [{ "content-type": "application/x-www-form-urlencoded" }, {}]) {
+    const other = await app.inject({
+      method: "POST",
+      url: `${BASE}/matches`,
+      headers: { ...AUTH, ...type },
+      payload: "match_id=wfc-000123",
+    });
+    assert.equal(other.statusCode, 415, JSON.stringify(type));
+    assert.equal(other.json<{ code: string }>().code, "FST_ERR_CTP_INVALID_MEDIA_TYPE");
+  }
 
   const draw = await app.inject({
     method: "POST",
     url: `${BASE}/matches`,
-    headers: TEST_AUTH,
+    headers: AUTH,
     payload: { ...REPORT, player2: { discord_id: BOB, score: 2 } },
   });
   assert.equal(draw.statusCode, 400);
   assert.deepEqual(draw.json(), { error: "A rated match has a winner: the scores must differ.", code: "BAD_REQUEST" });
 
-  await app.inject({ method: "POST", url: `${BASE}/matches`, headers: LIVE_AUTH, payload: REPORT });
-  const otherEnvironment = await app.inject({ url: `${BASE}/matches/wfc-000123`, headers: TEST_AUTH });
-  assert.equal(otherEnvironment.statusCode, 404);
-  assert.deepEqual(otherEnvironment.json(), { error: "No report with this match_id.", code: "MATCH_NOT_FOUND" });
+  const unknown = await app.inject({ url: `${BASE}/matches/wfc-999999`, headers: AUTH });
+  assert.equal(unknown.statusCode, 404);
+  assert.deepEqual(unknown.json(), { error: "No report with this match_id.", code: "MATCH_NOT_FOUND" });
 
-  const invalid = await app.inject({ url: `${BASE}/matches/${encodeURIComponent("-bad id")}`, headers: TEST_AUTH });
+  const invalid = await app.inject({ url: `${BASE}/matches/${encodeURIComponent("-bad id")}`, headers: AUTH });
   assert.equal(invalid.statusCode, 400);
   await app.close();
 });
 
 test("limits count per key once rate limiting is on", async () => {
   const app = await createRechargedApp({ ...KEYS_ENV, RATE_LIMIT_ENABLED: "true" });
-  const players = await app.inject({ url: `${BASE}/players/${ALICE}`, headers: TEST_AUTH });
+  const players = await app.inject({ url: `${BASE}/players/${ALICE}`, headers: AUTH });
   assert.equal(players.statusCode, 200);
   assert.equal(players.headers["x-ratelimit-limit"], "600");
-  const ranks = await app.inject({ url: `${BASE}/ranks`, headers: TEST_AUTH });
+  const ranks = await app.inject({ url: `${BASE}/ranks`, headers: AUTH });
   assert.equal(ranks.headers["x-ratelimit-limit"], "60");
   await app.close();
 });
 
 test("the fixtures answer with their own players and ladder", async () => {
   const { app } = await createTestApp({ env: KEYS_ENV });
-  const player = await app.inject({ url: `${BASE}/players/900000000000000001`, headers: TEST_AUTH });
+  const player = await app.inject({ url: `${BASE}/players/900000000000000001`, headers: AUTH });
   assert.equal(player.statusCode, 200);
   const msc = player.json<{ player: { msc_1v1: { season: { name: string }; placement: { complete: boolean } } } }>()
     .player.msc_1v1;
   assert.equal(msc.season.name, "Dusk Season 2026");
   assert.equal(msc.placement.complete, true);
-  const ranks = await app.inject({ url: `${BASE}/ranks`, headers: TEST_AUTH });
+  const ranks = await app.inject({ url: `${BASE}/ranks`, headers: AUTH });
   assert.equal(ranks.json<{ ranks: unknown[] }>().ranks.length, 20);
   await app.close();
 });
@@ -323,7 +337,7 @@ async function createLoginApp(
       },
     },
   });
-  const login = (payload: unknown, headers: Record<string, string> = TEST_AUTH) =>
+  const login = (payload: unknown, headers: Record<string, string> = AUTH) =>
     app.inject({
       method: "POST",
       url: `${BASE}/players`,
@@ -355,12 +369,12 @@ test("the login gives a player's Discord account its profile: created once (201)
       },
     },
   });
-  const again = await login({ discord_access_token: PLAYER_TOKEN }, LIVE_AUTH);
+  const again = await login({ discord_access_token: PLAYER_TOKEN }, NEXT_AUTH);
   assert.equal(again.statusCode, 200);
   assert.equal(again.json<{ created: boolean; player: { player_id: number } }>().created, false);
   assert.deepEqual(asked, [PLAYER_TOKEN, PLAYER_TOKEN], "Discord is asked about the token, once per login");
   assert.deepEqual(ensured, [
-    { user: { id: CAROL, username: "carol", globalName: "Carol" }, source: "recharged-login-test" },
+    { user: { id: CAROL, username: "carol", globalName: "Carol" }, source: "recharged-login" },
     { user: { id: CAROL, username: "carol", globalName: "Carol" }, source: "recharged-login" },
   ]);
   await app.close();
@@ -374,7 +388,7 @@ test("an existing profile is found, not created, and answered like GET /players"
   const { app, login } = await createLoginApp(() => Promise.resolve(alice));
   const response = await login({ discord_access_token: PLAYER_TOKEN });
   assert.equal(response.statusCode, 200);
-  const read = await app.inject({ url: `${BASE}/players/${ALICE}`, headers: TEST_AUTH });
+  const read = await app.inject({ url: `${BASE}/players/${ALICE}`, headers: AUTH });
   assert.deepEqual(response.json<{ player: unknown }>().player, read.json<{ player: unknown }>().player);
   await app.close();
 });
@@ -435,7 +449,7 @@ test("the login takes JSON with a well-formed token; nothing else reaches Discor
   const notJson = await app.inject({
     method: "POST",
     url: `${BASE}/players`,
-    headers: { ...TEST_AUTH, "content-type": "text/plain" },
+    headers: { ...AUTH, "content-type": "text/plain" },
     payload: PLAYER_TOKEN,
   });
   assert.equal(notJson.statusCode, 415);
@@ -452,7 +466,7 @@ test("without RECHARGED_DISCORD_CLIENT_IDS, or with a wrong one, the login does 
     const response = await login({ discord_access_token: PLAYER_TOKEN });
     assert.equal(response.statusCode, 404, JSON.stringify(env));
     assert.deepEqual(response.json(), { error: "Not found.", code: "NOT_FOUND" });
-    assert.equal((await app.inject({ url: `${BASE}/ranks`, headers: TEST_AUTH })).statusCode, 200);
+    assert.equal((await app.inject({ url: `${BASE}/ranks`, headers: AUTH })).statusCode, 200);
     assert.deepEqual(asked, []);
     await app.close();
   }
@@ -487,7 +501,7 @@ test("the access token never reaches a log line, whatever Discord answers", asyn
     await app.inject({
       method: "POST",
       url: `${BASE}/players`,
-      headers: { ...TEST_AUTH, "content-type": "application/json" },
+      headers: { ...AUTH, "content-type": "application/json" },
       payload: JSON.stringify({ discord_access_token: PLAYER_TOKEN }),
     });
     await app.close();
@@ -496,7 +510,7 @@ test("the access token never reaches a log line, whatever Discord answers", asyn
   assert.match(logged, /\[recharged\] Login/);
   assert.match(logged, /\[recharged\] Discord could not be asked/);
   assert.doesNotMatch(logged, new RegExp(PLAYER_TOKEN));
-  assert.doesNotMatch(logged, new RegExp(TEST_KEY));
+  assert.doesNotMatch(logged, new RegExp(KEY));
 });
 
 test("the login's limit counts per key", async () => {

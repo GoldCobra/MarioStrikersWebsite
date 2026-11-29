@@ -5,8 +5,6 @@
 // RECHARGED_DISCORD_CLIENT_IDS counts, so neither a key alone nor a bare Discord id can create a profile.
 
 import type { DiscordAuthorization } from "../auth/discord-oauth.ts";
-import type { PlayerSource } from "../profile/service.ts";
-import type { KeyEnvironment } from "./keys.ts";
 import { DISCORD_ID } from "./service.ts";
 
 /**
@@ -81,9 +79,4 @@ export function checkAuthorization(
     return refuse(401, "INVALID_DISCORD_TOKEN", "The access token does not belong to a Discord user.");
   }
   return { ok: true, user: { id: user.id, username: user.username, globalName: user.globalName } };
-}
-
-/** dbo.EnsurePlayer's source for a login with this key: a test key's logins stay recognisable in dbo.CommandLog. */
-export function loginSource(environment: KeyEnvironment): PlayerSource {
-  return environment === "live" ? "recharged-login" : "recharged-login-test";
 }

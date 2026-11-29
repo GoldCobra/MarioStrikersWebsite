@@ -61,7 +61,6 @@ export function toEditableResponse(profile: EditableProfile): Record<string, unk
       username: profile.discord.username,
       global_name: profile.discord.globalName,
       nick: profile.discord.nick,
-      membership: profile.discord.membership,
       source: profile.discord.source,
     },
     country: profile.country,

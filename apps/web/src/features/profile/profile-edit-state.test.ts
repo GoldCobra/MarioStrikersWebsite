@@ -26,7 +26,6 @@ const PROFILE: EditableProfile = {
     username: "sample",
     global_name: "",
     nick: "",
-    membership: "member",
     source: "live",
   },
   country: "de",
