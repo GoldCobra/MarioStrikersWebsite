@@ -63,8 +63,9 @@ by Discord id, and the rank ladder is not served at all.
   website pick of a title without a game or of MSC sets both, an SMS or MSBL one
   only the website's; "no title" on either side clears both. So a later SMS or
   MSBL pick on the website never takes the title away in Recharged. A one-off
-  checked migration (`ops:recharged-titles`) created the table and copied every
-  selected title Recharged showed, so nothing changed for anyone at the switch.
+  checked migration created the table and copied every selected title Recharged
+  showed, so nothing changed for anyone at the switch; it was deleted once
+  applied, as ADR 0014 says.
 - **futbot stays the only writer of ratings.** Rating the stored reports (the way
   `/report1v1` does), the hard reset and switching futbot's MSC queue off come
   later, planned with the Recharged team.
