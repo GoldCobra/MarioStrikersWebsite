@@ -8,6 +8,8 @@ import { createFixtureDataSource } from "../../fixtures/data-source.ts";
 import { TEST_NOW, createTestApp } from "../../test-support/app.ts";
 import { DiscordUnavailableError, type DiscordAuthorization } from "../auth/discord-oauth.ts";
 import type { ProfileService } from "../profile/service.ts";
+import type { CatalogTitle } from "../titles/availability.ts";
+import { TITLE_CATEGORY } from "../titles/catalog.ts";
 import { digestApiKey } from "./keys.ts";
 import { createMemoryRechargedStore, type RankRecord, type RechargedPlayerRecord } from "./service.ts";
 
@@ -30,6 +32,24 @@ const LADDER: readonly RankRecord[] = [
   { rankNumber: 0, name: "Unranked", tier: "Unranked", minElo: 500 },
   { rankNumber: 1, name: "Bronze I", tier: "Bronze", minElo: 500 },
 ];
+/** A title without a game, so Recharged shows it (service.ts rechargedTitle). */
+const RECHARGED_DEV: CatalogTitle = {
+  id: 271,
+  code: "recharged-dev",
+  name: "RECHARGED DEV",
+  category: TITLE_CATEGORY.developer,
+  categoryName: "Developer Titles",
+  categorySort: 1,
+  isGlobal: false,
+  sortOrder: 1,
+  ruleKind: "fixed-players",
+  ruleParams: "",
+  styleKey: "",
+  exclusiveGroup: "",
+  exclusiveLevel: 0,
+  gameCode: "",
+  isActive: true,
+};
 const ALICE_RECORD: RechargedPlayerRecord = {
   playerId: 223,
   name: "GoldCobra",
@@ -45,6 +65,7 @@ const ALICE_RECORD: RechargedPlayerRecord = {
     losses: 7,
   },
   unranked: { elo: 500, name: "Unranked" },
+  title: RECHARGED_DEV,
 };
 
 const REPORT = {
@@ -141,6 +162,8 @@ test("a player's MSC 1v1 rating by Discord id", async () => {
       discord_id: ALICE,
       player_id: 223,
       name: "GoldCobra",
+      title: "RECHARGED DEV",
+      title_style: "developer",
       stats_hidden: false,
       msc_1v1: {
         season: { id: 3, name: "Dusk Season 2026", ends_at: "2026-12-02T08:00:00.000Z" },
@@ -320,7 +343,7 @@ async function createLoginApp(
       ensured.push({ user, source });
       const existing = profiles.get(user.id);
       if (existing) return Promise.resolve({ playerId: existing.playerId, created: false });
-      profiles.set(user.id, { ...ALICE_RECORD, playerId: 2600, name: user.globalName, rating: null });
+      profiles.set(user.id, { ...ALICE_RECORD, playerId: 2600, name: user.globalName, rating: null, title: null });
       return Promise.resolve({ playerId: 2600, created: true });
     },
     getEditableProfile: () => Promise.resolve(null),
@@ -358,6 +381,8 @@ test("the login gives a player's Discord account its profile: created once (201)
       discord_id: CAROL,
       player_id: 2600,
       name: "Carol",
+      title: "",
+      title_style: "",
       stats_hidden: false,
       msc_1v1: {
         season: { id: 3, name: "Dusk Season 2026", ends_at: "2026-12-02T08:00:00.000Z" },

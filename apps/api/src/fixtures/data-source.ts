@@ -1182,6 +1182,7 @@ export function createFixtureDataSource(options: FixtureOptions = {}): DataSourc
               }
             : null,
         unranked: { elo: fixtureRankMinElo(0), name: RANK_NAMES[0] ?? "Unranked" },
+        title: selectedTitleOf(player.player_id),
       };
     },
   });

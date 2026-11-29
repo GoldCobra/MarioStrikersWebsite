@@ -1,8 +1,9 @@
 // The Recharged API's rules and answers (docs/adr/0016, docs/recharged-api.md), without database code: the fixtures
-// use them too. A player's MSC 1v1 rating of the active season, the rank ladder, and match reports: checked, stored
-// once per match id as pending, and read back. Reports are not rated here.
+// use them too. A player's title and MSC 1v1 rating of the active season, the rank ladder, and match reports: checked,
+// stored once per match id as pending, and read back. Reports are not rated here.
 
 import { HttpError, badRequest } from "../../http/errors.ts";
+import { titleLook, titleText, type CatalogTitle } from "../titles/availability.ts";
 
 /** futbot's PLACEMENT_GAMES_REQUIRED (src/utils/competitiveConstants.js): rated matches before a player has a rank. */
 export const PLACEMENT_MATCHES = 5;
@@ -44,6 +45,8 @@ export interface RechargedPlayerRecord {
   readonly rating: RechargedRating | null;
   /** Rank 0 of the ladder: what a player without a rating has. Null only if the ladder lacks it. */
   readonly unranked: { readonly elo: number; readonly name: string } | null;
+  /** The title the player picked, while they can still select it (titles/availability.ts); null for none. */
+  readonly title: CatalogTitle | null;
 }
 
 export interface RankRecord {
@@ -200,13 +203,27 @@ function ratingResponse(season: RechargedSeason, record: RechargedPlayerRecord):
   };
 }
 
-/** A player as GET /players/:discordId answers; hidden statistics stay hidden, as on the website. */
+/**
+ * The title a player shows in Recharged: the one they picked, if it has no game or is an MSC title. SMS and MSBL titles
+ * are never sent; they show only on the website and on Discord (owner, 2026-11-10 and 2026-11-29).
+ */
+export function rechargedTitle(title: CatalogTitle | null): CatalogTitle | null {
+  return title && (title.gameCode === "" || title.gameCode === "MSC") ? title : null;
+}
+
+/**
+ * A player as GET /players/:discordId answers. The title as the website's profile sends it (title_style is its look,
+ * the colour and glow), "" when Recharged shows none; hidden statistics stay hidden, as on the website.
+ */
 export function toPlayerResponse(discordId: string, record: RechargedPlayerRecord): Record<string, unknown> {
+  const title = rechargedTitle(record.title);
   return {
     player: {
       discord_id: discordId,
       player_id: record.playerId,
       name: record.name,
+      title: title ? titleText(title.name) : "",
+      title_style: title ? titleLook(title) : "",
       stats_hidden: record.hideStats,
       msc_1v1: record.hideStats || !record.season ? null : ratingResponse(record.season, record),
     },

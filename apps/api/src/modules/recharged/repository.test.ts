@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createFakeDatabase } from "../../test-support/fake-database.ts";
+import type { CatalogTitle } from "../titles/availability.ts";
+import { TITLE_CATEGORY } from "../titles/catalog.ts";
 import { createSqlRechargedStore } from "./repository.ts";
 import type { MatchReport } from "./service.ts";
 
@@ -38,6 +40,37 @@ const STORED = {
   processedAt: null,
 };
 
+function catalogTitle(id: number, name: string, overrides: Partial<CatalogTitle> = {}): CatalogTitle {
+  return {
+    id,
+    code: `title-${id}`,
+    name,
+    category: TITLE_CATEGORY.free,
+    categoryName: "Free Titles",
+    categorySort: 6,
+    isGlobal: false,
+    sortOrder: 1,
+    ruleKind: "manual",
+    ruleParams: "",
+    styleKey: "",
+    exclusiveGroup: "",
+    exclusiveLevel: 0,
+    gameCode: "",
+    isActive: true,
+    ...overrides,
+  };
+}
+
+/** A Free Title (every player has it) and an MSBL season title (only with an unlock). */
+const FREE_TITLE = catalogTitle(272, "FEELING SO RECHARGED", { isGlobal: true });
+const MSBL_SEASON_TITLE = catalogTitle(300, "BURST 2026 STRIKERS TITAN", {
+  category: TITLE_CATEGORY.season,
+  categoryName: "Competitive Season Titles",
+  categorySort: 3,
+  gameCode: "MSBL",
+});
+const titles = (): Promise<readonly CatalogTitle[]> => Promise.resolve([FREE_TITLE, MSBL_SEASON_TITLE]);
+
 function duplicateKeyError(): Error {
   return Object.assign(
     new Error("Violation of UNIQUE KEY constraint 'UQ_ExternalMatchReport_Match'. Cannot insert duplicate key."),
@@ -45,7 +78,7 @@ function duplicateKeyError(): Error {
   );
 }
 
-test("a player is read in one batch: the player, the active season, the MSC 1v1 rating and rank 0", async () => {
+test("a player is read in one batch: the player, the season, the MSC 1v1 rating, rank 0 and the title", async () => {
   const db = createFakeDatabase(() => ({
     sets: [
       [{ player_id: 223, name: "GoldCobra", hide_stats: false }],
@@ -62,9 +95,12 @@ test("a player is read in one batch: the player, the active season, the MSC 1v1 
         },
       ],
       [{ elo: 500, name: "Unranked" }],
+      [{ title_id: 272 }],
+      [],
+      [],
     ],
   }));
-  assert.deepEqual(await createSqlRechargedStore(db).findPlayer(ALICE), {
+  assert.deepEqual(await createSqlRechargedStore(db, titles).findPlayer(ALICE), {
     playerId: 223,
     name: "GoldCobra",
     hideStats: false,
@@ -79,6 +115,7 @@ test("a player is read in one batch: the player, the active season, the MSC 1v1 
       losses: 7,
     },
     unranked: { elo: 500, name: "Unranked" },
+    title: FREE_TITLE,
   });
   assert.equal(db.statements.length, 1);
   const [statement] = db.statements;
@@ -90,23 +127,68 @@ test("a player is read in one batch: the player, the active season, the MSC 1v1 
   assert.match(text, /CAST\(CASE WHEN p\.HideStats = 0 THEN 0 ELSE 1 END AS BIT\) AS hide_stats/);
   assert.match(text, /rating\.PlayerId = @playerId AND rating\.GameId = 1 AND rating\.ModeCode = '1v1'/);
   assert.equal(text.match(/season\.IsActive = 1 AND season\.LifecycleStatus = 'active'/g)?.length, 2);
-  assert.match(text, /WHERE threshold\.IsActive = 1 AND threshold\.RankNumber = 0;$/);
+  assert.match(text, /WHERE threshold\.IsActive = 1 AND threshold\.RankNumber = 0;/);
+  // The title as the profile reads it (players/repository.ts PROFILE_TITLES): selected, unlocked, test unlocks.
+  assert.match(
+    text,
+    /SELECT active\.TitleId AS title_id FROM dbo\.PlayerActiveTitle active WHERE active\.PlayerId = @playerId;/,
+  );
+  assert.match(
+    text,
+    /SELECT unlock\.TitleId AS title_id FROM dbo\.PlayerTitleUnlock unlock WHERE unlock\.PlayerId = @playerId;/,
+  );
+  assert.match(
+    text,
+    /SELECT test\.TitleId AS title_id FROM dbo\.PlayerTitleTestUnlock test WHERE test\.PlayerId = @playerId;$/,
+  );
+});
+
+test("the title is the profile's: the selected one while an unlock or a test unlock offers it", async () => {
+  let catalogReads = 0;
+  const countedTitles = (): Promise<readonly CatalogTitle[]> => {
+    catalogReads += 1;
+    return titles();
+  };
+  const playerSets = [
+    [{ player_id: 223, name: "GoldCobra", hide_stats: false }],
+    [],
+    [],
+    [{ elo: 500, name: "Unranked" }],
+  ];
+  const titleOf = async (selected: object[], unlocked: object[], tests: object[]) =>
+    (
+      await createSqlRechargedStore(
+        createFakeDatabase(() => ({ sets: [...playerSets, selected, unlocked, tests] })),
+        countedTitles,
+      ).findPlayer(ALICE)
+    )?.title;
+
+  // Without a selected title the catalog is not read.
+  assert.equal(await titleOf([], [{ title_id: 300 }], []), null);
+  assert.equal(catalogReads, 0);
+  // The store reads the title whatever its game; the service decides what Recharged shows (rechargedTitle).
+  assert.deepEqual(await titleOf([{ title_id: 300 }], [{ title_id: 300 }], []), MSBL_SEASON_TITLE);
+  assert.deepEqual(await titleOf([{ title_id: 300 }], [], [{ title_id: 300 }]), MSBL_SEASON_TITLE);
+  // Selected, but no longer unlocked: none, as on the profile.
+  assert.equal(await titleOf([{ title_id: 300 }], [], []), null);
+  assert.equal(catalogReads, 3);
 });
 
 test("an unknown Discord account is null; without an active season there is no rating", async () => {
   const unknown = createFakeDatabase(() => ({ sets: [[], [], [], [{ elo: 500, name: "Unranked" }]] }));
-  assert.equal(await createSqlRechargedStore(unknown).findPlayer(BOB), null);
+  assert.equal(await createSqlRechargedStore(unknown, titles).findPlayer(BOB), null);
 
   const between = createFakeDatabase(() => ({
     sets: [[{ player_id: 7, name: "Hidden", hide_stats: true }], [], [], []],
   }));
-  assert.deepEqual(await createSqlRechargedStore(between).findPlayer(BOB), {
+  assert.deepEqual(await createSqlRechargedStore(between, titles).findPlayer(BOB), {
     playerId: 7,
     name: "Hidden",
     hideStats: true,
     season: null,
     rating: null,
     unranked: null,
+    title: null,
   });
 });
 
@@ -115,7 +197,7 @@ test("the active ranks are read in order", async () => {
     { rank_number: 0, name: "Unranked", tier: "Unranked", min_elo: 500 },
     { rank_number: 1, name: "Bronze I", tier: "Bronze", min_elo: 500 },
   ]);
-  assert.deepEqual(await createSqlRechargedStore(db).listRanks(), [
+  assert.deepEqual(await createSqlRechargedStore(db, titles).listRanks(), [
     { rankNumber: 0, name: "Unranked", tier: "Unranked", minElo: 500 },
     { rankNumber: 1, name: "Bronze I", tier: "Bronze", minElo: 500 },
   ]);
@@ -127,7 +209,7 @@ test("the active ranks are read in order", async () => {
 
 test("a report is stored in one locked batch and answered with the stored row", async () => {
   const db = createFakeDatabase(() => [{ created: true, ...STORED_ROW }]);
-  assert.deepEqual(await createSqlRechargedStore(db).saveReport(REPORT), { created: true, report: STORED });
+  assert.deepEqual(await createSqlRechargedStore(db, titles).saveReport(REPORT), { created: true, report: STORED });
   assert.equal(db.statements.length, 1);
   const [statement] = db.statements;
   const text = flat(statement?.text);
@@ -143,7 +225,7 @@ test("a report is stored in one locked batch and answered with the stored row", 
   assert.deepEqual(statement?.values, ["wfc-000123", ALICE, 2, BOB, 1, PLAYED_AT]);
 
   const repeated = createFakeDatabase(() => [{ created: false, ...STORED_ROW }]);
-  assert.equal((await createSqlRechargedStore(repeated).saveReport(REPORT)).created, false);
+  assert.equal((await createSqlRechargedStore(repeated, titles).saveReport(REPORT)).created, false);
 });
 
 test("a parallel delivery that loses the race reads the stored report", async () => {
@@ -153,7 +235,7 @@ test("a parallel delivery that loses the race reads the stored report", async ()
     if (calls === 1) throw duplicateKeyError();
     return [STORED_ROW];
   });
-  assert.deepEqual(await createSqlRechargedStore(db).saveReport(REPORT), { created: false, report: STORED });
+  assert.deepEqual(await createSqlRechargedStore(db, titles).saveReport(REPORT), { created: false, report: STORED });
   assert.equal(db.statements.length, 2);
   assert.deepEqual(db.statements[1]?.values, ["wfc-000123"]);
 
@@ -161,18 +243,18 @@ test("a parallel delivery that loses the race reads the stored report", async ()
     if (statement.text.includes("BEGIN TRANSACTION")) throw duplicateKeyError();
     return [];
   });
-  await assert.rejects(createSqlRechargedStore(vanished).saveReport(REPORT), /UQ_ExternalMatchReport_Match/);
+  await assert.rejects(createSqlRechargedStore(vanished, titles).saveReport(REPORT), /UQ_ExternalMatchReport_Match/);
 
   const failing = createFakeDatabase(() => {
     throw new Error("Connection is closed.");
   });
-  await assert.rejects(createSqlRechargedStore(failing).saveReport(REPORT), /Connection is closed/);
+  await assert.rejects(createSqlRechargedStore(failing, titles).saveReport(REPORT), /Connection is closed/);
   assert.equal(failing.statements.length, 1);
 });
 
 test("a live report is found by its match id; a stored status the API never writes is an error", async () => {
   const db = createFakeDatabase(() => [{ ...STORED_ROW, status: "rated" }]);
-  const found = await createSqlRechargedStore(db).findReport("wfc-000123");
+  const found = await createSqlRechargedStore(db, titles).findReport("wfc-000123");
   assert.equal(found?.status, "rated");
   assert.deepEqual(db.statements[0]?.values, ["wfc-000123"]);
   assert.match(
@@ -180,9 +262,15 @@ test("a live report is found by its match id; a stored status the API never writ
     /WHERE Source = 'recharged' AND Environment = 'live' AND ExternalMatchId = @p0;$/,
   );
 
-  assert.equal(await createSqlRechargedStore(createFakeDatabase(() => [])).findReport("x"), null);
+  assert.equal(
+    await createSqlRechargedStore(
+      createFakeDatabase(() => []),
+      titles,
+    ).findReport("x"),
+    null,
+  );
   for (const status of ["lost", "test"]) {
     const odd = createFakeDatabase(() => [{ ...STORED_ROW, status }]);
-    await assert.rejects(createSqlRechargedStore(odd).findReport("wfc-000123"), /unknown status/, status);
+    await assert.rejects(createSqlRechargedStore(odd, titles).findReport("wfc-000123"), /unknown status/, status);
   }
 });

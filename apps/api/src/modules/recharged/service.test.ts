@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { HttpError } from "../../http/errors.ts";
+import type { CatalogTitle } from "../titles/availability.ts";
+import { TITLE_CATEGORY } from "../titles/catalog.ts";
 import {
   createMemoryRechargedStore,
   parseMatchReport,
@@ -49,6 +51,28 @@ function player(overrides: Partial<RechargedPlayerRecord> = {}): RechargedPlayer
       losses: 7,
     },
     unranked: { elo: 500, name: "Unranked" },
+    title: null,
+    ...overrides,
+  };
+}
+
+function catalogTitle(name: string, overrides: Partial<CatalogTitle> = {}): CatalogTitle {
+  return {
+    id: 1,
+    code: name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+    name,
+    category: TITLE_CATEGORY.free,
+    categoryName: "",
+    categorySort: 0,
+    isGlobal: false,
+    sortOrder: 1,
+    ruleKind: "manual",
+    ruleParams: "",
+    styleKey: "",
+    exclusiveGroup: "",
+    exclusiveLevel: 0,
+    gameCode: "",
+    isActive: true,
     ...overrides,
   };
 }
@@ -179,6 +203,8 @@ test("a player's MSC 1v1 rating of the season, and the profile's placement rule"
       discord_id: ALICE,
       player_id: 223,
       name: "GoldCobra",
+      title: "",
+      title_style: "",
       stats_hidden: false,
       msc_1v1: {
         season: { id: 3, name: "Dusk Season 2026", ends_at: "2026-12-02T08:00:00.000Z" },
@@ -225,6 +251,43 @@ test("a player without a rating this season stands at rank 0, hidden statistics 
   assert.equal(between.stats_hidden, false);
   assert.equal(between.msc_1v1, null);
   assert.throws(() => toPlayerResponse(BOB, player({ rating: null, unranked: null })), /no active rank 0/);
+});
+
+test("the title Recharged shows: everything without a game or of MSC, nothing of SMS or MSBL (owner)", () => {
+  const shown = (title: CatalogTitle | null): unknown[] => {
+    const answer = toPlayerResponse(ALICE, player({ title })).player as Record<string, unknown>;
+    return [answer.title, answer.title_style];
+  };
+  assert.deepEqual(shown(null), ["", ""]);
+  const sent: [string, Partial<CatalogTitle>, string][] = [
+    ["MSC IS SO BACK!", { category: TITLE_CATEGORY.free }, "free"],
+    ["WFC FINAL SEASON LEADER", { category: TITLE_CATEGORY.special }, "special"],
+    ["RECHARGED DEV", { category: TITLE_CATEGORY.developer }, "developer"],
+    ["LEGACY LEGEND", { category: TITLE_CATEGORY.legacy }, "legacy"],
+    ["MSL 2025 WORLD CHAMPION", { category: TITLE_CATEGORY.msl, gameCode: "MSC" }, "msl-world"],
+    ["3-TIME WORLD CHAMPION", { category: TITLE_CATEGORY.msl, gameCode: "MSC" }, "msl-world"],
+    ["MSL 2026 SPRING CHAMPION", { category: TITLE_CATEGORY.msl, gameCode: "MSC" }, "msl"],
+    ["DUSK 2026 STRIKERS TITAN", { category: TITLE_CATEGORY.season, gameCode: "MSC" }, "season"],
+    [
+      "HOT FRIDAY #1 CHAMPION",
+      { category: TITLE_CATEGORY.tournament, styleKey: "hot-friday", gameCode: "MSC" },
+      "hot-friday",
+    ],
+    ["TOURNAMENT WINNER", { category: TITLE_CATEGORY.tournament, styleKey: "green", gameCode: "MSC" }, "tournament-x5"],
+    ["TOURNAMENT WINNER", { category: TITLE_CATEGORY.tournament, gameCode: "MSC" }, "tournament"],
+  ];
+  for (const [name, overrides, style] of sent) {
+    assert.deepEqual(shown(catalogTitle(name, overrides)), [name, style], `${name} (${style})`);
+  }
+  const notSent: [string, Partial<CatalogTitle>][] = [
+    ["MSL 2025 WORLD CHAMPION", { category: TITLE_CATEGORY.msl, gameCode: "MSBL" }],
+    ["MSL 2026 SPRING CHAMPION", { category: TITLE_CATEGORY.msl, gameCode: "SMS" }],
+    ["BURST 2026 STRIKERS TITAN", { category: TITLE_CATEGORY.season, gameCode: "MSBL" }],
+    ["TOURNAMENT WINNER", { category: TITLE_CATEGORY.tournament, styleKey: "green", gameCode: "SMS" }],
+  ];
+  for (const [name, overrides] of notSent) {
+    assert.deepEqual(shown(catalogTitle(name, overrides)), ["", ""], `${name} (${String(overrides.gameCode)})`);
+  }
 });
 
 test("the ladder, and a report, as the routes answer them", () => {
