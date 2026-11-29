@@ -734,7 +734,7 @@ export function createFixtureDataSource(options: FixtureOptions = {}): DataSourc
     return selectedTitle(titleCatalog, unlockedTitleIds(playerId), titleIds.get(code) ?? null, { playerId });
   }
   // The Recharged title as dbo.PlayerRechargedTitle would hold it: the invented selection when Recharged shows it (as
-  // ops:recharged-titles copied them), then each pick on the website that reaches Recharged (changesRechargedTitle).
+  // the switch copied them, 2026-11-29), then each pick on the website that reaches Recharged (changesRechargedTitle).
   const rechargedPicks = new Map<number, string>();
   function rechargedTitleOf(playerId: number) {
     const code = rechargedPicks.get(playerId) ?? FIXTURE_SELECTED_TITLES[playerId] ?? "";
