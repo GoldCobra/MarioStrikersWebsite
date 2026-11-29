@@ -350,6 +350,14 @@ export function createMemoryRechargedStore(options: {
   readonly players: (discordId: string) => RechargedPlayerRecord | null;
   /** The titles a player can select (titles/availability.ts), of every game; none when absent. */
   readonly titles?: (discordId: string) => readonly CatalogTitle[];
+  /**
+   * The fixtures' own title slots: the website's title id, which a pick compares with, and the pick, which sets the
+   * website's and the Recharged title alike, as the SQL store does. Without them the store keeps its picks itself.
+   */
+  readonly slots?: {
+    readonly website: (discordId: string) => number | null;
+    readonly pick: (discordId: string, title: CatalogTitle | null) => void;
+  };
   readonly ranks: readonly RankRecord[];
   readonly now: () => number;
 }): RechargedStore {
@@ -370,10 +378,12 @@ export function createMemoryRechargedStore(options: {
     selectTitle: (discordId, code) => {
       const record = findPlayer(discordId);
       if (!record) return Promise.resolve("no-player");
-      const held = record.title?.id ?? null;
-      const pick = decideTitlePick(choiceOf(discordId, record).titles, code, { website: held, recharged: held });
+      const recharged = record.title?.id ?? null;
+      const website = options.slots ? options.slots.website(discordId) : recharged;
+      const pick = decideTitlePick(choiceOf(discordId, record).titles, code, { website, recharged });
       if (pick.kind !== "write") return Promise.resolve(pick.kind);
-      picks.set(discordId, pick.title);
+      if (options.slots) options.slots.pick(discordId, pick.title);
+      else picks.set(discordId, pick.title);
       return Promise.resolve("selected");
     },
     listRanks: () => Promise.resolve([...options.ranks].sort((a, b) => a.rankNumber - b.rankNumber)),

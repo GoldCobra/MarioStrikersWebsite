@@ -406,6 +406,35 @@ test("the memory store's picks: refused, written, already held, and none", async
   assert.equal(await store.selectTitle(ALICE, ""), "unchanged");
 });
 
+test("with the fixtures' slots, a pick compares with the website's title and sets both there", async () => {
+  // The website shows an MSBL title, Recharged the Free one; the slots are the fixtures' state.
+  let website: number | null = MSBL_WORLD.id;
+  let recharged: CatalogTitle | null = FREE;
+  const picked: (CatalogTitle | null)[] = [];
+  const store = createMemoryRechargedStore({
+    players: (discordId) => (discordId === ALICE ? player({ title: recharged }) : null),
+    titles: () => AVAILABLE,
+    slots: {
+      website: () => website,
+      pick: (_discordId, title) => {
+        picked.push(title);
+        website = title?.id ?? null;
+        recharged = title;
+      },
+    },
+    ranks: LADDER,
+    now: () => NOW,
+  });
+  // Recharged holds the Free Title already, the website does not: the pick sets it there too.
+  assert.equal(await store.selectTitle(ALICE, FREE.code), "selected");
+  assert.deepEqual(picked, [FREE]);
+  assert.equal(website, FREE.id);
+  assert.equal(await store.selectTitle(ALICE, FREE.code), "unchanged");
+  assert.equal(await store.selectTitle(ALICE, ""), "selected");
+  assert.deepEqual(picked, [FREE, null]);
+  assert.equal((await store.findPlayer(ALICE))?.title, null, "the store reads the slots, keeping no pick of its own");
+});
+
 test("the ladder, and a report, as the routes answer them", () => {
   assert.deepEqual(toRanksResponse(LADDER), {
     default_elo: 500,

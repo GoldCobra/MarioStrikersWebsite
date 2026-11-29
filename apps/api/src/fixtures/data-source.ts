@@ -1166,15 +1166,30 @@ export function createFixtureDataSource(options: FixtureOptions = {}): DataSourc
   });
 
   // The Recharged API (docs/adr/0016): this invented ladder and the MSC ratings above, by the players' Discord ids, in
-  // the season of the countdown, with the players' Recharged titles; reports stay in memory.
+  // the season of the countdown, with the players' Recharged titles; reports stay in memory. A pick in Recharged is the
+  // website's title too, as the SQL store writes both (repository.ts selectTitle).
   const rechargedSeason = { id: 3, name: "Dusk Season 2026", endsAt: new Date(now + 50 * DAY_MS + 5 * 3600000) };
+  const playerOfDiscordId = (discordId: string) => players.find((entry) => discordIdFor(entry) === discordId);
   const recharged = createMemoryRechargedStore({
     now: nowFn,
     titles: (discordId) => {
-      const player = players.find((entry) => discordIdFor(entry) === discordId);
+      const player = playerOfDiscordId(discordId);
       return player
         ? availableTitles(titleCatalog, unlockedTitleIds(player.player_id), { playerId: player.player_id })
         : [];
+    },
+    slots: {
+      website: (discordId) => {
+        const player = playerOfDiscordId(discordId);
+        return player ? (selectedTitleOf(player.player_id)?.id ?? null) : null;
+      },
+      pick: (discordId, title) => {
+        const player = playerOfDiscordId(discordId);
+        const current = player ? storedProfileOf(player.player_id) : null;
+        if (!player || !current) return;
+        editedProfiles.set(player.player_id, { ...current, title: title?.code ?? "" });
+        rechargedPicks.set(player.player_id, title?.code ?? "");
+      },
     },
     ranks: RANK_NAMES.map((name, rankNumber) => ({
       rankNumber,

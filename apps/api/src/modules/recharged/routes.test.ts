@@ -731,6 +731,34 @@ test("a pick takes JSON with a token and a title code; nothing else reaches Disc
   await app.close();
 });
 
+test("with the fixtures, a pick in Recharged is the website's title too", async () => {
+  // The fixtures' signed-in sample (Discord id 900000000000000001, player 1) has TOURNAMENT WINNER of MSC unlocked.
+  const sample: DiscordAuthorization = {
+    ...CAROL_AUTHORIZATION,
+    user: { id: "900000000000000001", username: "sample_player", globalName: "Sample Player", bot: false },
+  };
+  const { app } = await createTestApp({
+    env: KEYS_ENV,
+    data: { readDiscordAuthorization: () => Promise.resolve(sample) },
+  });
+  const websiteTitle = async () =>
+    (await app.inject({ url: "/api/players/1/profile" })).json<{ player: { title: string } }>().player.title;
+  assert.equal(await websiteTitle(), "");
+
+  const picked = await app.inject({
+    method: "PUT",
+    url: `${BASE}/players/title`,
+    headers: { ...AUTH, "content-type": "application/json" },
+    payload: JSON.stringify({ discord_access_token: PLAYER_TOKEN, title: "tournament-winner-msc" }),
+  });
+  assert.equal(picked.statusCode, 200);
+  assert.equal(picked.json<{ player: { title: string } }>().player.title, "TOURNAMENT WINNER");
+  assert.equal(await websiteTitle(), "TOURNAMENT WINNER");
+  const titles = await app.inject({ url: `${BASE}/players/900000000000000001/titles`, headers: AUTH });
+  assert.equal(titles.json<{ selected: string }>().selected, "tournament-winner-msc");
+  await app.close();
+});
+
 test("without RECHARGED_DISCORD_CLIENT_IDS there is no pick; its limit counts per key", async () => {
   const off = await createLoginApp(() => Promise.resolve(ALICE_AUTHORIZATION), {
     RECHARGED_API_KEYS: KEYS_ENV.RECHARGED_API_KEYS,
