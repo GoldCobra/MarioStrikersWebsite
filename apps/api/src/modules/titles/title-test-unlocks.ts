@@ -5,7 +5,8 @@
 //   --player <id> --grant-all   every active title a player could select that they have not earned (every
 //                               game variant, every level, also another player's fixed title)
 //   --player <id> --revoke      removes that player's test unlocks, and the selection when only a test
-//                               unlock allowed it
+//                               unlock allowed it (the website's; a Recharged title stays and shows
+//                               nothing while no unlock allows it, owner 2026-11-29)
 //
 // Without --apply it only reports. Each applied run is one transaction and one dbo.CommandLog row
 // (WebsiteTitleTestUnlock); a second run changes nothing.

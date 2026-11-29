@@ -50,6 +50,26 @@ const RECHARGED_DEV: CatalogTitle = {
   gameCode: "",
   isActive: true,
 };
+/** An MSC title, which Recharged offers, and its MSBL variant, which it does not. */
+const MSC_CHAMPION: CatalogTitle = {
+  ...RECHARGED_DEV,
+  id: 281,
+  code: "msl-2026-spring-champion-msc",
+  name: "MSL 2026 SPRING CHAMPION",
+  category: TITLE_CATEGORY.msl,
+  categoryName: "MSL Titles",
+  categorySort: 2,
+  ruleKind: "tournament-name",
+  gameCode: "MSC",
+};
+const MSBL_CHAMPION: CatalogTitle = {
+  ...MSC_CHAMPION,
+  id: 280,
+  code: "msl-2026-spring-champion-msbl",
+  gameCode: "MSBL",
+};
+/** The titles Alice can select, as titles/availability.ts lists them. */
+const ALICE_TITLES = [RECHARGED_DEV, MSBL_CHAMPION, MSC_CHAMPION];
 const ALICE_RECORD: RechargedPlayerRecord = {
   playerId: 223,
   name: "GoldCobra",
@@ -78,6 +98,7 @@ const REPORT = {
 async function createRechargedApp(env: Readonly<Record<string, string>> = KEYS_ENV) {
   const recharged = createMemoryRechargedStore({
     players: (discordId) => (discordId === ALICE ? ALICE_RECORD : null),
+    titles: (discordId) => (discordId === ALICE ? ALICE_TITLES : []),
     ranks: LADDER,
     now: () => Date.parse(TEST_NOW),
   });
@@ -90,6 +111,12 @@ const ROUTES = [
   { method: "POST" as const, url: `${BASE}/matches`, payload: REPORT },
   { method: "GET" as const, url: `${BASE}/matches/wfc-000123` },
   { method: "POST" as const, url: `${BASE}/players`, payload: { discord_access_token: "player-token" } },
+  { method: "GET" as const, url: `${BASE}/players/${ALICE}/titles` },
+  {
+    method: "PUT" as const,
+    url: `${BASE}/players/title`,
+    payload: { discord_access_token: "player-token", title: "" },
+  },
 ];
 
 test("without RECHARGED_API_KEYS, or with a wrong one, no route exists", async () => {
@@ -183,6 +210,27 @@ test("a player's MSC 1v1 rating by Discord id", async () => {
     assert.equal(invalid.statusCode, 400, id);
     assert.equal(invalid.json<{ code: string }>().code, "BAD_REQUEST");
   }
+  await app.close();
+});
+
+test("a player's Recharged titles by Discord id: the selectable ones Recharged shows, and the selected one", async () => {
+  const app = await createRechargedApp();
+  const found = await app.inject({ url: `${BASE}/players/${ALICE}/titles`, headers: AUTH });
+  assert.equal(found.statusCode, 200);
+  assert.equal(found.headers["cache-control"], "no-store");
+  assert.deepEqual(found.json(), {
+    selected: "recharged-dev",
+    titles: [
+      { code: "recharged-dev", title: "RECHARGED DEV", title_style: "developer" },
+      { code: "msl-2026-spring-champion-msc", title: "MSL 2026 SPRING CHAMPION", title_style: "msl" },
+    ],
+  });
+  const unknown = await app.inject({ url: `${BASE}/players/${BOB}/titles`, headers: AUTH });
+  assert.equal(unknown.statusCode, 404);
+  assert.deepEqual(unknown.json(), { error: "No player is linked to this Discord account.", code: "PLAYER_NOT_FOUND" });
+  const invalid = await app.inject({ url: `${BASE}/players/12345/titles`, headers: AUTH });
+  assert.equal(invalid.statusCode, 400);
+  assert.equal(invalid.json<{ code: string }>().code, "BAD_REQUEST");
   await app.close();
 });
 
@@ -292,6 +340,8 @@ test("limits count per key once rate limiting is on", async () => {
   assert.equal(players.headers["x-ratelimit-limit"], "600");
   const ranks = await app.inject({ url: `${BASE}/ranks`, headers: AUTH });
   assert.equal(ranks.headers["x-ratelimit-limit"], "60");
+  const titles = await app.inject({ url: `${BASE}/players/${ALICE}/titles`, headers: AUTH });
+  assert.equal(titles.headers["x-ratelimit-limit"], "600");
   await app.close();
 });
 
@@ -305,6 +355,14 @@ test("the fixtures answer with their own players and ladder", async () => {
   assert.equal(msc.placement.complete, true);
   const ranks = await app.inject({ url: `${BASE}/ranks`, headers: AUTH });
   assert.equal(ranks.json<{ ranks: unknown[] }>().ranks.length, 20);
+  // The signed-in sample's titles: no SMS or MSBL one among them, and none selected.
+  const titles = await app.inject({ url: `${BASE}/players/900000000000000001/titles`, headers: AUTH });
+  const choice = titles.json<{ selected: string; titles: { code: string }[] }>();
+  assert.equal(titles.statusCode, 200);
+  assert.equal(choice.selected, "");
+  const codes = choice.titles.map((title) => title.code);
+  assert.ok(codes.includes("tournament-winner-msc") && codes.includes("legacy-megastriker"), codes.join());
+  assert.ok(!codes.some((code) => code.endsWith("-msbl") || code.endsWith("-sms")), codes.join());
   await app.close();
 });
 
@@ -334,6 +392,7 @@ async function createLoginApp(
   const ensured: { user: unknown; source: string }[] = [];
   const recharged = createMemoryRechargedStore({
     players: (discordId) => profiles.get(discordId) ?? null,
+    titles: (discordId) => (discordId === ALICE ? ALICE_TITLES : []),
     ranks: LADDER,
     now: () => Date.parse(TEST_NOW),
   });
@@ -367,8 +426,21 @@ async function createLoginApp(
       headers: { ...headers, "content-type": "application/json" },
       payload: JSON.stringify(payload),
     });
-  return { app, login, asked, ensured };
+  const pick = (payload: unknown, headers: Record<string, string> = AUTH) =>
+    app.inject({
+      method: "PUT",
+      url: `${BASE}/players/title`,
+      headers: { ...headers, "content-type": "application/json" },
+      payload: JSON.stringify(payload),
+    });
+  return { app, login, pick, asked, ensured };
 }
+
+/** Discord's answer about PLAYER_TOKEN when it is Alice's, who has a profile and titles. */
+const ALICE_AUTHORIZATION: DiscordAuthorization = {
+  ...CAROL_AUTHORIZATION,
+  user: { id: ALICE, username: "goldcobra", globalName: "GoldCobra", bot: false },
+};
 
 test("the login gives a player's Discord account its profile: created once (201), then found (200)", async () => {
   const { app, login, asked, ensured } = await createLoginApp(() => Promise.resolve(CAROL_AUTHORIZATION));
@@ -406,11 +478,7 @@ test("the login gives a player's Discord account its profile: created once (201)
 });
 
 test("an existing profile is found, not created, and answered like GET /players", async () => {
-  const alice: DiscordAuthorization = {
-    ...CAROL_AUTHORIZATION,
-    user: { id: ALICE, username: "goldcobra", globalName: "GoldCobra", bot: false },
-  };
-  const { app, login } = await createLoginApp(() => Promise.resolve(alice));
+  const { app, login } = await createLoginApp(() => Promise.resolve(ALICE_AUTHORIZATION));
   const response = await login({ discord_access_token: PLAYER_TOKEN });
   assert.equal(response.statusCode, 200);
   const read = await app.inject({ url: `${BASE}/players/${ALICE}`, headers: AUTH });
@@ -529,10 +597,17 @@ test("the access token never reaches a log line, whatever Discord answers", asyn
       headers: { ...AUTH, "content-type": "application/json" },
       payload: JSON.stringify({ discord_access_token: PLAYER_TOKEN }),
     });
+    await app.inject({
+      method: "PUT",
+      url: `${BASE}/players/title`,
+      headers: { ...AUTH, "content-type": "application/json" },
+      payload: JSON.stringify({ discord_access_token: PLAYER_TOKEN, title: "" }),
+    });
     await app.close();
   }
   const logged = lines.join("");
   assert.match(logged, /\[recharged\] Login/);
+  assert.match(logged, /\[recharged\] Title pick/);
   assert.match(logged, /\[recharged\] Discord could not be asked/);
   assert.doesNotMatch(logged, new RegExp(PLAYER_TOKEN));
   assert.doesNotMatch(logged, new RegExp(KEY));
@@ -546,4 +621,131 @@ test("the login's limit counts per key", async () => {
   const response = await login({ discord_access_token: PLAYER_TOKEN });
   assert.equal(response.headers["x-ratelimit-limit"], "120");
   await app.close();
+});
+
+// ---------------------------------------------------------------------------------------------------
+// The title pick in Recharged (owner, 2026-11-29)
+
+const MSC_PICK = { discord_access_token: PLAYER_TOKEN, title: "msl-2026-spring-champion-msc" };
+
+test("a pick: the player whose token Discord confirms picks one of their Recharged titles, or none", async () => {
+  const { app, pick, asked } = await createLoginApp(() => Promise.resolve(ALICE_AUTHORIZATION));
+  const titleOf = async () => {
+    const read = await app.inject({ url: `${BASE}/players/${ALICE}`, headers: AUTH });
+    const { title, title_style } = read.json<{ player: { title: string; title_style: string } }>().player;
+    return [title, title_style];
+  };
+
+  const picked = await pick(MSC_PICK);
+  assert.equal(picked.statusCode, 200);
+  assert.equal(picked.headers["cache-control"], "no-store");
+  const read = await app.inject({ url: `${BASE}/players/${ALICE}`, headers: AUTH });
+  assert.deepEqual(picked.json(), read.json(), "the answer is GET /players'");
+  assert.deepEqual(await titleOf(), ["MSL 2026 SPRING CHAMPION", "msl"]);
+  const titles = await app.inject({ url: `${BASE}/players/${ALICE}/titles`, headers: AUTH });
+  assert.equal(titles.json<{ selected: string }>().selected, "msl-2026-spring-champion-msc");
+
+  const again = await pick(MSC_PICK, NEXT_AUTH);
+  assert.equal(again.statusCode, 200, "the same pick again is answered the same");
+  assert.deepEqual(again.json(), picked.json());
+
+  const none = await pick({ discord_access_token: PLAYER_TOKEN, title: "" });
+  assert.equal(none.statusCode, 200);
+  assert.deepEqual(await titleOf(), ["", ""]);
+  assert.deepEqual(asked, [PLAYER_TOKEN, PLAYER_TOKEN, PLAYER_TOKEN], "Discord is asked once per pick");
+  await app.close();
+});
+
+test("a title the player cannot pick in Recharged is 422; a player without a profile 404, and none is created", async () => {
+  const { app, pick } = await createLoginApp(() => Promise.resolve(ALICE_AUTHORIZATION));
+  for (const title of ["msl-2026-spring-champion-msbl", "no-such-title"]) {
+    const refused = await pick({ discord_access_token: PLAYER_TOKEN, title });
+    assert.equal(refused.statusCode, 422, title);
+    assert.deepEqual(refused.json(), {
+      error: "The player cannot pick this title in Recharged.",
+      code: "TITLE_NOT_AVAILABLE",
+    });
+  }
+  const read = await app.inject({ url: `${BASE}/players/${ALICE}`, headers: AUTH });
+  assert.equal(
+    read.json<{ player: { title: string } }>().player.title,
+    "RECHARGED DEV",
+    "a refused pick changes nothing",
+  );
+  await app.close();
+
+  const carol = await createLoginApp(() => Promise.resolve(CAROL_AUTHORIZATION));
+  const missing = await carol.pick({ discord_access_token: PLAYER_TOKEN, title: "" });
+  assert.equal(missing.statusCode, 404);
+  assert.deepEqual(missing.json(), { error: "No player is linked to this Discord account.", code: "PLAYER_NOT_FOUND" });
+  assert.deepEqual(carol.ensured, []);
+  await carol.app.close();
+});
+
+test("a pick needs Discord's word like the login: a key alone, a refused token or another application never pick", async () => {
+  const answers: [DiscordAuthorization | null, number, string][] = [
+    [null, 401, "INVALID_DISCORD_TOKEN"],
+    [{ ...ALICE_AUTHORIZATION, applicationId: "1555144702150451320" }, 403, "WRONG_DISCORD_APPLICATION"],
+    [{ ...ALICE_AUTHORIZATION, scopes: [] }, 401, "INVALID_DISCORD_TOKEN"],
+  ];
+  for (const [answer, status, code] of answers) {
+    const { app, pick } = await createLoginApp(() => Promise.resolve(answer));
+    const response = await pick(MSC_PICK);
+    assert.equal(response.statusCode, status, code);
+    assert.equal(response.json<{ code: string }>().code, code);
+    const read = await app.inject({ url: `${BASE}/players/${ALICE}`, headers: AUTH });
+    assert.equal(read.json<{ player: { title: string } }>().player.title, "RECHARGED DEV");
+    await app.close();
+  }
+
+  const down = await createLoginApp(() => Promise.reject(new DiscordUnavailableError()));
+  const unavailable = await down.pick(MSC_PICK);
+  assert.equal(unavailable.statusCode, 503);
+  assert.equal(unavailable.json<{ code: string }>().code, "DISCORD_UNAVAILABLE");
+  await down.app.close();
+});
+
+test("a pick takes JSON with a token and a title code; nothing else reaches Discord", async () => {
+  const { app, pick, asked } = await createLoginApp(() => Promise.resolve(ALICE_AUTHORIZATION));
+  for (const payload of [
+    { title: "msl-2026-spring-champion-msc" },
+    { discord_access_token: "token\r\nX-Injected: 1", title: "" },
+    { discord_access_token: PLAYER_TOKEN },
+    { discord_access_token: PLAYER_TOKEN, title: null },
+    { discord_access_token: PLAYER_TOKEN, title: "MSL 2026 SPRING CHAMPION" },
+    { discord_access_token: PLAYER_TOKEN, title: 281 },
+  ]) {
+    const response = await pick(payload);
+    assert.equal(response.statusCode, 400, JSON.stringify(payload));
+    assert.equal(response.json<{ code: string }>().code, "BAD_REQUEST");
+  }
+  const notJson = await app.inject({
+    method: "PUT",
+    url: `${BASE}/players/title`,
+    headers: { ...AUTH, "content-type": "text/plain" },
+    payload: JSON.stringify(MSC_PICK),
+  });
+  assert.equal(notJson.statusCode, 415);
+  assert.equal(notJson.json<{ code: string }>().code, "UNSUPPORTED_MEDIA_TYPE");
+  assert.deepEqual(asked, []);
+  await app.close();
+});
+
+test("without RECHARGED_DISCORD_CLIENT_IDS there is no pick; its limit counts per key", async () => {
+  const off = await createLoginApp(() => Promise.resolve(ALICE_AUTHORIZATION), {
+    RECHARGED_API_KEYS: KEYS_ENV.RECHARGED_API_KEYS,
+  });
+  const missing = await off.pick(MSC_PICK);
+  assert.equal(missing.statusCode, 404);
+  assert.deepEqual(missing.json(), { error: "Not found.", code: "NOT_FOUND" });
+  assert.deepEqual(off.asked, []);
+  assert.equal((await off.app.inject({ url: `${BASE}/players/${ALICE}/titles`, headers: AUTH })).statusCode, 200);
+  await off.app.close();
+
+  const limited = await createLoginApp(() => Promise.resolve(ALICE_AUTHORIZATION), {
+    ...KEYS_ENV,
+    RATE_LIMIT_ENABLED: "true",
+  });
+  assert.equal((await limited.pick(MSC_PICK)).headers["x-ratelimit-limit"], "120");
+  await limited.app.close();
 });

@@ -1,24 +1,35 @@
 // The Recharged API's store on the database (RechargedStore of service.ts, docs/adr/0016). Players and their MSC 1v1
-// rating of the active season come from futbot's tables, read only, and their title as the profile reads it
-// (players/repository.ts PROFILE_TITLES, titles/availability.ts decides what shows); the match reports live in
-// rocci121_toby.ExternalMatchReport. The API writes and reads only its live reports (Environment 'live'); the test
-// phase's reports (27-28 Nov 2026) stay there as 'test', which can never be rated. A report is stored in one batch that
-// first locks its match id's key range (UPDLOCK, HOLDLOCK), so two deliveries of the same report wait for each other
-// and the second finds the first; the unique constraint UQ_ExternalMatchReport_Match stays the last guard.
+// rating of the active season come from futbot's tables, read only. Their title in Recharged is
+// dbo.PlayerRechargedTitle, read like the profile reads its own (players/repository.ts PROFILE_TITLES,
+// titles/availability.ts decides what shows); a pick in Recharged writes it and the website's dbo.PlayerActiveTitle in
+// one transaction that locks the player first, as the profile editor's save does (profile/repository.ts). The match
+// reports live in rocci121_toby.ExternalMatchReport. The API writes and reads only its live reports (Environment
+// 'live'); the test phase's reports (27-28 Nov 2026) stay there as 'test', which can never be rated. A report is stored
+// in one batch that first locks its match id's key range (UPDLOCK, HOLDLOCK), so two deliveries of the same report
+// wait for each other and the second finds the first; the unique constraint UQ_ExternalMatchReport_Match stays the
+// last guard.
 
-import type { Queries, Row } from "../../db/database.ts";
+import type { Database, Queries, Row } from "../../db/database.ts";
 import { sql, t } from "../../db/sql.ts";
 import { toPositiveIntId } from "../../lib/numbers.ts";
 import { isUniqueViolation } from "../../lib/sql-errors.ts";
-import { selectedTitle, type CatalogTitle } from "../titles/availability.ts";
-import type {
-  MatchReport,
-  RankRecord,
-  RechargedPlayerRecord,
-  RechargedStore,
-  ReportStatus,
-  StoredMatchReport,
+import { availableTitles, selectedTitle, type CatalogTitle } from "../titles/availability.ts";
+import {
+  decideTitlePick,
+  rechargedTitleChoice,
+  rechargedTitles,
+  type MatchReport,
+  type RankRecord,
+  type RechargedPlayerRecord,
+  type RechargedStore,
+  type RechargedTitleChoice,
+  type ReportStatus,
+  type StoredMatchReport,
+  type TitleSelection,
 } from "./service.ts";
+
+/** dbo.CommandLog.Command of a pick in Recharged. */
+export const TITLE_PICK_LOG_COMMAND = "RechargedTitleSelect";
 
 const ACTIVE_SEASON = sql`season.IsActive = 1 AND season.LifecycleStatus = 'active'`;
 
@@ -110,9 +121,15 @@ function toStoredReport(record: ReportRecord): StoredMatchReport {
 
 const titleIds = (rows: readonly Row[]): number[] => rows.map((row) => Number(row.title_id));
 
+/** A batch's player (@playerId): the regular unlocks and the test unlocks, as availableTitles takes them. */
+const UNLOCKS = sql`
+  SELECT unlock.TitleId AS title_id FROM dbo.PlayerTitleUnlock unlock WHERE unlock.PlayerId = @playerId;
+  SELECT test.TitleId AS title_id FROM dbo.PlayerTitleTestUnlock test WHERE test.PlayerId = @playerId;
+`;
+
 // Statistics show only for HideStats = 0, as on the profile (players/repository.ts); anything else counts as hidden,
-// even a NULL the NOT NULL column cannot hold today. The title is the profile's: the selected one, while the unlocks
-// and test unlocks still offer it; the catalog is read only for a player who has selected one.
+// even a NULL the NOT NULL column cannot hold today. The title is the player's Recharged title, while the unlocks and
+// test unlocks still offer it, as the profile treats its own; the catalog is read only for a player who has one.
 async function findPlayer(
   db: Queries,
   titles: TitleCatalogSource,
@@ -139,9 +156,8 @@ async function findPlayer(
     SELECT TOP 1 threshold.MinElo AS elo, threshold.Name AS name
     FROM rocci121_toby.CompetitiveRankThreshold threshold
     WHERE threshold.IsActive = 1 AND threshold.RankNumber = 0;
-    SELECT active.TitleId AS title_id FROM dbo.PlayerActiveTitle active WHERE active.PlayerId = @playerId;
-    SELECT unlock.TitleId AS title_id FROM dbo.PlayerTitleUnlock unlock WHERE unlock.PlayerId = @playerId;
-    SELECT test.TitleId AS title_id FROM dbo.PlayerTitleTestUnlock test WHERE test.PlayerId = @playerId;
+    SELECT recharged.TitleId AS title_id FROM dbo.PlayerRechargedTitle recharged WHERE recharged.PlayerId = @playerId;
+    ${UNLOCKS}
   `);
   const player = players[0] as PlayerRecord | undefined;
   if (!player) return null;
@@ -178,6 +194,87 @@ async function findPlayer(
     unranked: rankZero ? { elo: rankZero.elo, name: rankZero.name } : null,
     title,
   };
+}
+
+async function findTitles(
+  db: Queries,
+  titles: TitleCatalogSource,
+  discordId: string,
+): Promise<RechargedTitleChoice | null> {
+  const [players = [], picked = [], unlocked = [], tests = []] = await db.sets(sql`
+    DECLARE @playerId INT = (SELECT ID FROM dbo.Player WHERE DiscordID = ${t.nvarchar(discordId, 25)});
+    SELECT @playerId AS player_id WHERE @playerId IS NOT NULL;
+    SELECT recharged.TitleId AS title_id FROM dbo.PlayerRechargedTitle recharged WHERE recharged.PlayerId = @playerId;
+    ${UNLOCKS}
+  `);
+  const playerId = toPositiveIntId(players[0]?.player_id);
+  if (playerId === null) return null;
+  const available = availableTitles(await titles(), titleIds(unlocked), { playerId, testUnlockedIds: titleIds(tests) });
+  return rechargedTitleChoice(playerId, available, toPositiveIntId(picked[0]?.title_id));
+}
+
+/**
+ * A pick in Recharged, decided (decideTitlePick) and written in one transaction. The player's row is locked first, as
+ * the profile editor's save locks it, then both titles (UPDLOCK, HOLDLOCK): the two saves of one player wait for each
+ * other instead of deadlocking, and nothing changes between the decision and the writes. dbo.PlayerActiveTitle's
+ * trigger stamps the player's activity, as for a pick on the website.
+ */
+async function selectTitle(
+  db: Database,
+  titles: TitleCatalogSource,
+  discordId: string,
+  code: string,
+): Promise<TitleSelection> {
+  const catalog = await titles();
+  return db.transaction(async (tx) => {
+    const [players = [], website = [], recharged = [], unlocked = [], tests = []] = await tx.sets(sql`
+      DECLARE @playerId INT = (SELECT ID FROM dbo.Player WHERE DiscordID = ${t.nvarchar(discordId, 25)});
+      SELECT p.ID AS player_id FROM dbo.Player p WITH (UPDLOCK, HOLDLOCK) WHERE p.ID = @playerId;
+      SELECT active.TitleId AS title_id FROM dbo.PlayerActiveTitle active WITH (UPDLOCK, HOLDLOCK)
+      WHERE active.PlayerId = @playerId;
+      SELECT recharged.TitleId AS title_id FROM dbo.PlayerRechargedTitle recharged WITH (UPDLOCK, HOLDLOCK)
+      WHERE recharged.PlayerId = @playerId;
+      ${UNLOCKS}
+    `);
+    const playerId = toPositiveIntId(players[0]?.player_id);
+    if (playerId === null) return "no-player";
+    const available = availableTitles(catalog, titleIds(unlocked), { playerId, testUnlockedIds: titleIds(tests) });
+    const held = {
+      website: toPositiveIntId(website[0]?.title_id),
+      recharged: toPositiveIntId(recharged[0]?.title_id),
+    };
+    const pick = decideTitlePick(rechargedTitles(available), code, held);
+    if (pick.kind !== "write") return pick.kind;
+
+    const codeOf = (id: number | null): string =>
+      id === null ? "" : (catalog.find((title) => title.id === id)?.code ?? String(id));
+    const to = pick.title?.code ?? "";
+    const audit = JSON.stringify({
+      player_id: playerId,
+      discord_id: discordId,
+      source: "recharged",
+      title: { from: codeOf(held.website), to },
+      recharged_title: { from: codeOf(held.recharged), to },
+    });
+    const statements = [
+      sql`DECLARE @playerId INT = ${playerId};`,
+      sql`DELETE FROM dbo.PlayerActiveTitle WHERE PlayerId = @playerId;`,
+      sql`DELETE FROM dbo.PlayerRechargedTitle WHERE PlayerId = @playerId;`,
+    ];
+    if (pick.title) {
+      const titleId = t.int(pick.title.id);
+      statements.push(
+        sql`INSERT INTO dbo.PlayerActiveTitle (PlayerId, TitleId) VALUES (@playerId, ${titleId});`,
+        sql`INSERT INTO dbo.PlayerRechargedTitle (PlayerId, TitleId) VALUES (@playerId, ${titleId});`,
+      );
+    }
+    statements.push(
+      sql`INSERT INTO dbo.CommandLog (Command, Parameters)
+        VALUES (${TITLE_PICK_LOG_COMMAND}, ${t.nvarchar(audit.slice(0, 4000), 4000)});`,
+    );
+    await tx.execute(sql.join(statements, "\n"));
+    return "selected";
+  });
 }
 
 async function listRanks(db: Queries): Promise<RankRecord[]> {
@@ -234,9 +331,11 @@ async function saveReport(db: Queries, report: MatchReport): Promise<{ created: 
   }
 }
 
-export function createSqlRechargedStore(db: Queries, titles: TitleCatalogSource): RechargedStore {
+export function createSqlRechargedStore(db: Database, titles: TitleCatalogSource): RechargedStore {
   return {
     findPlayer: (discordId) => findPlayer(db, titles, discordId),
+    findTitles: (discordId) => findTitles(db, titles, discordId),
+    selectTitle: (discordId, code) => selectTitle(db, titles, discordId, code),
     listRanks: () => listRanks(db),
     saveReport: (report) => saveReport(db, report),
     findReport: (matchId) => findReport(db, matchId),

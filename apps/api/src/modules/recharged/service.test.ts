@@ -4,12 +4,18 @@ import { HttpError } from "../../http/errors.ts";
 import type { CatalogTitle } from "../titles/availability.ts";
 import { TITLE_CATEGORY } from "../titles/catalog.ts";
 import {
+  changesRechargedTitle,
   createMemoryRechargedStore,
+  decideTitlePick,
   parseMatchReport,
+  rechargedTitleChoice,
+  rechargedTitles,
   submitMatchReport,
+  titleCodeOf,
   toPlayerResponse,
   toRanksResponse,
   toReportResponse,
+  toTitlesResponse,
   type RankRecord,
   type RechargedPlayerRecord,
 } from "./service.ts";
@@ -288,6 +294,116 @@ test("the title Recharged shows: everything without a game or of MSC, nothing of
   for (const [name, overrides] of notSent) {
     assert.deepEqual(shown(catalogTitle(name, overrides)), ["", ""], `${name} (${String(overrides.gameCode)})`);
   }
+});
+
+// A player's selectable titles in the website's order: a Free Title, an MSBL and an MSC MSL title, an SMS season title.
+const FREE = catalogTitle("MSC IS SO BACK!", { id: 273, code: "msc-is-so-back", isGlobal: true });
+const MSBL_WORLD = catalogTitle("MSL 2025 WORLD CHAMPION", {
+  id: 280,
+  code: "msl-2025-world-champion-msbl",
+  category: TITLE_CATEGORY.msl,
+  gameCode: "MSBL",
+});
+const MSC_SPRING = catalogTitle("MSL 2026 SPRING CHAMPION", {
+  id: 281,
+  code: "msl-2026-spring-champion-msc",
+  category: TITLE_CATEGORY.msl,
+  gameCode: "MSC",
+});
+const SMS_TITAN = catalogTitle("DUSK 2026 STRIKERS TITAN", {
+  id: 282,
+  code: "season-titan-3-sms",
+  category: TITLE_CATEGORY.season,
+  gameCode: "SMS",
+});
+const AVAILABLE = [MSBL_WORLD, MSC_SPRING, SMS_TITAN, FREE];
+
+test("Recharged offers the selectable titles it shows, in their order; a website pick reaches it the same way", () => {
+  assert.deepEqual(rechargedTitles(AVAILABLE), [MSC_SPRING, FREE]);
+  assert.deepEqual(rechargedTitleChoice(223, AVAILABLE, MSC_SPRING.id), {
+    playerId: 223,
+    titles: [MSC_SPRING, FREE],
+    selected: MSC_SPRING,
+  });
+  // A Recharged title the player can no longer select, or one Recharged does not show, is none.
+  assert.equal(rechargedTitleChoice(223, AVAILABLE, 999).selected, null);
+  assert.equal(rechargedTitleChoice(223, AVAILABLE, MSBL_WORLD.id).selected, null);
+  assert.equal(rechargedTitleChoice(223, AVAILABLE, null).selected, null);
+
+  // On the website: a title Recharged shows, or none, is Recharged's too; an SMS or MSBL title, or no change, is not.
+  assert.equal(changesRechargedTitle(AVAILABLE, MSC_SPRING.code), true);
+  assert.equal(changesRechargedTitle(AVAILABLE, FREE.code), true);
+  assert.equal(changesRechargedTitle(AVAILABLE, ""), true);
+  assert.equal(changesRechargedTitle(AVAILABLE, MSBL_WORLD.code), false);
+  assert.equal(changesRechargedTitle(AVAILABLE, SMS_TITAN.code), false);
+  assert.equal(changesRechargedTitle(AVAILABLE, null), false);
+  assert.equal(changesRechargedTitle(AVAILABLE, "not-in-the-catalog"), false);
+});
+
+test("a pick in Recharged: one of the player's Recharged titles or none; what both hold already changes nothing", () => {
+  const titles = rechargedTitles(AVAILABLE);
+  const none = { website: null, recharged: null };
+  assert.deepEqual(decideTitlePick(titles, MSC_SPRING.code, none), { kind: "write", title: MSC_SPRING });
+  // The website shows an MSBL title, Recharged the MSC one: picking it again sets it on the website too.
+  assert.deepEqual(decideTitlePick(titles, MSC_SPRING.code, { website: MSBL_WORLD.id, recharged: MSC_SPRING.id }), {
+    kind: "write",
+    title: MSC_SPRING,
+  });
+  assert.deepEqual(decideTitlePick(titles, MSC_SPRING.code, { website: MSC_SPRING.id, recharged: MSC_SPRING.id }), {
+    kind: "unchanged",
+  });
+  assert.deepEqual(decideTitlePick(titles, "", { website: MSBL_WORLD.id, recharged: null }), {
+    kind: "write",
+    title: null,
+  });
+  assert.deepEqual(decideTitlePick(titles, "", none), { kind: "unchanged" });
+  for (const code of [MSBL_WORLD.code, SMS_TITAN.code, "not-in-the-catalog"]) {
+    assert.deepEqual(decideTitlePick(titles, code, none), { kind: "unavailable" }, code);
+  }
+});
+
+test("a pick's title is a title code or empty; the titles answer as GET /players sends a title", () => {
+  assert.equal(titleCodeOf({ title: "msl-2026-spring-champion-msc" }), "msl-2026-spring-champion-msc");
+  assert.equal(titleCodeOf({ title: "" }), "");
+  for (const body of [
+    {},
+    null,
+    { title: 7 },
+    { title: "MSC-IS-SO-BACK" },
+    { title: " a" },
+    { title: "x".repeat(65) },
+  ]) {
+    assert.equal(titleCodeOf(body), null, JSON.stringify(body));
+  }
+
+  assert.deepEqual(toTitlesResponse(rechargedTitleChoice(223, AVAILABLE, FREE.id)), {
+    selected: "msc-is-so-back",
+    titles: [
+      { code: "msl-2026-spring-champion-msc", title: "MSL 2026 SPRING CHAMPION", title_style: "msl" },
+      { code: "msc-is-so-back", title: "MSC IS SO BACK!", title_style: "free" },
+    ],
+  });
+  assert.deepEqual(toTitlesResponse(rechargedTitleChoice(223, [], null)), { selected: "", titles: [] });
+});
+
+test("the memory store's picks: refused, written, already held, and none", async () => {
+  const store = createMemoryRechargedStore({
+    players: (discordId) => (discordId === ALICE ? player({ title: FREE }) : null),
+    titles: () => AVAILABLE,
+    ranks: LADDER,
+    now: () => NOW,
+  });
+  assert.deepEqual(await store.findTitles(ALICE), { playerId: 223, titles: [MSC_SPRING, FREE], selected: FREE });
+  assert.equal(await store.findTitles(BOB), null);
+  assert.equal(await store.selectTitle(BOB, FREE.code), "no-player");
+  assert.equal(await store.selectTitle(ALICE, MSBL_WORLD.code), "unavailable");
+  assert.equal(await store.selectTitle(ALICE, FREE.code), "unchanged");
+  assert.equal(await store.selectTitle(ALICE, MSC_SPRING.code), "selected");
+  assert.equal((await store.findPlayer(ALICE))?.title, MSC_SPRING);
+  assert.equal(await store.selectTitle(ALICE, ""), "selected");
+  assert.equal((await store.findPlayer(ALICE))?.title, null);
+  assert.equal((await store.findTitles(ALICE))?.selected, null);
+  assert.equal(await store.selectTitle(ALICE, ""), "unchanged");
 });
 
 test("the ladder, and a report, as the routes answer them", () => {

@@ -2,7 +2,7 @@
 
 Status: accepted (2026-11-27), amended 2026-11-28 (the Recharged login,
 [ADR 0017](0017-everyone-who-logs-in-gets-a-profile.md); live keys only) and
-2026-11-29 (the player's title)
+2026-11-29 (the player's title; the title pick in Recharged)
 
 ## Context
 
@@ -49,10 +49,22 @@ by Discord id, and the rank ladder is not served at all.
   is never stored or logged, and a bare Discord id never creates a profile, so a
   key alone cannot either.
 - **The player's title** (since 2026-11-29, asked for by the Recharged team):
-  `GET /players` and the login's answer carry the title the player picked on the
-  website and its look (`title`, `title_style`, as the profile sends them). Only
+  `GET /players` and the login's answer carry the player's title in Recharged
+  and its look (`title`, `title_style`, as the profile sends a title). Only
   titles that apply to MSC go out, those without a game and the MSC ones; SMS
   and MSBL titles never do (owner, 2026-11-10 and 2026-11-29).
+- **The title pick in Recharged** (owner, 2026-11-29): players see and pick
+  their titles in Recharged as well (`GET /players/{discord_id}/titles`;
+  `PUT /players/title` with the player's Discord access token, checked as at the
+  login, so a key alone never changes a title). One rule: a pick applies
+  everywhere it is allowed. Recharged's title is its own row,
+  `dbo.PlayerRechargedTitle` (shaped like `dbo.PlayerActiveTitle`): a pick in
+  Recharged sets both in one transaction and logs `RechargedTitleSelect`; a
+  website pick of a title without a game or of MSC sets both, an SMS or MSBL one
+  only the website's; "no title" on either side clears both. So a later SMS or
+  MSBL pick on the website never takes the title away in Recharged. A one-off
+  checked migration (`ops:recharged-titles`) created the table and copied every
+  selected title Recharged showed, so nothing changed for anyone at the switch.
 - **futbot stays the only writer of ratings.** Rating the stored reports (the way
   `/report1v1` does), the hard reset and switching futbot's MSC queue off come
   later, planned with the Recharged team.
@@ -68,3 +80,6 @@ by Discord id, and the rank ladder is not served at all.
   2026-11-27), so automatic reports cannot overflow it.
 - A key is replaced by adding the new entry, handing it over and removing the
   old one; each change of `RECHARGED_API_KEYS` restarts the backend.
+- A title pick in Recharged counts as the player's activity, like one on the
+  website (`dbo.PlayerActiveTitle`'s trigger). The daily title sync, the bots
+  and the Discord card stay as they are: they know only the website's title.

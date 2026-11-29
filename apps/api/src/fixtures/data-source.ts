@@ -42,7 +42,12 @@ import {
   type CatalogTitle,
 } from "../modules/titles/availability.ts";
 import { buildProfileStats, type ProfileStats } from "../modules/profile/stats.ts";
-import { PLACEMENT_MATCHES, createMemoryRechargedStore } from "../modules/recharged/service.ts";
+import {
+  PLACEMENT_MATCHES,
+  changesRechargedTitle,
+  createMemoryRechargedStore,
+  rechargedTitle,
+} from "../modules/recharged/service.ts";
 import { TITLE_CATEGORIES, TITLE_CATEGORY, seededCatalog } from "../modules/titles/catalog.ts";
 
 const DAY_MS = 86_400_000;
@@ -728,6 +733,14 @@ export function createFixtureDataSource(options: FixtureOptions = {}): DataSourc
     const code = edited ? edited.title : (FIXTURE_SELECTED_TITLES[playerId] ?? "");
     return selectedTitle(titleCatalog, unlockedTitleIds(playerId), titleIds.get(code) ?? null, { playerId });
   }
+  // The Recharged title as dbo.PlayerRechargedTitle would hold it: the invented selection when Recharged shows it (as
+  // ops:recharged-titles copied them), then each pick on the website that reaches Recharged (changesRechargedTitle).
+  const rechargedPicks = new Map<number, string>();
+  function rechargedTitleOf(playerId: number) {
+    const code = rechargedPicks.get(playerId) ?? FIXTURE_SELECTED_TITLES[playerId] ?? "";
+    const title = selectedTitle(titleCatalog, unlockedTitleIds(playerId), titleIds.get(code) ?? null, { playerId });
+    return rechargedPicks.has(playerId) ? title : rechargedTitle(title);
+  }
   function titleFieldsOf(playerId: number): { title: string; title_style: string; title_game_code: string } {
     const title = selectedTitleOf(playerId);
     return {
@@ -886,7 +899,12 @@ export function createFixtureDataSource(options: FixtureOptions = {}): DataSourc
         .flatMap((id) => storedProfileOf(id)?.codes ?? []);
       const taken = codes.filter((key) => others.some((row) => row.gameType === key.gameType && row.code === key.code));
       const decision = decide(current, taken);
-      if (decision.plan) editedProfiles.set(playerId, applyPlan(current, decision.plan));
+      if (decision.plan) {
+        editedProfiles.set(playerId, applyPlan(current, decision.plan));
+        if (changesRechargedTitle(titleCatalog, decision.plan.title)) {
+          rechargedPicks.set(playerId, decision.plan.title ?? "");
+        }
+      }
       return Promise.resolve(decision.result);
     },
   };
@@ -1148,10 +1166,16 @@ export function createFixtureDataSource(options: FixtureOptions = {}): DataSourc
   });
 
   // The Recharged API (docs/adr/0016): this invented ladder and the MSC ratings above, by the players' Discord ids, in
-  // the season of the countdown; reports stay in memory.
+  // the season of the countdown, with the players' Recharged titles; reports stay in memory.
   const rechargedSeason = { id: 3, name: "Dusk Season 2026", endsAt: new Date(now + 50 * DAY_MS + 5 * 3600000) };
   const recharged = createMemoryRechargedStore({
     now: nowFn,
+    titles: (discordId) => {
+      const player = players.find((entry) => discordIdFor(entry) === discordId);
+      return player
+        ? availableTitles(titleCatalog, unlockedTitleIds(player.player_id), { playerId: player.player_id })
+        : [];
+    },
     ranks: RANK_NAMES.map((name, rankNumber) => ({
       rankNumber,
       name,
@@ -1182,7 +1206,7 @@ export function createFixtureDataSource(options: FixtureOptions = {}): DataSourc
               }
             : null,
         unranked: { elo: fixtureRankMinElo(0), name: RANK_NAMES[0] ?? "Unranked" },
-        title: selectedTitleOf(player.player_id),
+        title: rechargedTitleOf(player.player_id),
       };
     },
   });
