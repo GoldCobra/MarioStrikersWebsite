@@ -14,20 +14,19 @@
 
 /* The players and events lists have no points: a name may run on to where the points would end. */
 .players-list .lb-player {
-  max-width: calc(100% - 404 * var(--u));
+  max-width: calc(100% - (181 + 37) * var(--u));
 }
 
-/* A player without activity for 90 days: the box in grey. */
-.players-row.is-inactive :is(.lb-row-box, .lb-rank-field) {
+/* A player without activity for 90 days: the box in grey; the visitor's own row stays cyan. */
+.players-row.is-inactive:not(.lb-row-me) :is(.lb-row-box, .lb-rank-field) {
   filter: grayscale(1);
 }
 
-/* A flag keeps its own proportions (the files range from 0.82:1 to 2.55:1): it fits a 3:2 box as tall as the
-   rank's digits, whole and centred, instead of being cropped. */
+/* Flags are one 3:2 set (assets/flags): every one as tall as the rank's digits. */
 .players-flag {
   display: block;
-  max-width: calc(39 * var(--u));
-  max-height: 100%;
+  width: calc(39 * var(--u));
+  height: calc(26 * var(--u));
   border: 1px solid rgba(0, 0, 0, 0.65);
   box-shadow: -1px 1px 0 rgba(0, 0, 0, 0.7);
 }

@@ -90,16 +90,21 @@ and the MSC profile menu). Plain text choices stay native `<select>`s.
 share one row: a port of the player rows of Mario Strikers: Battle League's
 online leaderboard (`styles/leaderboards.css`, markup from
 `features/leaderboards/row.ts`). Every length is a multiple of the game's layout
-unit (`--u`; a row's box is 60 by 1000 units, as wide as the list allows).
-Shapes and colours are CSS, rank, name and points are text, and images are only
-the badges of places 1–3, the end band's mask and the selection brackets
-(`public/assets/leaderboards/row/`). Rank and points are set in ITC Grizzly like
-in the game, names in BIZ UDPGothic (`public/assets/fonts/`, SIL Open Font
-License), Morisawa's free face built on the game's UD Shin Go R. A row that
-opens something is one button or link over the whole row; hover and keyboard
-focus show the game's brackets. A signed-in visitor's own row in a leaderboard
-has the game's cyan look; `src/lib/auth.ts` asks `/api/auth/me` once per page
-for it and the navigation.
+unit (`--u`; a row's box is 60 by 1000 units, as wide as the list allows), with
+the owner's changes: the rank field is as short as the site's former bars' and
+flush with the face, the rows are closer, and names and ratings are centred on
+the face, the ratings in the former bars' size and colour. Shapes and colours
+are CSS, rank, name and points are text, and images are only the badges of
+places 1–3 (narrowed to the shorter field), the end band's mask and the
+selection brackets (`public/assets/leaderboards/row/`). Rank and points are set
+in ITC Grizzly like in the game, names in BIZ UDPGothic (`public/assets/fonts/`,
+SIL Open Font License), Morisawa's free face built on the game's UD Shin Go R. A
+row that opens something is one button or link over the whole row; hover and
+keyboard focus show the game's brackets. A signed-in visitor's own row in the
+leaderboards and the players list has the game's cyan look: `/api/auth/me`
+names their player (`player_id`), and `src/lib/auth.ts` asks it once per page
+for the rows and the navigation. Flags are one 3:2 set
+(`public/assets/flags/*.svg`, country-flag-icons, MIT).
 
 **No inline code.** Markup carries no inline scripts or event handlers, so the
 Content Security Policy can forbid them: an image states its fallback as
@@ -412,7 +417,7 @@ All endpoints below use the same origin as the website.
 | GET | `/api/wiimmfi/msc-charged` | Online MSC players |
 | GET | `/api/auth/discord/start?returnTo=/profile` | Begin login |
 | GET | `/api/auth/discord/callback` | Complete login |
-| GET | `/api/auth/me` | Current login state, whether login is available, an admin's `account_links`, and `my_club` while My Club is open for the member |
+| GET | `/api/auth/me` | Current login state, the member's own `player_id` (when they have a profile), whether login is available, an admin's `account_links`, and `my_club` while My Club is open for the member |
 | POST | `/api/auth/logout` | Clear session |
 | GET | `/api/profile/me` | The signed-in account's profile (one exact lookup by its Discord id) |
 | POST | `/api/profile/me` | Create the authenticated user's profile when the login could not |

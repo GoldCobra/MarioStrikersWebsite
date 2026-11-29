@@ -217,6 +217,11 @@
     padding-inline: 0;
   }
 
+  /* The points' phone size, as the former bars had it. */
+  .lb-row {
+    --lb-points-size: clamp(0.72rem, 3.2vw, 0.84rem);
+  }
+
   .save-editor-panel {
     width: min(100%, calc(100vw - 1rem));
     padding-inline: clamp(0.7rem, 4vw, 1rem);

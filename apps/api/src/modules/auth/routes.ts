@@ -61,11 +61,16 @@ export function registerAuthRoutes(app: FastifyInstance, { config, data }: Route
 
   app.get("/api/auth/me", async (request, reply) => {
     const session = sessions?.readSession(request.headers.cookie) ?? null;
+    // The member's own player, so the leaderboards and the players list can mark their row; like My Club's entry,
+    // a failed lookup only leaves it out.
+    const ownPlayer = session ? data.profiles.findPlayerId(session.discord_user_id).catch(() => null) : null;
     const adminCheck = adminGuard ? await adminGuard.check(request.headers.cookie) : null;
     // My Club's menu entry while it is open for this member (mode "on", or "admins" and a confirmed admin).
     const myClub = session && data.clubs ? await data.clubs.isOpen(request.headers.cookie).catch(() => false) : false;
+    const playerId = await ownPlayer;
     return sendNoStore(reply, {
       ...SessionManager.toAuthMeResponse(session),
+      ...(playerId ? { player_id: playerId } : {}),
       login_available: data.login !== null,
       // Only a confirmed admin gets the link; the menu renders whatever links the account carries.
       ...(adminGuard && adminCheck?.ok ? { account_links: [{ label: "Admin Panel", href: adminGuard.pagePath }] } : {}),

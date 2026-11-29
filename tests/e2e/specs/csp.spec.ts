@@ -201,7 +201,7 @@ const FLOWS: Record<string, (page: Page) => Promise<void>> = {
     await page.keyboard.press("Enter");
     await expect(combobox).toHaveAttribute("aria-expanded", "false");
     await expect(combobox).toContainText("United States");
-    await expect(page.locator(".player-popup-flag")).toHaveAttribute("src", /flags\/us\.png$/);
+    await expect(page.locator(".player-popup-flag")).toHaveAttribute("src", /flags\/us\.svg$/);
 
     // The title: one of the member's titles, picked from a list that shows each in its look, after the
     // ball of its game.

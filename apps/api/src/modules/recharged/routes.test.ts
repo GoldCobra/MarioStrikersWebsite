@@ -405,6 +405,7 @@ async function createLoginApp(
       profiles.set(user.id, { ...ALICE_RECORD, playerId: 2600, name: user.globalName, rating: null, title: null });
       return Promise.resolve({ playerId: 2600, created: true });
     },
+    findPlayerId: () => Promise.resolve(null),
     getEditableProfile: () => Promise.resolve(null),
     saveEditableProfile: () => Promise.reject(new Error("unused")),
   };

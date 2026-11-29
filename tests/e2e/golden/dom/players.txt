@@ -52,7 +52,7 @@
             <span class="lb-rank-field" aria-hidden="true"/>
             <button type="button" class="lb-row-action players-name-trigger" data-player-id="6" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Banana Drift">
               <span class="lb-rank-slot">
-                <img class="players-flag" src="/assets/flags/gb-wls.png" alt="" aria-hidden="true" title="Wales" loading="lazy" data-on-error="remove"/>
+                <img class="players-flag" src="/assets/flags/gb-wls.svg" alt="" aria-hidden="true" title="Wales" loading="lazy" data-on-error="remove"/>
               </span>
             </button>
             <span class="lb-player" aria-hidden="true">
@@ -67,7 +67,7 @@
             <span class="lb-rank-field" aria-hidden="true"/>
             <button type="button" class="lb-row-action players-name-trigger" data-player-id="30" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Classroom Kid">
               <span class="lb-rank-slot">
-                <img class="players-flag" src="/assets/flags/gb-wls.png" alt="" aria-hidden="true" title="Wales" loading="lazy" data-on-error="remove"/>
+                <img class="players-flag" src="/assets/flags/gb-wls.svg" alt="" aria-hidden="true" title="Wales" loading="lazy" data-on-error="remove"/>
               </span>
             </button>
             <span class="lb-player" aria-hidden="true">
@@ -82,7 +82,7 @@
             <span class="lb-rank-field" aria-hidden="true"/>
             <button type="button" class="lb-row-action players-name-trigger" data-player-id="12" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Cloud Keeper">
               <span class="lb-rank-slot">
-                <img class="players-flag" src="/assets/flags/jp.png" alt="" aria-hidden="true" title="Japan" loading="lazy" data-on-error="remove"/>
+                <img class="players-flag" src="/assets/flags/jp.svg" alt="" aria-hidden="true" title="Japan" loading="lazy" data-on-error="remove"/>
               </span>
             </button>
             <span class="lb-player" aria-hidden="true">
@@ -97,7 +97,7 @@
             <span class="lb-rank-field" aria-hidden="true"/>
             <button type="button" class="lb-row-action players-name-trigger" data-player-id="15" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for dotted.sample">
               <span class="lb-rank-slot">
-                <img class="players-flag" src="/assets/flags/mx.png" alt="" aria-hidden="true" title="Mexico" loading="lazy" data-on-error="remove"/>
+                <img class="players-flag" src="/assets/flags/mx.svg" alt="" aria-hidden="true" title="Mexico" loading="lazy" data-on-error="remove"/>
               </span>
             </button>
             <span class="lb-player" aria-hidden="true">
@@ -112,7 +112,7 @@
             <span class="lb-rank-field" aria-hidden="true"/>
             <button type="button" class="lb-row-action players-name-trigger" data-player-id="9" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Hyper Volley">
               <span class="lb-rank-slot">
-                <img class="players-flag" src="/assets/flags/es.png" alt="" aria-hidden="true" title="Spain" loading="lazy" data-on-error="remove"/>
+                <img class="players-flag" src="/assets/flags/es.svg" alt="" aria-hidden="true" title="Spain" loading="lazy" data-on-error="remove"/>
               </span>
             </button>
             <span class="lb-player" aria-hidden="true">
@@ -127,7 +127,7 @@
             <span class="lb-rank-field" aria-hidden="true"/>
             <button type="button" class="lb-row-action players-name-trigger" data-player-id="4" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Pixel Piranha">
               <span class="lb-rank-slot">
-                <img class="players-flag" src="/assets/flags/gb-eng.png" alt="" aria-hidden="true" title="England" loading="lazy" data-on-error="remove"/>
+                <img class="players-flag" src="/assets/flags/gb-eng.svg" alt="" aria-hidden="true" title="England" loading="lazy" data-on-error="remove"/>
               </span>
             </button>
             <span class="lb-player" aria-hidden="true">
@@ -142,7 +142,7 @@
             <span class="lb-rank-field" aria-hidden="true"/>
             <button type="button" class="lb-row-action players-name-trigger" data-player-id="2" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Practice Partner">
               <span class="lb-rank-slot">
-                <img class="players-flag" src="/assets/flags/us.png" alt="" aria-hidden="true" title="United States" loading="lazy" data-on-error="remove"/>
+                <img class="players-flag" src="/assets/flags/us.svg" alt="" aria-hidden="true" title="United States" loading="lazy" data-on-error="remove"/>
               </span>
             </button>
             <span class="lb-player" aria-hidden="true">
@@ -157,7 +157,7 @@
             <span class="lb-rank-field" aria-hidden="true"/>
             <button type="button" class="lb-row-action players-name-trigger" data-player-id="18" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Rocket Toad (@rocket_toad)">
               <span class="lb-rank-slot">
-                <img class="players-flag" src="/assets/flags/ch.png" alt="" aria-hidden="true" title="Switzerland" loading="lazy" data-on-error="remove"/>
+                <img class="players-flag" src="/assets/flags/ch.svg" alt="" aria-hidden="true" title="Switzerland" loading="lazy" data-on-error="remove"/>
               </span>
             </button>
             <span class="lb-player" aria-hidden="true">
@@ -172,7 +172,7 @@
             <span class="lb-rank-field" aria-hidden="true"/>
             <button type="button" class="lb-row-action players-name-trigger" data-player-id="24" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Rocket Toad (@sand_tomb_sam)">
               <span class="lb-rank-slot">
-                <img class="players-flag" src="/assets/flags/no.png" alt="" aria-hidden="true" title="Norway" loading="lazy" data-on-error="remove"/>
+                <img class="players-flag" src="/assets/flags/no.svg" alt="" aria-hidden="true" title="Norway" loading="lazy" data-on-error="remove"/>
               </span>
             </button>
             <span class="lb-player" aria-hidden="true">
@@ -187,7 +187,7 @@
             <span class="lb-rank-field" aria-hidden="true"/>
             <button type="button" class="lb-row-action players-name-trigger" data-player-id="1" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Sample Player">
               <span class="lb-rank-slot">
-                <img class="players-flag" src="/assets/flags/de.png" alt="" aria-hidden="true" title="Germany" loading="lazy" data-on-error="remove"/>
+                <img class="players-flag" src="/assets/flags/de.svg" alt="" aria-hidden="true" title="Germany" loading="lazy" data-on-error="remove"/>
               </span>
             </button>
             <span class="lb-player" aria-hidden="true">
@@ -202,7 +202,7 @@
             <span class="lb-rank-field" aria-hidden="true"/>
             <button type="button" class="lb-row-action players-name-trigger" data-player-id="3" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Training Rookie">
               <span class="lb-rank-slot">
-                <img class="players-flag" src="/assets/flags/gb.png" alt="" aria-hidden="true" title="United Kingdom" loading="lazy" data-on-error="remove"/>
+                <img class="players-flag" src="/assets/flags/gb.svg" alt="" aria-hidden="true" title="United Kingdom" loading="lazy" data-on-error="remove"/>
               </span>
             </button>
             <span class="lb-player" aria-hidden="true">
@@ -217,7 +217,7 @@
             <span class="lb-rank-field" aria-hidden="true"/>
             <button type="button" class="lb-row-action players-name-trigger" data-player-id="5" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Turbo Shell">
               <span class="lb-rank-slot">
-                <img class="players-flag" src="/assets/flags/gb-sct.png" alt="" aria-hidden="true" title="Scotland" loading="lazy" data-on-error="remove"/>
+                <img class="players-flag" src="/assets/flags/gb-sct.svg" alt="" aria-hidden="true" title="Scotland" loading="lazy" data-on-error="remove"/>
               </span>
             </button>
             <span class="lb-player" aria-hidden="true">
@@ -232,7 +232,7 @@
             <span class="lb-rank-field" aria-hidden="true"/>
             <button type="button" class="lb-row-action players-name-trigger" data-player-id="27" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Vice Versa">
               <span class="lb-rank-slot">
-                <img class="players-flag" src="/assets/flags/gb.png" alt="" aria-hidden="true" title="United Kingdom" loading="lazy" data-on-error="remove"/>
+                <img class="players-flag" src="/assets/flags/gb.svg" alt="" aria-hidden="true" title="United Kingdom" loading="lazy" data-on-error="remove"/>
               </span>
             </button>
             <span class="lb-player" aria-hidden="true">
@@ -247,7 +247,7 @@
             <span class="lb-rank-field" aria-hidden="true"/>
             <button type="button" class="lb-row-action players-name-trigger" data-player-id="42" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Corner Cora">
               <span class="lb-rank-slot">
-                <img class="players-flag" src="/assets/flags/ch.png" alt="" aria-hidden="true" title="Switzerland" loading="lazy" data-on-error="remove"/>
+                <img class="players-flag" src="/assets/flags/ch.svg" alt="" aria-hidden="true" title="Switzerland" loading="lazy" data-on-error="remove"/>
               </span>
             </button>
             <span class="lb-player" aria-hidden="true">
@@ -262,7 +262,7 @@
             <span class="lb-rank-field" aria-hidden="true"/>
             <button type="button" class="lb-row-action players-name-trigger" data-player-id="33" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Credits Carl">
               <span class="lb-rank-slot">
-                <img class="players-flag" src="/assets/flags/es.png" alt="" aria-hidden="true" title="Spain" loading="lazy" data-on-error="remove"/>
+                <img class="players-flag" src="/assets/flags/es.svg" alt="" aria-hidden="true" title="Spain" loading="lazy" data-on-error="remove"/>
               </span>
             </button>
             <span class="lb-player" aria-hidden="true">
@@ -277,7 +277,7 @@
             <span class="lb-rank-field" aria-hidden="true"/>
             <button type="button" class="lb-row-action players-name-trigger" data-player-id="45" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Extra Time Eve">
               <span class="lb-rank-slot">
-                <img class="players-flag" src="/assets/flags/ve.png" alt="" aria-hidden="true" title="Venezuela" loading="lazy" data-on-error="remove"/>
+                <img class="players-flag" src="/assets/flags/ve.svg" alt="" aria-hidden="true" title="Venezuela" loading="lazy" data-on-error="remove"/>
               </span>
             </button>
             <span class="lb-player" aria-hidden="true">
@@ -292,7 +292,7 @@
             <span class="lb-rank-field" aria-hidden="true"/>
             <button type="button" class="lb-row-action players-name-trigger" data-player-id="36" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Header Hank">
               <span class="lb-rank-slot">
-                <img class="players-flag" src="/assets/flags/jp.png" alt="" aria-hidden="true" title="Japan" loading="lazy" data-on-error="remove"/>
+                <img class="players-flag" src="/assets/flags/jp.svg" alt="" aria-hidden="true" title="Japan" loading="lazy" data-on-error="remove"/>
               </span>
             </button>
             <span class="lb-player" aria-hidden="true">
@@ -307,7 +307,7 @@
             <span class="lb-rank-field" aria-hidden="true"/>
             <button type="button" class="lb-row-action players-name-trigger" data-player-id="48" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Last Minute Lin">
               <span class="lb-rank-slot">
-                <img class="players-flag" src="/assets/flags/no.png" alt="" aria-hidden="true" title="Norway" loading="lazy" data-on-error="remove"/>
+                <img class="players-flag" src="/assets/flags/no.svg" alt="" aria-hidden="true" title="Norway" loading="lazy" data-on-error="remove"/>
               </span>
             </button>
             <span class="lb-player" aria-hidden="true">
@@ -322,7 +322,7 @@
             <span class="lb-rank-field" aria-hidden="true"/>
             <button type="button" class="lb-row-action players-name-trigger" data-player-id="39" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Nutmeg Nora">
               <span class="lb-rank-slot">
-                <img class="players-flag" src="/assets/flags/mx.png" alt="" aria-hidden="true" title="Mexico" loading="lazy" data-on-error="remove"/>
+                <img class="players-flag" src="/assets/flags/mx.svg" alt="" aria-hidden="true" title="Mexico" loading="lazy" data-on-error="remove"/>
               </span>
             </button>
             <span class="lb-player" aria-hidden="true">
@@ -337,7 +337,7 @@
             <span class="lb-rank-field" aria-hidden="true"/>
             <button type="button" class="lb-row-action players-name-trigger" data-player-id="21" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Thunder Boot">
               <span class="lb-rank-slot">
-                <img class="players-flag" src="/assets/flags/ve.png" alt="" aria-hidden="true" title="Venezuela" loading="lazy" data-on-error="remove"/>
+                <img class="players-flag" src="/assets/flags/ve.svg" alt="" aria-hidden="true" title="Venezuela" loading="lazy" data-on-error="remove"/>
               </span>
             </button>
             <span class="lb-player" aria-hidden="true">

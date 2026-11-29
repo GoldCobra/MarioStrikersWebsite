@@ -88,6 +88,8 @@ async function createAdminApp({
         ...(playerAdmin ? { playerAdmin } : {}),
         profiles: {
           ensurePlayer: () => Promise.resolve({ playerId: 42, created: false }),
+          // No profile, so /api/auth/me shows exactly the admin's additions (auth/routes.test.ts covers player_id).
+          findPlayerId: () => Promise.resolve(null),
           getEditableProfile: () => Promise.resolve(null),
           saveEditableProfile: () => Promise.reject(new Error("unused")),
           ensureDiscordUser: () => Promise.reject(new Error("unused")),
