@@ -17,9 +17,9 @@ const SESSION_CACHE_TTL_MS = 5 * 60 * 1000;
  * places 1-3, the end band's mask, the brackets.
  */
 const ROW_ASSET_FILES = [
-  "badge-1.png?v=20261129-smooth",
-  "badge-2.png?v=20261129-smooth",
-  "badge-3.png?v=20261129-smooth",
+  "badge-1.png?v=20261129-straight",
+  "badge-2.png?v=20261129-straight",
+  "badge-3.png?v=20261129-straight",
   "end-band-mask.png",
   "select-corner.png",
   "select-flick.png",
