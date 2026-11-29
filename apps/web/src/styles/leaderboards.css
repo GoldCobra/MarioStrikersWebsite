@@ -10,13 +10,15 @@
 
 /* Rows of the leaderboards, the players list and the events list: the player rows of Mario Strikers: Battle
    League's online leaderboard, ported 1:1 from the game's layout data, textures and fonts (update 1.3.2).
-   Every length is a multiple of --u, one unit of the game's layout. A row's box is 60u high and 1000u wide
-   in the game. Here it is as wide as the list: 1000u while a unit is at least 0.4px, narrower on phones
-   (the units stay 0.4px, so the text stays readable). The rank field and the name keep to the left end,
-   the points and the dark end band to the right end; nothing slanted or outlined stretches.
+   Every length is a multiple of --u, one unit of the game's layout: a thousandth of the list's width, at least
+   0.4px (so the text stays readable on phones). A row's box is 60u high and, in the game, 1000u wide. The rank
+   field and the name keep to the left end, the points and the dark end band to the right end; nothing slanted
+   or outlined stretches.
    The owner's changes to the game's row (2026-11-29): the rank field is as short as the site's former bars'
-   (the face starts at 14.8 % of the box) and flush with the face, rows are closer, and names and points are
-   centred on the face, the points in the former bars' size and colour. */
+   (the face starts at 148u on half height) and flush with the face, rows are closer, names and points are
+   centred on the face, the points in the former bars' size and colour, and the box is shorter: 835u, centred
+   in the list and never wider than it, so the widest name in the database (461.6u) still fits beside the
+   rank icon and the points. */
 .leaderboard-list {
   container-type: inline-size;
   width: min(100%, 760px);
@@ -57,8 +59,10 @@
     calc(23.48 * var(--u)) calc(51.25 * var(--u))
   );
   position: relative;
+  width: min(100%, calc(835 * var(--u)));
   height: calc(60 * var(--u));
   min-width: calc(700 * var(--u));
+  margin-inline: auto;
   isolation: isolate;
 }
 
@@ -132,7 +136,7 @@
 
 /* The rank field: the face's left part in the rank field's colour, flush with the face at the top and bottom, up
    to a dark separator 3u wide that is parallel to the box's ends; the face starts after it at 148u on half height
-   (14.8 % of the box, like the former bars). */
+   (like the former bars'). */
 .lb-rank-field,
 .lb-rank-field::after {
   position: absolute;
@@ -219,16 +223,21 @@
 
 /* The name is set by its cap height, whichever face renders it: the game's 21.74u times --lb-name-scale. It
    starts 29.4u after the separator (the game's distance) and is centred on the face (4.58u to 51.25u). Its
-   shadow, 1u in the text's own colour, makes it look bold. Long names end in an ellipsis; clipping only sideways
-   keeps the descenders, and the shadow may pass the clip edge by 1u. */
+   shadow, 1u in the text's own colour, makes it look bold. Long names end in an ellipsis. It is clipped only
+   sideways, so descenders and accents keep their room, and its box reaches 8u past the text on both sides
+   (padding, taken back by a negative margin): the shadow and letters that reach past their own width (A, J,
+   V, f, r) are not cut at either end. (overflow-clip-margin would do the same, but does not apply to a box
+   clipped on one axis only.) */
 .lb-player {
+  --lb-name-ink: calc(8 * var(--u));
   top: calc(27.915 * var(--u));
   left: calc(181 * var(--u));
-  max-width: calc(100% - (181 + 190) * var(--u));
+  max-width: calc(100% - (181 + 190) * var(--u) + 2 * var(--lb-name-ink));
+  margin-inline: calc(-1 * var(--lb-name-ink));
+  padding-inline: var(--lb-name-ink);
   translate: 0 -50%;
   overflow-x: clip;
   overflow-y: visible;
-  overflow-clip-margin: calc(1 * var(--u));
   color: var(--lb-text);
   font-family: "BIZ UDPGothic", sans-serif;
   font-size: calc(var(--lb-name-scale) * 21.74 / 0.7 * var(--u));

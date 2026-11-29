@@ -25,9 +25,19 @@ body.player-popup-open {
   }
 }
 
+/* The name and the flag stand in one row, both centred on the coloured banner's height, nothing nudged by hand
+   (popup, Discord card and profile page alike). The banner has the same room above and below the row; the row is
+   at least as tall as a flag, so a banner without one is as tall; the name's box is trimmed to its capitals
+   (text-box), so centring centres the capitals, and the flag is centred on them. popup.ts keeps the popup on
+   whole pixels, so every profile rounds name and flag alike. */
+.player-popup-header.popup-header {
+  padding-block: 10px;
+}
+
 .player-popup-header-title {
   display: flex;
   width: 100%;
+  min-height: 20px;
   align-items: center;
   gap: 0.45rem;
   max-width: calc(100% - 1.8rem);
@@ -39,16 +49,26 @@ body.player-popup-open {
   max-width: none;
   min-width: 0;
   overflow-wrap: anywhere;
+  transform: none;
+  text-box: trim-both cap alphabetic;
 }
 
-/* Flags are one 3:2 set (assets/flags): one height, the width follows. */
+/* Without text-box trimming the name's line box is centred instead: at line-height 1 its capitals sit 0.02em
+   above its middle. */
+@supports not (text-box: trim-both cap alphabetic) {
+  .player-popup-name.popup-title {
+    line-height: 1;
+  }
+}
+
+/* Flags are one 3:2 set (assets/flags): 20px tall with the border (3px above and below 14px capitals), the
+   width follows. */
 .player-popup-flag {
   flex: 0 0 auto;
   width: auto;
-  height: 19px;
+  height: 20px;
   border: 1px solid rgba(0, 0, 0, 0.6);
   box-shadow: -1px 1px 0 rgba(0, 0, 0, 0.7);
-  transform: translateY(-3px);
 }
 
 /* The player title in the popup and on the Discord card (player-profile-view.ts): the content's first line,
