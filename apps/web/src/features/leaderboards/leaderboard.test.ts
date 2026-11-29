@@ -1,15 +1,13 @@
-// The leaderboard rows' markup: the game's badges for places 1-3, one button per row with a profile, and the
-// signed-in visitor's own row.
+// The leaderboard rows' markup: the game's badges for places 1-3 and one button per row with a profile.
 
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ownRowIndex, rowsHtml, type Row } from "./leaderboard.ts";
+import { rowsHtml, type Row } from "./leaderboard.ts";
 
 function row(rank: number, overrides: Partial<Row> = {}): Row {
   return {
     rank,
     player_id: rank,
-    discord_user_id: `90000000000000000${String(rank)}`,
     display_name: `Player ${String(rank)}`,
     rating: 1000 - rank,
     rank_number: 0,
@@ -40,13 +38,6 @@ test("a row with a profile is one button named after the player; without a profi
   );
   assert.match(html, /<span class="lb-player">Player 6<\/span>/);
   assert.equal(html.match(/<button/g)?.length, 1);
-});
-
-test("the signed-in visitor's own row is found by their Discord account, nobody's without a sign-in", () => {
-  const rows = [row(1), row(2), row(7, { discord_user_id: "" })];
-  assert.equal(ownRowIndex(rows, "900000000000000002"), 1);
-  assert.equal(ownRowIndex(rows, "900000000000000009"), -1);
-  assert.equal(ownRowIndex(rows, ""), -1);
 });
 
 test("every row is the game's box: rank field first, selection brackets last", () => {

@@ -13,7 +13,10 @@
    Every length is a multiple of --u, one unit of the game's layout. A row's box is 60u high and 1000u wide
    in the game. Here it is as wide as the list: 1000u while a unit is at least 0.4px, narrower on phones
    (the units stay 0.4px, so the text stays readable). The rank field and the name keep to the left end,
-   the points and the dark end band to the right end; nothing slanted or outlined stretches. */
+   the points and the dark end band to the right end; nothing slanted or outlined stretches.
+   The owner's changes to the game's row (2026-11-29): the rank field is as short as the site's former bars'
+   (the face starts at 14.8 % of the box) and flush with the face, rows are closer, and names and points are
+   centred on the face, the points in the former bars' size and colour. */
 .leaderboard-list {
   container-type: inline-size;
   width: min(100%, 760px);
@@ -30,7 +33,9 @@
   --lb-end-band: #891701;
   --lb-shadow: rgb(0 0 0 / 0.24);
   --lb-text: #f6f6df;
-  --lb-points: #bebebe;
+  /* The points keep the former bars' colour and size (mobile.css has their phone size). */
+  --lb-points: #f5f7ff;
+  --lb-points-size: calc(clamp(0.55rem, 1.1vw, 0.95rem) + 6px);
   --lb-rank-shadow: #000;
   --lb-points-shadow: #000;
   --lb-name-shadow: #f6f6df;
@@ -70,9 +75,9 @@
   --lb-name-shadow: #000;
 }
 
-/* The game's rows are 74u apart. */
+/* 14u from one row's face to the next (the game's rows are 74u apart, which left twice the former bars' gap). */
 .lb-row + .lb-row {
-  margin-top: calc(14 * var(--u));
+  margin-top: calc(0.67 * var(--u));
 }
 
 /* Drop shadow: the outer shape, 2u left and 5u down, black at 24 % (as the game shows it). */
@@ -125,14 +130,15 @@
   mask-size: calc(316.25 * var(--u)) 100%;
 }
 
-/* The rank field: its own outlined parallelogram over the box's left end; its right outline is the dark
-   separator before the name. */
+/* The rank field: the face's left part in the rank field's colour, flush with the face at the top and bottom, up
+   to a dark separator 3u wide that is parallel to the box's ends; the face starts after it at 148u on half height
+   (14.8 % of the box, like the former bars). */
 .lb-rank-field,
 .lb-rank-field::after {
   position: absolute;
   left: 0;
   top: 0;
-  width: calc(345 * var(--u));
+  width: calc(160 * var(--u));
   height: calc(60 * var(--u));
 }
 
@@ -140,10 +146,10 @@
   z-index: 2;
   background: var(--lb-outline);
   clip-path: polygon(
-    calc(2.73 * var(--u)) calc(2.07 * var(--u)),
-    calc(323.25 * var(--u)) calc(2.07 * var(--u)),
-    calc(343.41 * var(--u)) calc(54.1 * var(--u)),
-    calc(22.89 * var(--u)) calc(54.1 * var(--u))
+    calc(5.79 * var(--u)) calc(4.58 * var(--u)),
+    calc(139.15 * var(--u)) calc(4.58 * var(--u)),
+    calc(156.85 * var(--u)) calc(51.25 * var(--u)),
+    calc(23.48 * var(--u)) calc(51.25 * var(--u))
   );
 }
 
@@ -151,39 +157,41 @@
   content: "";
   background: var(--lb-rank-face);
   clip-path: polygon(
-    calc(6.16 * var(--u)) calc(4.72 * var(--u)),
-    calc(321.29 * var(--u)) calc(4.72 * var(--u)),
-    calc(338.91 * var(--u)) calc(50.2 * var(--u)),
-    calc(23.78 * var(--u)) calc(50.2 * var(--u))
+    calc(5.79 * var(--u)) calc(4.58 * var(--u)),
+    calc(136.15 * var(--u)) calc(4.58 * var(--u)),
+    calc(153.85 * var(--u)) calc(51.25 * var(--u)),
+    calc(23.48 * var(--u)) calc(51.25 * var(--u))
   );
 }
 
-/* Places 1-3: the game's badges, digit included, over the rank field. */
+/* Places 1-3: the game's badges, digit included, over the rank field; narrowed to its length by taking plain body
+   out left and right of the digit, so the digit and both ends stay as the game draws them. The badge's opaque rows
+   (3 to 57 of 61) fill the face's height exactly and its ends meet the face's edge and the separator. */
 .lb-badge {
   position: absolute;
-  left: calc(4.5 * var(--u));
-  top: calc(2 * var(--u));
+  left: calc(4.13 * var(--u));
+  top: calc(2.03 * var(--u));
   z-index: 3;
-  width: calc(337 * var(--u));
-  height: calc(50 * var(--u));
+  width: calc(152.72 * var(--u));
+  height: calc(51.76 * var(--u));
   background-repeat: no-repeat;
   background-size: 100% 100%;
 }
 
 .lb-row-rank-1 .lb-badge {
-  background-image: url("../assets/leaderboards/row/badge-1.png");
+  background-image: url("../assets/leaderboards/row/badge-1.png?v=20261129-short");
 }
 
 .lb-row-rank-2 .lb-badge {
-  background-image: url("../assets/leaderboards/row/badge-2.png");
+  background-image: url("../assets/leaderboards/row/badge-2.png?v=20261129-short");
 }
 
 .lb-row-rank-3 .lb-badge {
-  background-image: url("../assets/leaderboards/row/badge-3.png");
+  background-image: url("../assets/leaderboards/row/badge-3.png?v=20261129-short");
 }
 
-/* Texts. Each box ends at the text's baseline (text-box trims it to cap height and baseline), so the
-   baselines sit where the game puts them, whatever the font's ascent and descent. */
+/* Texts, trimmed to cap height and baseline (text-box), so a box is exactly its capitals whatever the font's
+   ascent and descent: the rank stands on the game's baseline, names and points are centred on the face. */
 .lb-rank,
 .lb-player,
 .lb-points {
@@ -195,10 +203,11 @@
   text-box: trim-both cap alphabetic;
 }
 
+/* Centred in the rank field (14.64u to 145u on half height). */
 .lb-rank {
-  left: calc(62 * var(--u));
+  left: calc(14.64 * var(--u));
   bottom: calc((60 - 40.17) * var(--u));
-  width: calc(220 * var(--u));
+  width: calc(130.36 * var(--u));
   color: var(--lb-text);
   font-family: "ITC Grizzly", sans-serif;
   font-size: calc(35.56 * var(--u));
@@ -207,13 +216,15 @@
   text-shadow: calc(-3 * var(--u)) calc(3 * var(--u)) 0 var(--lb-rank-shadow);
 }
 
-/* The name is set by its cap height, whichever face renders it: the game's 21.74u times --lb-name-scale.
-   Its shadow, 1u in the text's own colour, makes it look bold. Long names end in an ellipsis; clipping only
-   sideways keeps the descenders, and the shadow may pass the clip edge by 1u. */
+/* The name is set by its cap height, whichever face renders it: the game's 21.74u times --lb-name-scale. It
+   starts 29.4u after the separator (the game's distance) and is centred on the face (4.58u to 51.25u). Its
+   shadow, 1u in the text's own colour, makes it look bold. Long names end in an ellipsis; clipping only sideways
+   keeps the descenders, and the shadow may pass the clip edge by 1u. */
 .lb-player {
-  left: calc(367 * var(--u));
-  bottom: calc((60 - 39) * var(--u));
-  max-width: calc(100% - 557 * var(--u));
+  top: calc(27.915 * var(--u));
+  left: calc(181 * var(--u));
+  max-width: calc(100% - (181 + 190) * var(--u));
+  translate: 0 -50%;
   overflow-x: clip;
   overflow-y: visible;
   overflow-clip-margin: calc(1 * var(--u));
@@ -226,42 +237,38 @@
   text-shadow: calc(-1 * var(--u)) calc(1 * var(--u)) 0 var(--lb-name-shadow);
 }
 
+/* The points: the former bars' type (ITC Grizzly, bold, 0.05em apart, their size and colour) with the game's
+   shadow, at the game's right margin, centred on the face. */
 .lb-points {
+  top: calc(27.915 * var(--u));
   right: calc(37 * var(--u));
-  bottom: calc((60 - 40.33) * var(--u));
+  translate: 0 -50%;
   color: var(--lb-points);
   font-family: "ITC Grizzly", sans-serif;
-  font-size: calc(28.44 * var(--u));
+  font-size: var(--lb-points-size);
   font-variant-numeric: proportional-nums;
-  font-weight: 400;
+  font-weight: 700;
+  letter-spacing: 0.05em;
   text-align: right;
   text-shadow: calc(-2 * var(--u)) calc(2 * var(--u)) 0 var(--lb-points-shadow);
 }
 
-/* Browsers without text-box trimming put the bottom of the line box, not the baseline, at `bottom`; each
-   text is lowered by the part of its line below the baseline (measured at line-height 1): 0.1655em for
-   ITC Grizzly, 0.1524em of the name's font-size for BIZ UDPGothic scaled to cap height 0.7. */
+/* Browsers without text-box trimming put the bottom of the rank's line box, not its baseline, at `bottom`; it is
+   lowered by the part of its line below the baseline, 0.1655em for ITC Grizzly at line-height 1. Names and points
+   are centred whole: their line boxes' middles lie within 0.02em of their capitals' (measured). */
 @supports not (text-box: trim-both cap alphabetic) {
   .lb-rank {
     bottom: calc((60 - 40.17 - 5.89) * var(--u));
   }
-
-  .lb-player {
-    bottom: calc((60 - 39 - 0.1524 * var(--lb-name-scale) * 21.74 / 0.7) * var(--u));
-  }
-
-  .lb-points {
-    bottom: calc((60 - 40.33 - 4.71) * var(--u));
-  }
 }
 
 /* The ELO tabs' rank icon stands in one column in every row, whatever the rating's width: centred in a slot
-   as wide as the widest icon (diamond, 1.25 x its height), 8.5u left of where the widest 4-digit rating
-   ("0000", 71.3u) starts, and centred on the box's face. */
+   as wide as the widest icon (diamond, 1.25 x its height), 0.3em of the points left of where the widest
+   4-digit rating ("0000" with its spacing, 2.71em) starts, and centred on the box's face. */
 .lb-rank-icon {
   position: absolute;
   top: calc(9.92 * var(--u));
-  right: calc((37 + 71.3 + 8.5) * var(--u));
+  right: calc(37 * var(--u) + (2.71 + 0.3) * var(--lb-points-size));
   z-index: 4;
   width: calc(45 * var(--u));
   height: calc(36 * var(--u));
@@ -273,13 +280,13 @@
    link, so it opens it too. */
 .lb-rank-slot {
   position: absolute;
-  left: calc(62 * var(--u));
+  left: calc(14.64 * var(--u));
   top: calc(14.07 * var(--u));
   z-index: 4;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: calc(220 * var(--u));
+  width: calc(130.36 * var(--u));
   height: calc(26.1 * var(--u));
 }
 

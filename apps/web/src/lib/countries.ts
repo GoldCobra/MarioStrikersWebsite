@@ -43,7 +43,7 @@ export function countryDisplayName(countryCode: unknown): string {
 
 /** Flag image of a normalized flag code. */
 export function flagUrl(countryCode: string): string {
-  return `../assets/flags/${countryCode}.png`;
+  return `../assets/flags/${countryCode}.svg`;
 }
 
 /** ` title="Germany"`, or "" when the country has no known name. */

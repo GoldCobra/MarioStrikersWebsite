@@ -1,11 +1,11 @@
 // The players page: every player on the Discord server, by server name (docs/adr/0015), active ones first, then by
-// name. A player's row opens the profile popup.
+// name. A player's row opens the profile popup; the signed-in visitor's own row has the game's own-rank look.
 
 import { toPositiveInt, toText } from "@ms/shared/text";
 import { escapeHtml } from "@ms/shared/html";
 import { fetchJson } from "../../lib/api.ts";
 import { flagTitleAttribute, flagUrl, normalizeCountryCode } from "../../lib/countries.ts";
-import { rowMarkup } from "../leaderboards/row.ts";
+import { markOwnRowWhenKnown, rowMarkup } from "../leaderboards/row.ts";
 
 interface PlayerRow {
   readonly player_id?: unknown;
@@ -63,6 +63,7 @@ export async function initPlayersList(mount: HTMLElement): Promise<void> {
       "</section>",
       "</section>",
     ].join("");
+    markOwnRowWhenKnown(mount);
   } catch {
     mount.innerHTML = '<p class="players-note players-note-error">Failed to load players.</p>';
   }

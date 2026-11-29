@@ -102,6 +102,22 @@
         "states/leaderboard-row-hover-*"
       ],
       "reason": "Owner 2026-11-29: the rows of the leaderboards, the players list and the events list are a 1:1 port of Mario Strikers: Battle League's leaderboard rows instead of the PNG bars: CSS boxes in the game's layout units (outline, face, end band, rank field, shadow), the game's badges for places 1-3, rank and points in ITC Grizzly, names in BIZ UDPGothic at 92 %. Rows fill the list column (760 x 45.6 px from 1024px, 24px tall on phones) and are 74 units apart, so the leaderboard and events pages and the popup states over them change and grow. New states: leaderboard-own-row (signed in, the sample member's row in the game's cyan own-rank look) and leaderboard-row-hover (the game's selection brackets). The players pages and their popup states change the same way under the approval above. Every other page and state is unchanged."
+    },
+    {
+      "screenshots": [
+        "states/player-card-390",
+        "states/player-card-1024",
+        "states/player-card-1440",
+        "states/player-card-short-*",
+        "states/players-own-row-*",
+        "states/profile-country-list-*",
+        "states/profile-discard-*",
+        "states/profile-edit-conflict-*",
+        "states/profile-edit-errors-*",
+        "states/profile-linked-*",
+        "states/profile-title-edit-*"
+      ],
+      "reason": "Owner 2026-11-29: every flag is one 3:2 SVG set (country-flag-icons), so the flag next to a name on the Discord card and the profile page and the flags of the profile's country line and list change (a few hundred pixels around each flag, nothing else). New state players-own-row: signed in, the sample member's row in the players list in the game's cyan own-rank look. The rows' own changes (the rank field as short as the former bars' and flush with the face, rows closer, names and points centred on the face, the points in the former bars' size and colour, badges narrowed) fall under the two approvals above for the leaderboard, players and events pages and their popup states. Every other page and state is unchanged."
     }
   ]
 }

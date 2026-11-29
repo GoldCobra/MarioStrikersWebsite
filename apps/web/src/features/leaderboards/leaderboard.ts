@@ -6,18 +6,20 @@ import { toPositiveInt, toText } from "@ms/shared/text";
 import { escapeHtml } from "@ms/shared/html";
 import { COMPETITIVE_RANK_ICON_BY_NUMBER, RANK_ICON_ASSET_VERSION } from "@ms/shared/ranks";
 import { fetchJson } from "../../lib/api.ts";
-import { authStatus } from "../../lib/auth.ts";
 import { initTabsGroup } from "../tabs/tabs-engine.ts";
-import { rowMarkup } from "./row.ts";
+import { markOwnRowWhenKnown, rowMarkup } from "./row.ts";
 import { ASSET_PREFIX, LEADERBOARD_TABS } from "./tabs.ts";
 
 const SESSION_CACHE_PREFIX = "leaderboardRows:v5::";
 const SESSION_CACHE_TTL_MS = 5 * 60 * 1000;
-/** The row's images (styles/leaderboards.css): the badges of places 1-3, the end band's mask, the brackets. */
+/**
+ * The row's images as styles/leaderboards.css names them (same URLs, so the preload serves it): the badges of
+ * places 1-3, the end band's mask, the brackets.
+ */
 const ROW_ASSET_FILES = [
-  "badge-1.png",
-  "badge-2.png",
-  "badge-3.png",
+  "badge-1.png?v=20261129-short",
+  "badge-2.png?v=20261129-short",
+  "badge-3.png?v=20261129-short",
   "end-band-mask.png",
   "select-corner.png",
   "select-flick.png",
@@ -68,8 +70,6 @@ const RANK_ICON_BY_NAME: Readonly<Record<string, string>> = {
 export interface Row {
   readonly rank: number;
   readonly player_id: number | null;
-  /** The player's Discord account, "" when unknown; it finds a signed-in visitor's own row. */
-  readonly discord_user_id: string;
   readonly display_name: string;
   readonly rating: number;
   readonly rank_number: number;
@@ -80,8 +80,6 @@ type RowSource = "cache" | "network";
 
 let activeRender = 0;
 let rowAssetsPreload: Promise<unknown> | null = null;
-/** The rows the list shows now; a late answer about the visitor's own row only marks these. */
-let shownRows: readonly Row[] = [];
 
 function normalizeRows(rows: unknown): Row[] {
   if (!Array.isArray(rows)) return [];
@@ -98,7 +96,6 @@ function normalizeRows(rows: unknown): Row[] {
       return {
         rank: Number.isFinite(rank) && rank > 0 ? Math.floor(rank) : index + 1,
         player_id: toPositiveInt(row?.player_id),
-        discord_user_id: toText(row?.discord_user_id).trim(),
         display_name: displayName,
         rating,
         rank_number: Number.isFinite(rankNumber) && rankNumber > 0 ? Math.floor(rankNumber) : 0,
@@ -128,16 +125,6 @@ function preloadRowAssets(): Promise<unknown> {
     ROW_ASSET_FILES.map((file) => preloadImage(`${ASSET_PREFIX}/assets/leaderboards/row/${file}`)),
   ).catch(() => undefined);
   return rowAssetsPreload;
-}
-
-/** The signed-in visitor's Discord account, "" when nobody is signed in or the API cannot tell. */
-async function ownDiscordId(): Promise<string> {
-  try {
-    const status = await authStatus();
-    return status.authenticated === true ? toText(status.user?.id).trim() : "";
-  } catch {
-    return "";
-  }
 }
 
 function cacheKey(tabKey: string): string {
@@ -224,22 +211,10 @@ export function rowsHtml(rows: readonly Row[]): string {
     .join("");
 }
 
-/** The position of the Discord account's row (the signed-in visitor's, "" for nobody), -1 when it has none. */
-export function ownRowIndex(rows: readonly Row[], ownDiscordId: string): number {
-  return ownDiscordId ? rows.findIndex((row) => row.discord_user_id === ownDiscordId) : -1;
-}
-
-/**
- * Shows the rows at once; the visitor's own row gets the game's own-rank look as soon as the sign-in state is
- * known, unless other rows have replaced these by then.
- */
+/** Shows the rows at once; the visitor's own row gets the game's own-rank look once the sign-in state is known. */
 function showRows(list: HTMLElement, rows: readonly Row[]): void {
-  shownRows = rows;
   list.innerHTML = rowsHtml(rows);
-  void ownDiscordId().then((id) => {
-    if (shownRows !== rows) return;
-    list.children.item(ownRowIndex(rows, id))?.classList.add("lb-row-me");
-  });
+  markOwnRowWhenKnown(list);
 }
 
 /** The rows of a tab, from this tab session's cache or the API; null when neither has them. */

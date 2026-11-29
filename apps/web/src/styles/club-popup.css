@@ -340,14 +340,11 @@
   color: rgba(255, 255, 255, 0.75);
 }
 
-/* A flag keeps its own proportions (the files range from 0.82:1 to 2.55:1): it fits the 18x12 box
-   whole, centred in its fixed column, instead of being cropped. */
+/* Flags are one 3:2 set (assets/flags): every one 18x12, centred in its fixed column. */
 .club-popup-roster-flag {
   justify-self: center;
-  width: auto;
-  height: auto;
-  max-width: 18px;
-  max-height: 12px;
+  width: 18px;
+  height: 12px;
   border: 1px solid rgba(0, 0, 0, 0.6);
 }
 

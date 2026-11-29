@@ -24,7 +24,12 @@ interface LoginApp {
 async function createLoginApp({
   member = true,
   ensure = () => Promise.resolve({ playerId: 42, created: true }),
-}: { member?: boolean; ensure?: ProfileService["ensurePlayer"] } = {}): Promise<LoginApp> {
+  findPlayerId = () => Promise.resolve(42),
+}: {
+  member?: boolean;
+  ensure?: ProfileService["ensurePlayer"];
+  findPlayerId?: ProfileService["findPlayerId"];
+} = {}): Promise<LoginApp> {
   let sessions: SessionManager | undefined;
   const ensured: LoginApp["ensured"] = [];
   const { app } = await createTestApp({
@@ -38,6 +43,7 @@ async function createLoginApp({
             ensured.push({ identity, source });
             return ensure(identity, source);
           },
+          findPlayerId,
           getEditableProfile: () => Promise.resolve(null),
           saveEditableProfile: () => Promise.reject(new Error("unused")),
           ensureDiscordUser: () => Promise.reject(new Error("unused")),
@@ -90,6 +96,23 @@ test("Discord callback creates a signed session for server members", async () =>
   assert.equal(me.user.id, DISCORD_TEST_USER.id);
   assert.equal(me.user.global_name, "GoldCobra");
   assert.equal(me.login_available, true);
+});
+
+test("/api/auth/me names the member's own player, and nothing when it has none or cannot tell", async () => {
+  for (const [findPlayerId, expected] of [
+    [() => Promise.resolve(42), 42],
+    [() => Promise.resolve(null), undefined],
+    [() => Promise.reject(new Error("database unavailable")), undefined],
+  ] as const) {
+    const { app } = await createLoginApp({ findPlayerId });
+    const { state, stateCookie } = await startLogin(app);
+    const response = await callback(app, state, stateCookie);
+    const session = setCookies(response.headers["set-cookie"]).find((value) => value.startsWith("msc_session="));
+    const me = await app.inject({ url: "/api/auth/me", headers: { cookie: cookiePair(session ?? "") } });
+    assert.equal(me.statusCode, 200);
+    assert.equal(me.json<Record<string, unknown>>().player_id, expected);
+    assert.deepEqual((await app.inject("/api/auth/me")).json(), { authenticated: false, login_available: true });
+  }
 });
 
 test("Discord callback creates the member's player profile, once per login", async () => {

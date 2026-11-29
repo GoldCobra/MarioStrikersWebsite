@@ -154,6 +154,8 @@ export interface ProfileService {
     user: { readonly id: string; readonly username: string; readonly globalName: string },
     source: PlayerSource,
   ): Promise<EnsuredPlayer>;
+  /** The player of a Discord account (one exact lookup); null when the id is malformed or has no profile yet. */
+  findPlayerId(discordId: string): Promise<number | null>;
   /** null when the account has no player profile yet. */
   getEditableProfile(identity: DiscordIdentity): Promise<EditableProfile | null>;
   saveEditableProfile(identity: DiscordIdentity, body: unknown): Promise<SaveOutcome>;
@@ -418,6 +420,11 @@ export function createProfileService({ store, memberList, members, onChange }: P
     async ensureDiscordUser(user, source) {
       const listed = (await memberList?.get().catch(() => null))?.members.get(user.id);
       return ensureProfile({ ...user, nick: listed?.nick ?? "" }, source);
+    },
+
+    async findPlayerId(discordIdRaw) {
+      const discordId = normalizeDiscordId(discordIdRaw);
+      return discordId ? store.findPlayerId(discordId) : null;
     },
 
     async getEditableProfile(identity) {
