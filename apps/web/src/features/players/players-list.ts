@@ -1,10 +1,11 @@
 // The players page: every player on the Discord server, by server name (docs/adr/0015), active ones first, then by
-// name. A name opens the profile popup.
+// name. A player's row opens the profile popup.
 
 import { toPositiveInt, toText } from "@ms/shared/text";
 import { escapeHtml } from "@ms/shared/html";
 import { fetchJson } from "../../lib/api.ts";
 import { flagTitleAttribute, flagUrl, normalizeCountryCode } from "../../lib/countries.ts";
+import { rowMarkup } from "../leaderboards/row.ts";
 
 interface PlayerRow {
   readonly player_id?: unknown;
@@ -31,30 +32,19 @@ function comparePlayers(a: PlayerRow, b: PlayerRow): number {
   return (toPositiveInt(a.player_id) ?? 0) - (toPositiveInt(b.player_id) ?? 0);
 }
 
+/** A row of the list: the flag where the rank stands, the name; with a profile one button opens it. */
 function rowHtml(row: PlayerRow): string {
-  const name = toText(row.name).trim() || "-";
+  const name = escapeHtml(toText(row.name).trim() || "-");
   const playerId = toPositiveInt(row.player_id);
   const countryCode = normalizeCountryCode(row.country);
-  const rowClass = isActive(row) ? "lb-row players-row" : "lb-row players-row is-inactive";
   const flag = countryCode
-    ? `<img class="players-flag" src="${escapeHtml(flagUrl(countryCode))}" alt="" aria-hidden="true"${flagTitleAttribute(countryCode)} loading="lazy" data-on-error="remove">`
+    ? `<span class="lb-rank-slot"><img class="players-flag" src="${escapeHtml(flagUrl(countryCode))}" alt="" aria-hidden="true"${flagTitleAttribute(countryCode)} loading="lazy" data-on-error="remove"></span>`
     : "";
-  const nameInner = playerId
-    ? `<button type="button" class="players-name-trigger" data-player-id="${playerId}" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for ${escapeHtml(name)}">${escapeHtml(name)}</button>`
-    : `<span class="players-name-static">${escapeHtml(name)}</span>`;
-  return [
-    `<article class="${rowClass}" role="listitem">`,
-    '<div class="lb-inner-frame players-inner-frame">',
-    '<div class="lb-rank-cell players-flag-cell" aria-hidden="true">',
-    `<span class="players-flag-slot">${flag}</span>`,
-    "</div>",
-    '<span class="lb-player players-name">',
-    `<span class="players-name-text">${nameInner}</span>`,
-    "</span>",
-    '<div class="lb-points players-points-spacer" aria-hidden="true"></div>',
-    "</div>",
-    "</article>",
-  ].join("");
+  // The flag sits in the button, so it opens the profile too and still shows its country on hover.
+  const parts = playerId
+    ? `<button type="button" class="lb-row-action players-name-trigger" data-player-id="${playerId}" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for ${name}">${flag}</button><span class="lb-player" aria-hidden="true">${name}</span>`
+    : `${flag}<span class="lb-player">${name}</span>`;
+  return rowMarkup(isActive(row) ? "lb-row players-row" : "lb-row players-row is-inactive", parts);
 }
 
 export async function initPlayersList(mount: HTMLElement): Promise<void> {

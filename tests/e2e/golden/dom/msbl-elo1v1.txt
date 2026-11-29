@@ -129,978 +129,871 @@
       <section class="leaderboard-block" aria-label="Leaderboard rows">
         <div id="leaderboard-list" class="leaderboard-list" role="list">
           <article class="lb-row lb-row-rank-1" role="listitem">
-            <div class="lb-inner-frame">
-              <div class="lb-rank-cell">
-                <span class="lb-rank-1">
-                  <svg class="lb-rank-1-svg" viewBox="0 0 100 120" aria-hidden="true" focusable="false">
-                    <defs>
-                      <linearGradient id="lb-rank1-grad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="120">
-                        <stop offset="0%" stop-color="#fff45a"/>
-                        <stop offset="52%" stop-color="#ffc800"/>
-                        <stop offset="100%" stop-color="#9a5b00"/>
-                      </linearGradient>
-                    </defs>
-                    <text class="lb-rank-1-svg-stroke" x="50" y="50%" text-anchor="middle">
-                      #text "1"
-                    </text>
-                    <text class="lb-rank-1-svg-fill" x="50" y="50%" text-anchor="middle" fill="url(#lb-rank1-grad)">
-                      #text "1"
-                    </text>
-                  </svg>
-                </span>
-              </div>
-              <div class="lb-player">
-                <button type="button" class="lb-player-trigger" data-player-id="1" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Sample Player">
-                  #text "Sample Player"
-                </button>
-              </div>
-              <div class="lb-points">
-                <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/7-strikerstitan-b.png" alt="" aria-hidden="true" loading="lazy"/>
-                <span class="lb-points-value">
-                  #text "1887"
-                </span>
-              </div>
-            </div>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-badge" aria-hidden="true"/>
+            <span class="lb-rank visually-hidden">
+              #text "1"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="1" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Sample Player"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Sample Player"
+            </span>
+            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/7-strikerstitan-b.png" alt="" aria-hidden="true" loading="lazy"/>
+            <span class="lb-points">
+              #text "1887"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row lb-row-rank-2" role="listitem">
-            <div class="lb-inner-frame">
-              <div class="lb-rank-cell">
-                <span class="lb-rank">
-                  #text "2"
-                </span>
-              </div>
-              <div class="lb-player">
-                <button type="button" class="lb-player-trigger" data-player-id="2" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Practice Partner">
-                  #text "Practice Partner"
-                </button>
-              </div>
-              <div class="lb-points">
-                <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/7-strikerstitan-b.png" alt="" aria-hidden="true" loading="lazy"/>
-                <span class="lb-points-value">
-                  #text "1856"
-                </span>
-              </div>
-            </div>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-badge" aria-hidden="true"/>
+            <span class="lb-rank visually-hidden">
+              #text "2"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="2" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Practice Partner"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Practice Partner"
+            </span>
+            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/7-strikerstitan-b.png" alt="" aria-hidden="true" loading="lazy"/>
+            <span class="lb-points">
+              #text "1856"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row lb-row-rank-3" role="listitem">
-            <div class="lb-inner-frame">
-              <div class="lb-rank-cell">
-                <span class="lb-rank">
-                  #text "3"
-                </span>
-              </div>
-              <div class="lb-player">
-                <button type="button" class="lb-player-trigger" data-player-id="3" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Training Rookie">
-                  #text "Training Rookie"
-                </button>
-              </div>
-              <div class="lb-points">
-                <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/7-strikerstitan-b.png" alt="" aria-hidden="true" loading="lazy"/>
-                <span class="lb-points-value">
-                  #text "1826"
-                </span>
-              </div>
-            </div>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-badge" aria-hidden="true"/>
+            <span class="lb-rank visually-hidden">
+              #text "3"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="3" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Training Rookie"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Training Rookie"
+            </span>
+            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/7-strikerstitan-b.png" alt="" aria-hidden="true" loading="lazy"/>
+            <span class="lb-points">
+              #text "1826"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row" role="listitem">
-            <div class="lb-inner-frame">
-              <div class="lb-rank-cell">
-                <span class="lb-rank">
-                  #text "4"
-                </span>
-              </div>
-              <div class="lb-player">
-                <button type="button" class="lb-player-trigger" data-player-id="4" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Pixel Piranha">
-                  #text "Pixel Piranha"
-                </button>
-              </div>
-              <div class="lb-points">
-                <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/7-strikerstitan-b.png" alt="" aria-hidden="true" loading="lazy"/>
-                <span class="lb-points-value">
-                  #text "1794"
-                </span>
-              </div>
-            </div>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "4"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="4" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Pixel Piranha"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Pixel Piranha"
+            </span>
+            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/7-strikerstitan-b.png" alt="" aria-hidden="true" loading="lazy"/>
+            <span class="lb-points">
+              #text "1794"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row" role="listitem">
-            <div class="lb-inner-frame">
-              <div class="lb-rank-cell">
-                <span class="lb-rank">
-                  #text "5"
-                </span>
-              </div>
-              <div class="lb-player">
-                <button type="button" class="lb-player-trigger" data-player-id="5" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Turbo Shell">
-                  #text "Turbo Shell"
-                </button>
-              </div>
-              <div class="lb-points">
-                <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/7-strikerstitan-b.png" alt="" aria-hidden="true" loading="lazy"/>
-                <span class="lb-points-value">
-                  #text "1767"
-                </span>
-              </div>
-            </div>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "5"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="5" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Turbo Shell"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Turbo Shell"
+            </span>
+            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/7-strikerstitan-b.png" alt="" aria-hidden="true" loading="lazy"/>
+            <span class="lb-points">
+              #text "1767"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row" role="listitem">
-            <div class="lb-inner-frame">
-              <div class="lb-rank-cell">
-                <span class="lb-rank">
-                  #text "6"
-                </span>
-              </div>
-              <div class="lb-player">
-                <button type="button" class="lb-player-trigger" data-player-id="6" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Banana Drift">
-                  #text "Banana Drift"
-                </button>
-              </div>
-              <div class="lb-points">
-                <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/6-master-III.png" alt="" aria-hidden="true" loading="lazy"/>
-                <span class="lb-points-value">
-                  #text "1739"
-                </span>
-              </div>
-            </div>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "6"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="6" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Banana Drift"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Banana Drift"
+            </span>
+            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/6-master-III.png" alt="" aria-hidden="true" loading="lazy"/>
+            <span class="lb-points">
+              #text "1739"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row" role="listitem">
-            <div class="lb-inner-frame">
-              <div class="lb-rank-cell">
-                <span class="lb-rank">
-                  #text "7"
-                </span>
-              </div>
-              <div class="lb-player">
-                <button type="button" class="lb-player-trigger" data-player-id="7" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Chain Chomper">
-                  #text "Chain Chomper"
-                </button>
-              </div>
-              <div class="lb-points">
-                <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/6-master-III.png" alt="" aria-hidden="true" loading="lazy"/>
-                <span class="lb-points-value">
-                  #text "1707"
-                </span>
-              </div>
-            </div>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "7"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="7" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Chain Chomper"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Chain Chomper"
+            </span>
+            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/6-master-III.png" alt="" aria-hidden="true" loading="lazy"/>
+            <span class="lb-points">
+              #text "1707"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row" role="listitem">
-            <div class="lb-inner-frame">
-              <div class="lb-rank-cell">
-                <span class="lb-rank">
-                  #text "8"
-                </span>
-              </div>
-              <div class="lb-player">
-                <button type="button" class="lb-player-trigger" data-player-id="8" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Mega Striker">
-                  #text "Mega Striker"
-                </button>
-              </div>
-              <div class="lb-points">
-                <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/6-master-III.png" alt="" aria-hidden="true" loading="lazy"/>
-                <span class="lb-points-value">
-                  #text "1677"
-                </span>
-              </div>
-            </div>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "8"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="8" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Mega Striker"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Mega Striker"
+            </span>
+            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/6-master-III.png" alt="" aria-hidden="true" loading="lazy"/>
+            <span class="lb-points">
+              #text "1677"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row" role="listitem">
-            <div class="lb-inner-frame">
-              <div class="lb-rank-cell">
-                <span class="lb-rank">
-                  #text "9"
-                </span>
-              </div>
-              <div class="lb-player">
-                <button type="button" class="lb-player-trigger" data-player-id="9" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Hyper Volley">
-                  #text "Hyper Volley"
-                </button>
-              </div>
-              <div class="lb-points">
-                <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/6-master-II.png" alt="" aria-hidden="true" loading="lazy"/>
-                <span class="lb-points-value">
-                  #text "1649"
-                </span>
-              </div>
-            </div>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "9"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="9" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Hyper Volley"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Hyper Volley"
+            </span>
+            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/6-master-II.png" alt="" aria-hidden="true" loading="lazy"/>
+            <span class="lb-points">
+              #text "1649"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row" role="listitem">
-            <div class="lb-inner-frame">
-              <div class="lb-rank-cell">
-                <span class="lb-rank">
-                  #text "10"
-                </span>
-              </div>
-              <div class="lb-player">
-                <button type="button" class="lb-player-trigger" data-player-id="10" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Koopa Kicker">
-                  #text "Koopa Kicker"
-                </button>
-              </div>
-              <div class="lb-points">
-                <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/6-master-II.png" alt="" aria-hidden="true" loading="lazy"/>
-                <span class="lb-points-value">
-                  #text "1626"
-                </span>
-              </div>
-            </div>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "10"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="10" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Koopa Kicker"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Koopa Kicker"
+            </span>
+            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/6-master-II.png" alt="" aria-hidden="true" loading="lazy"/>
+            <span class="lb-points">
+              #text "1626"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row" role="listitem">
-            <div class="lb-inner-frame">
-              <div class="lb-rank-cell">
-                <span class="lb-rank">
-                  #text "11"
-                </span>
-              </div>
-              <div class="lb-player">
-                <button type="button" class="lb-player-trigger" data-player-id="11" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Lakitu Loop">
-                  #text "Lakitu Loop"
-                </button>
-              </div>
-              <div class="lb-points">
-                <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/6-master-I.png" alt="" aria-hidden="true" loading="lazy"/>
-                <span class="lb-points-value">
-                  #text "1599"
-                </span>
-              </div>
-            </div>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "11"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="11" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Lakitu Loop"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Lakitu Loop"
+            </span>
+            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/6-master-I.png" alt="" aria-hidden="true" loading="lazy"/>
+            <span class="lb-points">
+              #text "1599"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row" role="listitem">
-            <div class="lb-inner-frame">
-              <div class="lb-rank-cell">
-                <span class="lb-rank">
-                  #text "12"
-                </span>
-              </div>
-              <div class="lb-player">
-                <button type="button" class="lb-player-trigger" data-player-id="12" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Cloud Keeper">
-                  #text "Cloud Keeper"
-                </button>
-              </div>
-              <div class="lb-points">
-                <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/6-master-I.png" alt="" aria-hidden="true" loading="lazy"/>
-                <span class="lb-points-value">
-                  #text "1562"
-                </span>
-              </div>
-            </div>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "12"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="12" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Cloud Keeper"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Cloud Keeper"
+            </span>
+            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/6-master-I.png" alt="" aria-hidden="true" loading="lazy"/>
+            <span class="lb-points">
+              #text "1562"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row" role="listitem">
-            <div class="lb-inner-frame">
-              <div class="lb-rank-cell">
-                <span class="lb-rank">
-                  #text "13"
-                </span>
-              </div>
-              <div class="lb-player">
-                <button type="button" class="lb-player-trigger" data-player-id="13" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Zoë Ñandú">
-                  #text "Zoë Ñandú"
-                </button>
-              </div>
-              <div class="lb-points">
-                <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/6-master-I.png" alt="" aria-hidden="true" loading="lazy"/>
-                <span class="lb-points-value">
-                  #text "1534"
-                </span>
-              </div>
-            </div>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "13"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="13" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Zoë Ñandú"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Zoë Ñandú"
+            </span>
+            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/6-master-I.png" alt="" aria-hidden="true" loading="lazy"/>
+            <span class="lb-points">
+              #text "1534"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row" role="listitem">
-            <div class="lb-inner-frame">
-              <div class="lb-rank-cell">
-                <span class="lb-rank">
-                  #text "14"
-                </span>
-              </div>
-              <div class="lb-player">
-                <button type="button" class="lb-player-trigger" data-player-id="14" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Captain Incredibly Long Sample Name">
-                  #text "Captain Incredibly Long Sample Name"
-                </button>
-              </div>
-              <div class="lb-points">
-                <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/5-diamond-III.png" alt="" aria-hidden="true" loading="lazy"/>
-                <span class="lb-points-value">
-                  #text "1508"
-                </span>
-              </div>
-            </div>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "14"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="14" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Captain Incredibly Long Sample Name"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Captain Incredibly Long Sample Name"
+            </span>
+            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/5-diamond-III.png" alt="" aria-hidden="true" loading="lazy"/>
+            <span class="lb-points">
+              #text "1508"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row" role="listitem">
-            <div class="lb-inner-frame">
-              <div class="lb-rank-cell">
-                <span class="lb-rank">
-                  #text "15"
-                </span>
-              </div>
-              <div class="lb-player">
-                <button type="button" class="lb-player-trigger" data-player-id="15" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for dotted.sample">
-                  #text "dotted.sample"
-                </button>
-              </div>
-              <div class="lb-points">
-                <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/5-diamond-III.png" alt="" aria-hidden="true" loading="lazy"/>
-                <span class="lb-points-value">
-                  #text "1475"
-                </span>
-              </div>
-            </div>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "15"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="15" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for dotted.sample"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "dotted.sample"
+            </span>
+            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/5-diamond-III.png" alt="" aria-hidden="true" loading="lazy"/>
+            <span class="lb-points">
+              #text "1475"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row" role="listitem">
-            <div class="lb-inner-frame">
-              <div class="lb-rank-cell">
-                <span class="lb-rank">
-                  #text "16"
-                </span>
-              </div>
-              <div class="lb-player">
-                <button type="button" class="lb-player-trigger" data-player-id="16" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for <i>Escaped Name</i>">
-                  #text "<i>Escaped Name</i>"
-                </button>
-              </div>
-              <div class="lb-points">
-                <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/5-diamond-III.png" alt="" aria-hidden="true" loading="lazy"/>
-                <span class="lb-points-value">
-                  #text "1452"
-                </span>
-              </div>
-            </div>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "16"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="16" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for <i>Escaped Name</i>"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "<i>Escaped Name</i>"
+            </span>
+            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/5-diamond-III.png" alt="" aria-hidden="true" loading="lazy"/>
+            <span class="lb-points">
+              #text "1452"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row" role="listitem">
-            <div class="lb-inner-frame">
-              <div class="lb-rank-cell">
-                <span class="lb-rank">
-                  #text "17"
-                </span>
-              </div>
-              <div class="lb-player">
-                <button type="button" class="lb-player-trigger" data-player-id="17" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Player 42">
-                  #text "Player 42"
-                </button>
-              </div>
-              <div class="lb-points">
-                <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/5-diamond-II.png" alt="" aria-hidden="true" loading="lazy"/>
-                <span class="lb-points-value">
-                  #text "1427"
-                </span>
-              </div>
-            </div>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "17"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="17" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Player 42"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Player 42"
+            </span>
+            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/5-diamond-II.png" alt="" aria-hidden="true" loading="lazy"/>
+            <span class="lb-points">
+              #text "1427"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row" role="listitem">
-            <div class="lb-inner-frame">
-              <div class="lb-rank-cell">
-                <span class="lb-rank">
-                  #text "18"
-                </span>
-              </div>
-              <div class="lb-player">
-                <button type="button" class="lb-player-trigger" data-player-id="18" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Rocket Toad">
-                  #text "Rocket Toad"
-                </button>
-              </div>
-              <div class="lb-points">
-                <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/5-diamond-II.png" alt="" aria-hidden="true" loading="lazy"/>
-                <span class="lb-points-value">
-                  #text "1391"
-                </span>
-              </div>
-            </div>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "18"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="18" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Rocket Toad"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Rocket Toad"
+            </span>
+            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/5-diamond-II.png" alt="" aria-hidden="true" loading="lazy"/>
+            <span class="lb-points">
+              #text "1391"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row" role="listitem">
-            <div class="lb-inner-frame">
-              <div class="lb-rank-cell">
-                <span class="lb-rank">
-                  #text "19"
-                </span>
-              </div>
-              <div class="lb-player">
-                <button type="button" class="lb-player-trigger" data-player-id="19" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Midfield Mushroom">
-                  #text "Midfield Mushroom"
-                </button>
-              </div>
-              <div class="lb-points">
-                <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/5-diamond-I.png" alt="" aria-hidden="true" loading="lazy"/>
-                <span class="lb-points-value">
-                  #text "1361"
-                </span>
-              </div>
-            </div>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "19"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="19" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Midfield Mushroom"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Midfield Mushroom"
+            </span>
+            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/5-diamond-I.png" alt="" aria-hidden="true" loading="lazy"/>
+            <span class="lb-points">
+              #text "1361"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row" role="listitem">
-            <div class="lb-inner-frame">
-              <div class="lb-rank-cell">
-                <span class="lb-rank">
-                  #text "20"
-                </span>
-              </div>
-              <div class="lb-player">
-                <button type="button" class="lb-player-trigger" data-player-id="20" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Goalie Gumba">
-                  #text "Goalie Gumba"
-                </button>
-              </div>
-              <div class="lb-points">
-                <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/5-diamond-I.png" alt="" aria-hidden="true" loading="lazy"/>
-                <span class="lb-points-value">
-                  #text "1336"
-                </span>
-              </div>
-            </div>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "20"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="20" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Goalie Gumba"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Goalie Gumba"
+            </span>
+            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/5-diamond-I.png" alt="" aria-hidden="true" loading="lazy"/>
+            <span class="lb-points">
+              #text "1336"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row" role="listitem">
-            <div class="lb-inner-frame">
-              <div class="lb-rank-cell">
-                <span class="lb-rank">
-                  #text "21"
-                </span>
-              </div>
-              <div class="lb-player">
-                <button type="button" class="lb-player-trigger" data-player-id="21" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Thunder Boot">
-                  #text "Thunder Boot"
-                </button>
-              </div>
-              <div class="lb-points">
-                <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/5-diamond-I.png" alt="" aria-hidden="true" loading="lazy"/>
-                <span class="lb-points-value">
-                  #text "1303"
-                </span>
-              </div>
-            </div>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "21"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="21" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Thunder Boot"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Thunder Boot"
+            </span>
+            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/5-diamond-I.png" alt="" aria-hidden="true" loading="lazy"/>
+            <span class="lb-points">
+              #text "1303"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row" role="listitem">
-            <div class="lb-inner-frame">
-              <div class="lb-rank-cell">
-                <span class="lb-rank">
-                  #text "22"
-                </span>
-              </div>
-              <div class="lb-player">
-                <button type="button" class="lb-player-trigger" data-player-id="22" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Crystal Cleat">
-                  #text "Crystal Cleat"
-                </button>
-              </div>
-              <div class="lb-points">
-                <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/4-platinum-III.png" alt="" aria-hidden="true" loading="lazy"/>
-                <span class="lb-points-value">
-                  #text "1274"
-                </span>
-              </div>
-            </div>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "22"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="22" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Crystal Cleat"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Crystal Cleat"
+            </span>
+            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/4-platinum-III.png" alt="" aria-hidden="true" loading="lazy"/>
+            <span class="lb-points">
+              #text "1274"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row" role="listitem">
-            <div class="lb-inner-frame">
-              <div class="lb-rank-cell">
-                <span class="lb-rank">
-                  #text "23"
-                </span>
-              </div>
-              <div class="lb-player">
-                <button type="button" class="lb-player-trigger" data-player-id="23" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Lava Lob">
-                  #text "Lava Lob"
-                </button>
-              </div>
-              <div class="lb-points">
-                <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/4-platinum-III.png" alt="" aria-hidden="true" loading="lazy"/>
-                <span class="lb-points-value">
-                  #text "1252"
-                </span>
-              </div>
-            </div>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "23"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="23" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Lava Lob"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Lava Lob"
+            </span>
+            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/4-platinum-III.png" alt="" aria-hidden="true" loading="lazy"/>
+            <span class="lb-points">
+              #text "1252"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row" role="listitem">
-            <div class="lb-inner-frame">
-              <div class="lb-rank-cell">
-                <span class="lb-rank">
-                  #text "24"
-                </span>
-              </div>
-              <div class="lb-player">
-                <button type="button" class="lb-player-trigger" data-player-id="24" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Sand Tomb Sam">
-                  #text "Sand Tomb Sam"
-                </button>
-              </div>
-              <div class="lb-points">
-                <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/4-platinum-II.png" alt="" aria-hidden="true" loading="lazy"/>
-                <span class="lb-points-value">
-                  #text "1221"
-                </span>
-              </div>
-            </div>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "24"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="24" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Sand Tomb Sam"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Sand Tomb Sam"
+            </span>
+            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/4-platinum-II.png" alt="" aria-hidden="true" loading="lazy"/>
+            <span class="lb-points">
+              #text "1221"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row" role="listitem">
-            <div class="lb-inner-frame">
-              <div class="lb-rank-cell">
-                <span class="lb-rank">
-                  #text "25"
-                </span>
-              </div>
-              <div class="lb-player">
-                <button type="button" class="lb-player-trigger" data-player-id="25" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Stormship Sky">
-                  #text "Stormship Sky"
-                </button>
-              </div>
-              <div class="lb-points">
-                <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/4-platinum-II.png" alt="" aria-hidden="true" loading="lazy"/>
-                <span class="lb-points-value">
-                  #text "1189"
-                </span>
-              </div>
-            </div>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "25"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="25" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Stormship Sky"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Stormship Sky"
+            </span>
+            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/4-platinum-II.png" alt="" aria-hidden="true" loading="lazy"/>
+            <span class="lb-points">
+              #text "1189"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row" role="listitem">
-            <div class="lb-inner-frame">
-              <div class="lb-rank-cell">
-                <span class="lb-rank">
-                  #text "26"
-                </span>
-              </div>
-              <div class="lb-player">
-                <button type="button" class="lb-player-trigger" data-player-id="26" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Galactic Goal">
-                  #text "Galactic Goal"
-                </button>
-              </div>
-              <div class="lb-points">
-                <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/4-platinum-II.png" alt="" aria-hidden="true" loading="lazy"/>
-                <span class="lb-points-value">
-                  #text "1166"
-                </span>
-              </div>
-            </div>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "26"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="26" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Galactic Goal"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Galactic Goal"
+            </span>
+            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/4-platinum-II.png" alt="" aria-hidden="true" loading="lazy"/>
+            <span class="lb-points">
+              #text "1166"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row" role="listitem">
-            <div class="lb-inner-frame">
-              <div class="lb-rank-cell">
-                <span class="lb-rank">
-                  #text "27"
-                </span>
-              </div>
-              <div class="lb-player">
-                <button type="button" class="lb-player-trigger" data-player-id="27" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Vice Versa">
-                  #text "Vice Versa"
-                </button>
-              </div>
-              <div class="lb-points">
-                <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/4-platinum-I.png" alt="" aria-hidden="true" loading="lazy"/>
-                <span class="lb-points-value">
-                  #text "1130"
-                </span>
-              </div>
-            </div>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "27"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="27" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Vice Versa"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Vice Versa"
+            </span>
+            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/4-platinum-I.png" alt="" aria-hidden="true" loading="lazy"/>
+            <span class="lb-points">
+              #text "1130"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row" role="listitem">
-            <div class="lb-inner-frame">
-              <div class="lb-rank-cell">
-                <span class="lb-rank">
-                  #text "28"
-                </span>
-              </div>
-              <div class="lb-player">
-                <button type="button" class="lb-player-trigger" data-player-id="28" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Dump Truck Dan">
-                  #text "Dump Truck Dan"
-                </button>
-              </div>
-              <div class="lb-points">
-                <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/4-platinum-I.png" alt="" aria-hidden="true" loading="lazy"/>
-                <span class="lb-points-value">
-                  #text "1105"
-                </span>
-              </div>
-            </div>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "28"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="28" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Dump Truck Dan"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Dump Truck Dan"
+            </span>
+            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/4-platinum-I.png" alt="" aria-hidden="true" loading="lazy"/>
+            <span class="lb-points">
+              #text "1105"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row" role="listitem">
-            <div class="lb-inner-frame">
-              <div class="lb-rank-cell">
-                <span class="lb-rank">
-                  #text "29"
-                </span>
-              </div>
-              <div class="lb-player">
-                <button type="button" class="lb-player-trigger" data-player-id="29" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Wasteland Will">
-                  #text "Wasteland Will"
-                </button>
-              </div>
-              <div class="lb-points">
-                <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/3-gold-III.png" alt="" aria-hidden="true" loading="lazy"/>
-                <span class="lb-points-value">
-                  #text "1069"
-                </span>
-              </div>
-            </div>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "29"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="29" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Wasteland Will"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Wasteland Will"
+            </span>
+            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/3-gold-III.png" alt="" aria-hidden="true" loading="lazy"/>
+            <span class="lb-points">
+              #text "1069"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row" role="listitem">
-            <div class="lb-inner-frame">
-              <div class="lb-rank-cell">
-                <span class="lb-rank">
-                  #text "30"
-                </span>
-              </div>
-              <div class="lb-player">
-                <button type="button" class="lb-player-trigger" data-player-id="30" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Classroom Kid">
-                  #text "Classroom Kid"
-                </button>
-              </div>
-              <div class="lb-points">
-                <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/3-gold-III.png" alt="" aria-hidden="true" loading="lazy"/>
-                <span class="lb-points-value">
-                  #text "1041"
-                </span>
-              </div>
-            </div>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "30"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="30" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Classroom Kid"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Classroom Kid"
+            </span>
+            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/3-gold-III.png" alt="" aria-hidden="true" loading="lazy"/>
+            <span class="lb-points">
+              #text "1041"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row" role="listitem">
-            <div class="lb-inner-frame">
-              <div class="lb-rank-cell">
-                <span class="lb-rank">
-                  #text "31"
-                </span>
-              </div>
-              <div class="lb-player">
-                <button type="button" class="lb-player-trigger" data-player-id="31" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Sudden Death">
-                  #text "Sudden Death"
-                </button>
-              </div>
-              <div class="lb-points">
-                <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/3-gold-III.png" alt="" aria-hidden="true" loading="lazy"/>
-                <span class="lb-points-value">
-                  #text "1012"
-                </span>
-              </div>
-            </div>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "31"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="31" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Sudden Death"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Sudden Death"
+            </span>
+            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/3-gold-III.png" alt="" aria-hidden="true" loading="lazy"/>
+            <span class="lb-points">
+              #text "1012"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row" role="listitem">
-            <div class="lb-inner-frame">
-              <div class="lb-rank-cell">
-                <span class="lb-rank">
-                  #text "32"
-                </span>
-              </div>
-              <div class="lb-player">
-                <button type="button" class="lb-player-trigger" data-player-id="32" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Results Rita">
-                  #text "Results Rita"
-                </button>
-              </div>
-              <div class="lb-points">
-                <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/3-gold-II.png" alt="" aria-hidden="true" loading="lazy"/>
-                <span class="lb-points-value">
-                  #text "989"
-                </span>
-              </div>
-            </div>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "32"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="32" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Results Rita"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Results Rita"
+            </span>
+            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/3-gold-II.png" alt="" aria-hidden="true" loading="lazy"/>
+            <span class="lb-points">
+              #text "989"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row" role="listitem">
-            <div class="lb-inner-frame">
-              <div class="lb-rank-cell">
-                <span class="lb-rank">
-                  #text "33"
-                </span>
-              </div>
-              <div class="lb-player">
-                <button type="button" class="lb-player-trigger" data-player-id="33" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Credits Carl">
-                  #text "Credits Carl"
-                </button>
-              </div>
-              <div class="lb-points">
-                <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/3-gold-II.png" alt="" aria-hidden="true" loading="lazy"/>
-                <span class="lb-points-value">
-                  #text "961"
-                </span>
-              </div>
-            </div>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "33"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="33" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Credits Carl"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Credits Carl"
+            </span>
+            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/3-gold-II.png" alt="" aria-hidden="true" loading="lazy"/>
+            <span class="lb-points">
+              #text "961"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row" role="listitem">
-            <div class="lb-inner-frame">
-              <div class="lb-rank-cell">
-                <span class="lb-rank">
-                  #text "34"
-                </span>
-              </div>
-              <div class="lb-player">
-                <button type="button" class="lb-player-trigger" data-player-id="34" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Pause Menu">
-                  #text "Pause Menu"
-                </button>
-              </div>
-              <div class="lb-points">
-                <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/3-gold-II.png" alt="" aria-hidden="true" loading="lazy"/>
-                <span class="lb-points-value">
-                  #text "935"
-                </span>
-              </div>
-            </div>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "34"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="34" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Pause Menu"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Pause Menu"
+            </span>
+            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/3-gold-II.png" alt="" aria-hidden="true" loading="lazy"/>
+            <span class="lb-points">
+              #text "935"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row" role="listitem">
-            <div class="lb-inner-frame">
-              <div class="lb-rank-cell">
-                <span class="lb-rank">
-                  #text "35"
-                </span>
-              </div>
-              <div class="lb-player">
-                <button type="button" class="lb-player-trigger" data-player-id="35" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Loading Lou">
-                  #text "Loading Lou"
-                </button>
-              </div>
-              <div class="lb-points">
-                <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/3-gold-I.png" alt="" aria-hidden="true" loading="lazy"/>
-                <span class="lb-points-value">
-                  #text "902"
-                </span>
-              </div>
-            </div>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "35"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="35" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Loading Lou"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Loading Lou"
+            </span>
+            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/3-gold-I.png" alt="" aria-hidden="true" loading="lazy"/>
+            <span class="lb-points">
+              #text "902"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row" role="listitem">
-            <div class="lb-inner-frame">
-              <div class="lb-rank-cell">
-                <span class="lb-rank">
-                  #text "36"
-                </span>
-              </div>
-              <div class="lb-player">
-                <button type="button" class="lb-player-trigger" data-player-id="36" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Header Hank">
-                  #text "Header Hank"
-                </button>
-              </div>
-              <div class="lb-points">
-                <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/3-gold-I.png" alt="" aria-hidden="true" loading="lazy"/>
-                <span class="lb-points-value">
-                  #text "867"
-                </span>
-              </div>
-            </div>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "36"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="36" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Header Hank"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Header Hank"
+            </span>
+            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/3-gold-I.png" alt="" aria-hidden="true" loading="lazy"/>
+            <span class="lb-points">
+              #text "867"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row" role="listitem">
-            <div class="lb-inner-frame">
-              <div class="lb-rank-cell">
-                <span class="lb-rank">
-                  #text "37"
-                </span>
-              </div>
-              <div class="lb-player">
-                <button type="button" class="lb-player-trigger" data-player-id="37" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Volley Vera">
-                  #text "Volley Vera"
-                </button>
-              </div>
-              <div class="lb-points">
-                <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/2-silver-III.png" alt="" aria-hidden="true" loading="lazy"/>
-                <span class="lb-points-value">
-                  #text "837"
-                </span>
-              </div>
-            </div>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "37"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="37" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Volley Vera"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Volley Vera"
+            </span>
+            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/2-silver-III.png" alt="" aria-hidden="true" loading="lazy"/>
+            <span class="lb-points">
+              #text "837"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row" role="listitem">
-            <div class="lb-inner-frame">
-              <div class="lb-rank-cell">
-                <span class="lb-rank">
-                  #text "38"
-                </span>
-              </div>
-              <div class="lb-player">
-                <button type="button" class="lb-player-trigger" data-player-id="38" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Bicycle Ben">
-                  #text "Bicycle Ben"
-                </button>
-              </div>
-              <div class="lb-points">
-                <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/2-silver-III.png" alt="" aria-hidden="true" loading="lazy"/>
-                <span class="lb-points-value">
-                  #text "816"
-                </span>
-              </div>
-            </div>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "38"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="38" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Bicycle Ben"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Bicycle Ben"
+            </span>
+            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/2-silver-III.png" alt="" aria-hidden="true" loading="lazy"/>
+            <span class="lb-points">
+              #text "816"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row" role="listitem">
-            <div class="lb-inner-frame">
-              <div class="lb-rank-cell">
-                <span class="lb-rank">
-                  #text "39"
-                </span>
-              </div>
-              <div class="lb-player">
-                <button type="button" class="lb-player-trigger" data-player-id="39" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Nutmeg Nora">
-                  #text "Nutmeg Nora"
-                </button>
-              </div>
-              <div class="lb-points">
-                <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/2-silver-III.png" alt="" aria-hidden="true" loading="lazy"/>
-                <span class="lb-points-value">
-                  #text "782"
-                </span>
-              </div>
-            </div>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "39"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="39" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Nutmeg Nora"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Nutmeg Nora"
+            </span>
+            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/2-silver-III.png" alt="" aria-hidden="true" loading="lazy"/>
+            <span class="lb-points">
+              #text "782"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row" role="listitem">
-            <div class="lb-inner-frame">
-              <div class="lb-rank-cell">
-                <span class="lb-rank">
-                  #text "40"
-                </span>
-              </div>
-              <div class="lb-player">
-                <button type="button" class="lb-player-trigger" data-player-id="40" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Penalty Pete">
-                  #text "Penalty Pete"
-                </button>
-              </div>
-              <div class="lb-points">
-                <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/2-silver-II.png" alt="" aria-hidden="true" loading="lazy"/>
-                <span class="lb-points-value">
-                  #text "756"
-                </span>
-              </div>
-            </div>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "40"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="40" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Penalty Pete"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Penalty Pete"
+            </span>
+            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/2-silver-II.png" alt="" aria-hidden="true" loading="lazy"/>
+            <span class="lb-points">
+              #text "756"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row" role="listitem">
-            <div class="lb-inner-frame">
-              <div class="lb-rank-cell">
-                <span class="lb-rank">
-                  #text "41"
-                </span>
-              </div>
-              <div class="lb-player">
-                <button type="button" class="lb-player-trigger" data-player-id="41" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Offside Olly">
-                  #text "Offside Olly"
-                </button>
-              </div>
-              <div class="lb-points">
-                <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/2-silver-II.png" alt="" aria-hidden="true" loading="lazy"/>
-                <span class="lb-points-value">
-                  #text "728"
-                </span>
-              </div>
-            </div>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "41"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="41" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Offside Olly"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Offside Olly"
+            </span>
+            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/2-silver-II.png" alt="" aria-hidden="true" loading="lazy"/>
+            <span class="lb-points">
+              #text "728"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row" role="listitem">
-            <div class="lb-inner-frame">
-              <div class="lb-rank-cell">
-                <span class="lb-rank">
-                  #text "42"
-                </span>
-              </div>
-              <div class="lb-player">
-                <button type="button" class="lb-player-trigger" data-player-id="42" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Corner Cora">
-                  #text "Corner Cora"
-                </button>
-              </div>
-              <div class="lb-points">
-                <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/2-silver-I.png" alt="" aria-hidden="true" loading="lazy"/>
-                <span class="lb-points-value">
-                  #text "696"
-                </span>
-              </div>
-            </div>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "42"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="42" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Corner Cora"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Corner Cora"
+            </span>
+            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/2-silver-I.png" alt="" aria-hidden="true" loading="lazy"/>
+            <span class="lb-points">
+              #text "696"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row" role="listitem">
-            <div class="lb-inner-frame">
-              <div class="lb-rank-cell">
-                <span class="lb-rank">
-                  #text "43"
-                </span>
-              </div>
-              <div class="lb-player">
-                <button type="button" class="lb-player-trigger" data-player-id="43" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Free Kick Finn">
-                  #text "Free Kick Finn"
-                </button>
-              </div>
-              <div class="lb-points">
-                <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/2-silver-I.png" alt="" aria-hidden="true" loading="lazy"/>
-                <span class="lb-points-value">
-                  #text "665"
-                </span>
-              </div>
-            </div>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "43"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="43" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Free Kick Finn"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Free Kick Finn"
+            </span>
+            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/2-silver-I.png" alt="" aria-hidden="true" loading="lazy"/>
+            <span class="lb-points">
+              #text "665"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row" role="listitem">
-            <div class="lb-inner-frame">
-              <div class="lb-rank-cell">
-                <span class="lb-rank">
-                  #text "44"
-                </span>
-              </div>
-              <div class="lb-player">
-                <button type="button" class="lb-player-trigger" data-player-id="44" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Throw-in Theo">
-                  #text "Throw-in Theo"
-                </button>
-              </div>
-              <div class="lb-points">
-                <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/2-silver-I.png" alt="" aria-hidden="true" loading="lazy"/>
-                <span class="lb-points-value">
-                  #text "644"
-                </span>
-              </div>
-            </div>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "44"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="44" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Throw-in Theo"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Throw-in Theo"
+            </span>
+            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/2-silver-I.png" alt="" aria-hidden="true" loading="lazy"/>
+            <span class="lb-points">
+              #text "644"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row" role="listitem">
-            <div class="lb-inner-frame">
-              <div class="lb-rank-cell">
-                <span class="lb-rank">
-                  #text "45"
-                </span>
-              </div>
-              <div class="lb-player">
-                <button type="button" class="lb-player-trigger" data-player-id="45" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Extra Time Eve">
-                  #text "Extra Time Eve"
-                </button>
-              </div>
-              <div class="lb-points">
-                <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/1-bronze-III.png" alt="" aria-hidden="true" loading="lazy"/>
-                <span class="lb-points-value">
-                  #text "615"
-                </span>
-              </div>
-            </div>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "45"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="45" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Extra Time Eve"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Extra Time Eve"
+            </span>
+            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/1-bronze-III.png" alt="" aria-hidden="true" loading="lazy"/>
+            <span class="lb-points">
+              #text "615"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row" role="listitem">
-            <div class="lb-inner-frame">
-              <div class="lb-rank-cell">
-                <span class="lb-rank">
-                  #text "46"
-                </span>
-              </div>
-              <div class="lb-player">
-                <button type="button" class="lb-player-trigger" data-player-id="46" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Golden Goal Gus">
-                  #text "Golden Goal Gus"
-                </button>
-              </div>
-              <div class="lb-points">
-                <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/1-bronze-III.png" alt="" aria-hidden="true" loading="lazy"/>
-                <span class="lb-points-value">
-                  #text "587"
-                </span>
-              </div>
-            </div>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "46"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="46" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Golden Goal Gus"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Golden Goal Gus"
+            </span>
+            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/1-bronze-III.png" alt="" aria-hidden="true" loading="lazy"/>
+            <span class="lb-points">
+              #text "587"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row" role="listitem">
-            <div class="lb-inner-frame">
-              <div class="lb-rank-cell">
-                <span class="lb-rank">
-                  #text "47"
-                </span>
-              </div>
-              <div class="lb-player">
-                <button type="button" class="lb-player-trigger" data-player-id="47" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Hat-trick Hal">
-                  #text "Hat-trick Hal"
-                </button>
-              </div>
-              <div class="lb-points">
-                <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/1-bronze-III.png" alt="" aria-hidden="true" loading="lazy"/>
-                <span class="lb-points-value">
-                  #text "553"
-                </span>
-              </div>
-            </div>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "47"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="47" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Hat-trick Hal"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Hat-trick Hal"
+            </span>
+            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/1-bronze-III.png" alt="" aria-hidden="true" loading="lazy"/>
+            <span class="lb-points">
+              #text "553"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row" role="listitem">
-            <div class="lb-inner-frame">
-              <div class="lb-rank-cell">
-                <span class="lb-rank">
-                  #text "48"
-                </span>
-              </div>
-              <div class="lb-player">
-                <button type="button" class="lb-player-trigger" data-player-id="48" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Last Minute Lin">
-                  #text "Last Minute Lin"
-                </button>
-              </div>
-              <div class="lb-points">
-                <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/1-bronze-II.png" alt="" aria-hidden="true" loading="lazy"/>
-                <span class="lb-points-value">
-                  #text "529"
-                </span>
-              </div>
-            </div>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "48"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="48" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Last Minute Lin"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Last Minute Lin"
+            </span>
+            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/1-bronze-II.png" alt="" aria-hidden="true" loading="lazy"/>
+            <span class="lb-points">
+              #text "529"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
         </div>
         <p id="leaderboard-empty" class="leaderboard-empty" hidden="">

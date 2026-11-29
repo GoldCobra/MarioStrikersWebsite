@@ -83,55 +83,49 @@
         <section class="leaderboard-block players-list-block events-list-block">
           <section class="leaderboard-list players-list events-list" role="list" aria-label="Current tournaments">
             <article class="lb-row players-row events-row" role="listitem">
-              <a class="events-row-link" href="/community-tournaments" target="_blank" rel="noopener noreferrer" aria-label="Open Discord channel for SAMPLE TRAINING CUP">
-                <div class="lb-inner-frame players-inner-frame">
-                  <div class="lb-rank-cell players-flag-cell" aria-hidden="true">
-                    <span class="players-flag-slot">
-                      <img class="events-game-ball" src="/assets/games/msblball.png" alt="" aria-hidden="true" data-on-error="remove"/>
-                    </span>
-                  </div>
-                  <span class="lb-player players-name events-name">
-                    <span class="players-name-text events-name-text">
-                      #text "SAMPLE TRAINING CUP"
-                    </span>
-                  </span>
-                  <div class="lb-points players-points-spacer events-points-spacer" aria-hidden="true"/>
-                </div>
+              <span class="lb-row-box" aria-hidden="true"/>
+              <span class="lb-rank-field" aria-hidden="true"/>
+              <a class="lb-row-action events-row-link" href="/community-tournaments" target="_blank" rel="noopener noreferrer" aria-label="Open Discord channel for SAMPLE TRAINING CUP">
+                <span class="lb-rank-slot">
+                  <img class="events-game-ball" src="/assets/games/msblball.png" alt="" aria-hidden="true" data-on-error="remove"/>
+                </span>
               </a>
+              <span class="lb-player" aria-hidden="true">
+                #text "SAMPLE TRAINING CUP"
+              </span>
+              <span class="lb-select" aria-hidden="true">
+                <span/>
+              </span>
             </article>
             <article class="lb-row players-row events-row" role="listitem">
-              <a class="events-row-link" href="/community-tournaments" target="_blank" rel="noopener noreferrer" aria-label="Open Discord channel for DEMO CHARGED CLASSIC">
-                <div class="lb-inner-frame players-inner-frame">
-                  <div class="lb-rank-cell players-flag-cell" aria-hidden="true">
-                    <span class="players-flag-slot">
-                      <img class="events-game-ball" src="/assets/games/mscball.png" alt="" aria-hidden="true" data-on-error="remove"/>
-                    </span>
-                  </div>
-                  <span class="lb-player players-name events-name">
-                    <span class="players-name-text events-name-text">
-                      #text "DEMO CHARGED CLASSIC"
-                    </span>
-                  </span>
-                  <div class="lb-points players-points-spacer events-points-spacer" aria-hidden="true"/>
-                </div>
+              <span class="lb-row-box" aria-hidden="true"/>
+              <span class="lb-rank-field" aria-hidden="true"/>
+              <a class="lb-row-action events-row-link" href="/community-tournaments" target="_blank" rel="noopener noreferrer" aria-label="Open Discord channel for DEMO CHARGED CLASSIC">
+                <span class="lb-rank-slot">
+                  <img class="events-game-ball" src="/assets/games/mscball.png" alt="" aria-hidden="true" data-on-error="remove"/>
+                </span>
               </a>
+              <span class="lb-player" aria-hidden="true">
+                #text "DEMO CHARGED CLASSIC"
+              </span>
+              <span class="lb-select" aria-hidden="true">
+                <span/>
+              </span>
             </article>
             <article class="lb-row players-row events-row" role="listitem">
-              <a class="events-row-link" href="/community-tournaments" target="_blank" rel="noopener noreferrer" aria-label="Open Discord channel for FIXTURE SUPER SERIES">
-                <div class="lb-inner-frame players-inner-frame">
-                  <div class="lb-rank-cell players-flag-cell" aria-hidden="true">
-                    <span class="players-flag-slot">
-                      <img class="events-game-ball" src="/assets/games/smsball.png" alt="" aria-hidden="true" data-on-error="remove"/>
-                    </span>
-                  </div>
-                  <span class="lb-player players-name events-name">
-                    <span class="players-name-text events-name-text">
-                      #text "FIXTURE SUPER SERIES"
-                    </span>
-                  </span>
-                  <div class="lb-points players-points-spacer events-points-spacer" aria-hidden="true"/>
-                </div>
+              <span class="lb-row-box" aria-hidden="true"/>
+              <span class="lb-rank-field" aria-hidden="true"/>
+              <a class="lb-row-action events-row-link" href="/community-tournaments" target="_blank" rel="noopener noreferrer" aria-label="Open Discord channel for FIXTURE SUPER SERIES">
+                <span class="lb-rank-slot">
+                  <img class="events-game-ball" src="/assets/games/smsball.png" alt="" aria-hidden="true" data-on-error="remove"/>
+                </span>
               </a>
+              <span class="lb-player" aria-hidden="true">
+                #text "FIXTURE SUPER SERIES"
+              </span>
+              <span class="lb-select" aria-hidden="true">
+                <span/>
+              </span>
             </article>
           </section>
         </section>

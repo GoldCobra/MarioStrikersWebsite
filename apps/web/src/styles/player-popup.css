@@ -3,9 +3,12 @@ body.player-popup-open {
   overflow: hidden;
 }
 
-/* The popup opens once the profile has loaded (player-popup.ts); until then the clicked name pulses. */
+/* The popup opens once the profile has loaded (player-popup.ts); until then the clicked row's name pulses. */
 :is(.players-name-trigger, .lb-player-trigger)[aria-busy="true"] {
   cursor: progress;
+}
+
+.lb-row:has(> [aria-busy="true"]) .lb-player {
   animation: player-popup-loading 0.7s ease-in-out infinite alternate;
 }
 
@@ -16,7 +19,7 @@ body.player-popup-open {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :is(.players-name-trigger, .lb-player-trigger)[aria-busy="true"] {
+  .lb-row:has(> [aria-busy="true"]) .lb-player {
     animation: none;
     opacity: 0.6;
   }

@@ -150,6 +150,17 @@ const STATES: VisualState[] = [
     act: (page) => clickAndSettle(page, ".lb-player-trigger[data-player-id]"),
   },
   { name: "whr-popup", path: "/msc-whr", act: (page) => clickAndSettle(page, ".lb-player-trigger[data-player-id]") },
+  // Signed in, the sample member's own row (first in MSBL ELO 1v1) has the game's cyan own-rank look.
+  { name: "leaderboard-own-row", path: "/msbl-elo1v1", login: "linked" },
+  {
+    // A row under the pointer shows the game's selection brackets at both ends.
+    name: "leaderboard-row-hover",
+    path: "/msbl-elo1v1",
+    act: async (page) => {
+      await page.locator("#leaderboard-list .lb-row").nth(4).hover();
+      await settle(page);
+    },
+  },
   {
     name: "club-popup",
     path: "/msbl-striker-clubs",

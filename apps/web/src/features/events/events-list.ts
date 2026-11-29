@@ -4,6 +4,7 @@
 import { escapeHtml } from "@ms/shared/html";
 import { toText } from "@ms/shared/text";
 import { fetchJson } from "../../lib/api.ts";
+import { rowMarkup } from "../leaderboards/row.ts";
 
 interface CommunityEvent {
   readonly display_name?: unknown;
@@ -12,29 +13,22 @@ interface CommunityEvent {
   readonly image_url?: unknown;
 }
 
+/** A row of the list: the game's ball where the rank stands, the event's name; the row links to its channel. */
 function rowHtml(event: CommunityEvent | null | undefined): string {
   const url = toText(event?.url).trim();
   if (!url) return "";
-  const name = toText(event?.display_name || event?.name).trim() || "EVENT";
+  const name = escapeHtml(toText(event?.display_name || event?.name).trim() || "EVENT");
   const imageUrl = toText(event?.image_url).trim();
-  const icon = imageUrl
-    ? `<img class="events-game-ball" src="${escapeHtml(imageUrl)}" alt="" aria-hidden="true" data-on-error="remove">`
+  const ball = imageUrl
+    ? `<span class="lb-rank-slot"><img class="events-game-ball" src="${escapeHtml(imageUrl)}" alt="" aria-hidden="true" data-on-error="remove"></span>`
     : "";
-  return [
-    '<article class="lb-row players-row events-row" role="listitem">',
-    `<a class="events-row-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" aria-label="Open Discord channel for ${escapeHtml(name)}">`,
-    '<div class="lb-inner-frame players-inner-frame">',
-    '<div class="lb-rank-cell players-flag-cell" aria-hidden="true">',
-    `<span class="players-flag-slot">${icon}</span>`,
-    "</div>",
-    '<span class="lb-player players-name events-name">',
-    `<span class="players-name-text events-name-text">${escapeHtml(name)}</span>`,
-    "</span>",
-    '<div class="lb-points players-points-spacer events-points-spacer" aria-hidden="true"></div>',
-    "</div>",
-    "</a>",
-    "</article>",
-  ].join("");
+  return rowMarkup(
+    "lb-row players-row events-row",
+    [
+      `<a class="lb-row-action events-row-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" aria-label="Open Discord channel for ${name}">${ball}</a>`,
+      `<span class="lb-player" aria-hidden="true">${name}</span>`,
+    ].join(""),
+  );
 }
 
 export async function initEventsList(mount: HTMLElement): Promise<void> {

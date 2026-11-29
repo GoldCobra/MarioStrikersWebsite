@@ -4,14 +4,8 @@
 
 import { escapeHtml } from "@ms/shared/html";
 import { isAccountPage } from "@ms/shared/site/page-state";
+import { authStatus, type AuthUser } from "../../lib/auth.ts";
 import { initTabsGroup } from "../tabs/tabs-engine.ts";
-
-interface DiscordUser {
-  readonly id?: string;
-  readonly username?: string;
-  readonly global_name?: string;
-  readonly avatar?: string;
-}
 
 const LEGACY_SUBMENU_ROUTES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   games: { msbl: "msbl", msc: "msc", sms: "sms" },
@@ -123,7 +117,7 @@ function scheduleInitialPrefetch(): void {
 }
 
 /** The member's Discord avatar; Discord's default one ((id >> 22) % 6) when they have set none. */
-function discordAvatarUrl(user: DiscordUser): string {
+function discordAvatarUrl(user: AuthUser): string {
   const id = (user.id ?? "").trim();
   const avatar = (user.avatar ?? "").trim();
   if (!/^\d{15,20}$/.test(id)) return "";
@@ -191,12 +185,7 @@ function logout(account: Account, item: Element): void {
  * the navigation's transform would hold a fixed menu inside the header, which clips it. It is built once,
  * with every entry, before it can be opened, so no entry appears later.
  */
-function showSignedIn(
-  link: HTMLAnchorElement,
-  user: DiscordUser,
-  links: readonly AccountLink[],
-  myClub: boolean,
-): void {
+function showSignedIn(link: HTMLAnchorElement, user: AuthUser, links: readonly AccountLink[], myClub: boolean): void {
   const name = (user.global_name || user.username || "your account").trim();
   const button = document.createElement("button");
   button.type = "button";
@@ -295,19 +284,10 @@ function showFixtureNotice(): void {
 /** The login button (site-shell.ts) stays a link to the Discord login unless the visitor is signed in. */
 function initAccount(link: HTMLAnchorElement | null): void {
   if (!link) return;
-  fetch("/api/auth/me", { credentials: "same-origin", headers: { Accept: "application/json" } })
-    .then((response) => {
-      if (!response.ok) throw new Error("Auth status failed.");
-      if (response.headers.get("X-Data-Source") === "fixtures") showFixtureNotice();
-      return response.json() as Promise<{
-        authenticated?: boolean;
-        user?: DiscordUser;
-        account_links?: unknown;
-        my_club?: unknown;
-      } | null>;
-    })
+  authStatus()
     .then((payload) => {
-      if (!payload?.authenticated) return;
+      if (payload.fixtures) showFixtureNotice();
+      if (!payload.authenticated) return;
       const links: AccountLink[] = Array.isArray(payload.account_links)
         ? payload.account_links.filter(
             (entry: unknown): entry is AccountLink => typeof entry === "object" && entry !== null,
