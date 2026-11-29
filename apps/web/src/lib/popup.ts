@@ -1,6 +1,7 @@
 // A dialog mounted from its HTML template on first use (the feature's *-popup.html, bundled with its code):
 // named slots (data-slot) and lists (data-list) to fill, a status line for loading and errors, close
-// buttons, Escape, and focus kept inside while it is open. The player and the club popup are built on it.
+// buttons, Escape, focus kept inside while it is open, and its card on whole pixels. The player and the club
+// popup are built on it.
 
 export interface PopupOptions {
   /** The popup's markup: one root element, hidden until opened. */
@@ -38,6 +39,20 @@ export function templateView(root: HTMLElement): TemplateView {
       if (node) node.textContent = value;
     },
   };
+}
+
+/**
+ * Moves a card onto whole device pixels. The overlay centres the card, so its top often falls inside a pixel,
+ * and where inside depends on the card's height. The browser then rounds the text and the images in it each
+ * its own way: a flag beside a name sat up to two pixels higher in one profile than in the next. Shifted by
+ * that remainder (position: relative), every card renders alike.
+ */
+export function snapToDevicePixels(card: HTMLElement): void {
+  card.style.top = "";
+  const ratio = window.devicePixelRatio || 1;
+  const top = card.getBoundingClientRect().top * ratio;
+  const shift = (Math.round(top) - top) / ratio;
+  if (Math.abs(shift) > 0.001) card.style.top = `${shift}px`;
 }
 
 function focusableControls(card: Element): HTMLElement[] {
@@ -91,6 +106,15 @@ export class TemplatePopup implements TemplateView {
       if (event.target instanceof Element && event.target.closest("[data-action='popup-close']")) requestClose(event);
     });
     this.bindKeyboard();
+    // The card is centred again whenever it or the window changes size: keep it on whole pixels.
+    const card = root.querySelector<HTMLElement>(".popup-card");
+    if (card) {
+      const snap = (): void => {
+        if (this.isOpen) snapToDevicePixels(card);
+      };
+      new ResizeObserver(snap).observe(card);
+      window.addEventListener("resize", snap);
+    }
     return root;
   }
 
@@ -113,6 +137,8 @@ export class TemplatePopup implements TemplateView {
     this.root.setAttribute("aria-hidden", "false");
     this.isOpen = true;
     document.body.classList.add(this.options.openClass);
+    const card = this.root.querySelector<HTMLElement>(".popup-card");
+    if (card) snapToDevicePixels(card);
     this.root.querySelector<HTMLElement>(this.options.closeButtonSelector)?.focus({ preventScroll: true });
   }
 

@@ -90,10 +90,12 @@ and the MSC profile menu). Plain text choices stay native `<select>`s.
 share one row: a port of the player rows of Mario Strikers: Battle League's
 online leaderboard (`styles/leaderboards.css`, markup from
 `features/leaderboards/row.ts`). Every length is a multiple of the game's layout
-unit (`--u`; a row's box is 60 by 1000 units, as wide as the list allows), with
-the owner's changes: the rank field is as short as the site's former bars' and
-flush with the face, the rows are closer, and names and ratings are centred on
-the face, the ratings in the former bars' size and colour. Shapes and colours
+unit (`--u`, a thousandth of the list's width; the game's box is 60 by 1000
+units), with the owner's changes: the rank field is as short as the site's
+former bars' and flush with the face, the rows are closer, names and ratings are
+centred on the face, the ratings in the former bars' size and colour, and the box
+is 835 units long, centred in the list, so the widest name in the database still
+fits. Shapes and colours
 are CSS, rank, name and points are text, and images are only the badges of
 places 1–3 (narrowed to the shorter field), the end band's mask and the
 selection brackets (`public/assets/leaderboards/row/`). Rank and points are set

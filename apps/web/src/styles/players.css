@@ -14,7 +14,7 @@
 
 /* The players and events lists have no points: a name may run on to where the points would end. */
 .players-list .lb-player {
-  max-width: calc(100% - (181 + 37) * var(--u));
+  max-width: calc(100% - (181 + 37) * var(--u) + 2 * var(--lb-name-ink));
 }
 
 /* A player without activity for 90 days: the box in grey; the visitor's own row stays cyan. */

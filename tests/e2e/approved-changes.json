@@ -118,6 +118,10 @@
         "states/profile-title-edit-*"
       ],
       "reason": "Owner 2026-11-29: every flag is one 3:2 SVG set (country-flag-icons), so the flag next to a name on the Discord card and the profile page and the flags of the profile's country line and list change (a few hundred pixels around each flag, nothing else). New state players-own-row: signed in, the sample member's row in the players list in the game's cyan own-rank look. The rows' own changes (the rank field as short as the former bars' and flush with the face, rows closer, names and points centred on the face, the points in the former bars' size and colour, badges narrowed) fall under the two approvals above for the leaderboard, players and events pages and their popup states. Every other page and state is unchanged."
+    },
+    {
+      "screenshots": ["states/profile-unlinked-*"],
+      "reason": "Owner 2026-11-29: the player's name and flag in the profile banner are centred on its height in every view, nothing nudged by hand (10px above and below, the name trimmed to its capitals, a 20px flag centred on them, the row at least a flag tall), so the banner is 40px instead of 40.2px: the profile page without a flag is 1px shorter and everything below the banner moves up by that fraction. The banner's change on the Discord card and the other profile states, the shorter rows (835 units, centred in the list) and the names' wider clip box fall under the approvals above. Every other page and state is unchanged."
     }
   ]
 }
