@@ -3,13 +3,15 @@
 // the Discord id's key range, so parallel logins wait for each other and reuse the row the first one created, and it
 // logs every creation in dbo.CommandLog. A save reads the profile under update locks, decides and writes in one
 // transaction, and is logged too. The selected title, the player's unlocked titles and their temporary test unlocks
-// are read with the profile; the title catalog comes from its cache.
+// are read with the profile; the title catalog comes from its cache. A new title that Recharged shows, or none,
+// becomes the player's Recharged title as well (dbo.PlayerRechargedTitle, docs/adr/0016).
 
 import { normalizeText } from "@ms/shared/text";
 import type { Database, Queries, Row } from "../../db/database.ts";
 import { sql, t, type Statement } from "../../db/sql.ts";
 import { isUniqueViolation } from "../../lib/sql-errors.ts";
 import { fetchPlayerIdByDiscordId } from "../players/repository.ts";
+import { changesRechargedTitle } from "../recharged/service.ts";
 import { availableTitles, selectedTitle, toTitleOption, type CatalogTitle } from "../titles/availability.ts";
 import type { TitleCatalog } from "../titles/repository.ts";
 import type {
@@ -155,8 +157,11 @@ async function fetchProfile(
   };
 }
 
-/** The writes of a plan as one batch, in the plan's order (kept rows ascending, so no key collides), then the log. */
-function planStatement(playerId: number, plan: ChangePlan, audit: string): Statement {
+/**
+ * The writes of a plan as one batch, in the plan's order (kept rows ascending, so no key collides), then the log. With
+ * `recharged`, the title change is written to the player's Recharged title as well (changesRechargedTitle).
+ */
+function planStatement(playerId: number, plan: ChangePlan, audit: string, recharged: boolean): Statement {
   // A friend code's key: the player's line in one game and region.
   const key = (row: StoredFriendCode): Statement =>
     sql`Player = @playerId AND GameType = ${row.gameType} AND Region = ${t.nvarchar(row.region, 4)}
@@ -178,12 +183,19 @@ function planStatement(playerId: number, plan: ChangePlan, audit: string): State
       VALUES (@playerId, ${row.gameType}, ${row.lineSeq}, ${t.nvarchar(row.region, 4)}, ${t.nvarchar(row.label, 50)},
         ${t.nvarchar(row.code, 17)});`);
   }
-  // A title of "" only removes the selected one.
+  // A title of "" only removes the selected one; with `recharged`, the Recharged one goes the same way.
   if (plan.title !== null) {
     statements.push(sql`DELETE FROM dbo.PlayerActiveTitle WHERE PlayerId = @playerId;`);
     if (plan.title) {
       statements.push(sql`INSERT INTO dbo.PlayerActiveTitle (PlayerId, TitleId)
         SELECT @playerId, t.Id FROM dbo.PlayerTitle t WHERE t.Code = ${t.varchar(plan.title, 64)};`);
+    }
+    if (recharged) {
+      statements.push(sql`DELETE FROM dbo.PlayerRechargedTitle WHERE PlayerId = @playerId;`);
+      if (plan.title) {
+        statements.push(sql`INSERT INTO dbo.PlayerRechargedTitle (PlayerId, TitleId)
+          SELECT @playerId, t.Id FROM dbo.PlayerTitle t WHERE t.Code = ${t.varchar(plan.title, 64)};`);
+      }
     }
   }
   statements.push(
@@ -231,7 +243,10 @@ export function createSqlProfileStore(database: Database, titles: Pick<TitleCata
       return database.transaction(async (tx) => {
         const { profile, taken } = await fetchProfile(tx, playerId, catalog, { lock: true, taken: codes });
         const decision = decide(profile, taken);
-        if (decision.plan) await tx.execute(planStatement(playerId, decision.plan, decision.audit));
+        if (decision.plan) {
+          const recharged = changesRechargedTitle(catalog, decision.plan.title);
+          await tx.execute(planStatement(playerId, decision.plan, decision.audit, recharged));
+        }
         return decision.result;
       });
     },

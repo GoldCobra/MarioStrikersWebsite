@@ -128,11 +128,13 @@ test("a player is read in one batch: the player, the season, the MSC 1v1 rating,
   assert.match(text, /rating\.PlayerId = @playerId AND rating\.GameId = 1 AND rating\.ModeCode = '1v1'/);
   assert.equal(text.match(/season\.IsActive = 1 AND season\.LifecycleStatus = 'active'/g)?.length, 2);
   assert.match(text, /WHERE threshold\.IsActive = 1 AND threshold\.RankNumber = 0;/);
-  // The title as the profile reads it (players/repository.ts PROFILE_TITLES): selected, unlocked, test unlocks.
+  // The Recharged title, read as the profile reads its own (players/repository.ts PROFILE_TITLES): the title, the
+  // unlocks, the test unlocks.
   assert.match(
     text,
-    /SELECT active\.TitleId AS title_id FROM dbo\.PlayerActiveTitle active WHERE active\.PlayerId = @playerId;/,
+    /SELECT recharged\.TitleId AS title_id FROM dbo\.PlayerRechargedTitle recharged WHERE recharged\.PlayerId = @playerId;/,
   );
+  assert.doesNotMatch(text, /PlayerActiveTitle/, "the website's title is not Recharged's");
   assert.match(
     text,
     /SELECT unlock\.TitleId AS title_id FROM dbo\.PlayerTitleUnlock unlock WHERE unlock\.PlayerId = @playerId;/,
@@ -143,7 +145,7 @@ test("a player is read in one batch: the player, the season, the MSC 1v1 rating,
   );
 });
 
-test("the title is the profile's: the selected one while an unlock or a test unlock offers it", async () => {
+test("the title is the Recharged one, while an unlock or a test unlock offers it", async () => {
   let catalogReads = 0;
   const countedTitles = (): Promise<readonly CatalogTitle[]> => {
     catalogReads += 1;
@@ -172,6 +174,117 @@ test("the title is the profile's: the selected one while an unlock or a test unl
   // Selected, but no longer unlocked: none, as on the profile.
   assert.equal(await titleOf([{ title_id: 300 }], [], []), null);
   assert.equal(catalogReads, 3);
+});
+
+/** An MSC title (Recharged shows it) and an MSC season title only an unlock gives. */
+const MSC_TITLE = catalogTitle(281, "MSL 2026 SPRING CHAMPION", {
+  code: "msl-2026-spring-champion-msc",
+  category: TITLE_CATEGORY.msl,
+  categoryName: "MSL Titles",
+  categorySort: 2,
+  gameCode: "MSC",
+});
+const pickTitles = (): Promise<readonly CatalogTitle[]> => Promise.resolve([FREE_TITLE, MSBL_SEASON_TITLE, MSC_TITLE]);
+
+test("the Recharged titles are read in one batch: the selectable ones Recharged shows, and its title", async () => {
+  const db = createFakeDatabase(() => ({
+    sets: [[{ player_id: 223 }], [{ title_id: 281 }], [{ title_id: 300 }, { title_id: 281 }], []],
+  }));
+  assert.deepEqual(await createSqlRechargedStore(db, pickTitles).findTitles(ALICE), {
+    playerId: 223,
+    titles: [MSC_TITLE, FREE_TITLE],
+    selected: MSC_TITLE,
+  });
+  assert.equal(db.statements.length, 1);
+  assert.deepEqual(db.statements[0]?.values, [ALICE]);
+  const text = flat(db.statements[0].text);
+  assert.match(
+    text,
+    /^DECLARE @playerId INT = \(SELECT ID FROM dbo\.Player WHERE DiscordID = @p0\); SELECT @playerId AS player_id WHERE @playerId IS NOT NULL;/,
+  );
+  assert.match(text, /FROM dbo\.PlayerRechargedTitle recharged WHERE recharged\.PlayerId = @playerId;/);
+  assert.match(text, /FROM dbo\.PlayerTitleUnlock unlock WHERE unlock\.PlayerId = @playerId;/);
+  assert.match(text, /FROM dbo\.PlayerTitleTestUnlock test WHERE test\.PlayerId = @playerId;$/);
+
+  const unknown = createFakeDatabase(() => ({ sets: [[], [], [], []] }));
+  assert.equal(await createSqlRechargedStore(unknown, pickTitles).findTitles(BOB), null);
+});
+
+/**
+ * A pick's world: the first batch answers the player, the website's title, the Recharged one, the unlocks and the test
+ * unlocks; the write batch is recorded.
+ */
+function pickDatabase(held: { website?: number; recharged?: number; player?: boolean } = {}) {
+  return createFakeDatabase(({ text }) =>
+    text.includes("UPDLOCK")
+      ? {
+          sets: [
+            held.player === false ? [] : [{ player_id: 223 }],
+            held.website ? [{ title_id: held.website }] : [],
+            held.recharged ? [{ title_id: held.recharged }] : [],
+            [{ title_id: 281 }, { title_id: 300 }],
+            [],
+          ],
+        }
+      : undefined,
+  );
+}
+
+test("a pick locks the player, then both titles, and writes both and the log in one transaction", async () => {
+  const db = pickDatabase({ website: 300, recharged: 281 });
+  assert.equal(
+    await createSqlRechargedStore(db, pickTitles).selectTitle(ALICE, "msl-2026-spring-champion-msc"),
+    "selected",
+  );
+  assert.deepEqual(db.transactions, ["begin", "commit"], "the player's activity counts: no paused trigger");
+  assert.equal(db.statements.length, 2);
+  const [read, write] = db.statements;
+  assert.deepEqual(read?.values, [ALICE]);
+  const locked = flat(read.text);
+  // The player's row first, as the profile editor's save locks it, so the two never deadlock.
+  assert.match(
+    locked,
+    /^DECLARE @playerId INT = \(SELECT ID FROM dbo\.Player WHERE DiscordID = @p0\); SELECT p\.ID AS player_id FROM dbo\.Player p WITH \(UPDLOCK, HOLDLOCK\) WHERE p\.ID = @playerId; SELECT active\.TitleId AS title_id FROM dbo\.PlayerActiveTitle active WITH \(UPDLOCK, HOLDLOCK\) WHERE active\.PlayerId = @playerId; SELECT recharged\.TitleId AS title_id FROM dbo\.PlayerRechargedTitle recharged WITH \(UPDLOCK, HOLDLOCK\) WHERE recharged\.PlayerId = @playerId;/,
+  );
+  assert.equal(
+    flat(write?.text),
+    "DECLARE @playerId INT = @p0; DELETE FROM dbo.PlayerActiveTitle WHERE PlayerId = @playerId; DELETE FROM dbo.PlayerRechargedTitle WHERE PlayerId = @playerId; INSERT INTO dbo.PlayerActiveTitle (PlayerId, TitleId) VALUES (@playerId, @p1); INSERT INTO dbo.PlayerRechargedTitle (PlayerId, TitleId) VALUES (@playerId, @p2); INSERT INTO dbo.CommandLog (Command, Parameters) VALUES (@p3, @p4);",
+  );
+  assert.deepEqual(write?.values.slice(0, 4), [223, 281, 281, "RechargedTitleSelect"]);
+  assert.deepEqual(JSON.parse(String(write.values[4])), {
+    player_id: 223,
+    discord_id: ALICE,
+    source: "recharged",
+    title: { from: "title-300", to: "msl-2026-spring-champion-msc" },
+    recharged_title: { from: "msl-2026-spring-champion-msc", to: "msl-2026-spring-champion-msc" },
+  });
+});
+
+test("none clears both titles; what both hold already, a title Recharged does not offer, or no player write nothing", async () => {
+  const cleared = pickDatabase({ website: 300, recharged: 281 });
+  assert.equal(await createSqlRechargedStore(cleared, pickTitles).selectTitle(ALICE, ""), "selected");
+  const text = flat(cleared.statements[1]?.text);
+  assert.match(
+    text,
+    /DELETE FROM dbo\.PlayerActiveTitle WHERE PlayerId = @playerId; DELETE FROM dbo\.PlayerRechargedTitle WHERE PlayerId = @playerId; INSERT INTO dbo\.CommandLog/,
+  );
+  assert.doesNotMatch(text, /INSERT INTO dbo\.Player(Active|Recharged)Title/);
+  const log = JSON.parse(String(cleared.statements[1]?.values.at(-1))) as { title: unknown };
+  assert.deepEqual(log.title, { from: "title-300", to: "" });
+
+  const cases: [Parameters<typeof pickDatabase>[0], string, string][] = [
+    [{ website: 281, recharged: 281 }, "msl-2026-spring-champion-msc", "unchanged"],
+    [{}, "", "unchanged"],
+    [{ website: 281, recharged: 281 }, "title-300", "unavailable"],
+    [{}, "no-such-title", "unavailable"],
+    [{ player: false }, "msl-2026-spring-champion-msc", "no-player"],
+  ];
+  for (const [held, code, outcome] of cases) {
+    const db = pickDatabase(held);
+    assert.equal(await createSqlRechargedStore(db, pickTitles).selectTitle(ALICE, code), outcome, `${code} ${outcome}`);
+    assert.equal(db.statements.length, 1, `${outcome}: only the read`);
+    assert.deepEqual(db.transactions, ["begin", "commit"]);
+  }
 });
 
 test("an unknown Discord account is null; without an active season there is no rating", async () => {

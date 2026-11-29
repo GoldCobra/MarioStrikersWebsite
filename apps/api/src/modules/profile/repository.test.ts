@@ -3,6 +3,7 @@ import test from "node:test";
 import { createFakeDatabase, type RecordedStatement } from "../../test-support/fake-database.ts";
 import { isUniqueViolation } from "../../lib/sql-errors.ts";
 import { seededCatalog } from "../titles/catalog.ts";
+import type { TitleCatalog } from "../titles/repository.ts";
 import { createSqlProfileStore } from "./repository.ts";
 import type { ChangePlan } from "./service.ts";
 
@@ -28,9 +29,12 @@ function duplicateKeyError(): Error {
 }
 
 /** The batch a save of `plan` writes after reading the profile under update locks. */
-async function writtenBatch(plan: ChangePlan): Promise<RecordedStatement> {
+async function writtenBatch(
+  plan: ChangePlan,
+  titles: Pick<TitleCatalog, "get"> = NO_TITLES,
+): Promise<RecordedStatement> {
   const database = createFakeDatabase(({ text }) => (text.includes("UPDLOCK") ? { sets: PROFILE_SETS } : undefined));
-  await createSqlProfileStore(database, NO_TITLES).saveProfile(223, [], () => ({ plan, audit: "{}", result: "done" }));
+  await createSqlProfileStore(database, titles).saveProfile(223, [], () => ({ plan, audit: "{}", result: "done" }));
   assert.equal(database.statements.length, 2);
   const [, written] = database.statements;
   return { text: flat(written?.text), values: written?.values ?? [] };
@@ -272,6 +276,38 @@ test("a title change replaces the selected title; none removes it; the code is a
   assert.match(removed.text, /DELETE FROM dbo\.PlayerActiveTitle WHERE PlayerId = @playerId;/);
   assert.doesNotMatch(removed.text, /INSERT INTO dbo\.PlayerActiveTitle/);
   assert.doesNotMatch((await writtenBatch({ ...plan, title: null, country: "de" })).text, /PlayerActiveTitle/);
+});
+
+test("a title Recharged shows, or none, is the Recharged title too; an SMS or MSBL title leaves it (docs/adr/0016)", async () => {
+  const plan = { country: null, deletes: [], updates: [], inserts: [] };
+  const catalog = { get: () => Promise.resolve(TITLES) };
+  const msc = await writtenBatch({ ...plan, title: "msl-3-time-world-champion-msc" }, catalog);
+  assert.match(
+    msc.text,
+    /DELETE FROM dbo\.PlayerActiveTitle WHERE PlayerId = @playerId; INSERT INTO dbo\.PlayerActiveTitle \(PlayerId, TitleId\) SELECT @playerId, t\.Id FROM dbo\.PlayerTitle t WHERE t\.Code = @p1; DELETE FROM dbo\.PlayerRechargedTitle WHERE PlayerId = @playerId; INSERT INTO dbo\.PlayerRechargedTitle \(PlayerId, TitleId\) SELECT @playerId, t\.Id FROM dbo\.PlayerTitle t WHERE t\.Code = @p2; INSERT INTO dbo\.CommandLog/,
+  );
+  assert.deepEqual(msc.values.slice(1, 3), ["msl-3-time-world-champion-msc", "msl-3-time-world-champion-msc"]);
+  for (const title of ["og-player", "legacy-rookie"]) {
+    assert.match(
+      (await writtenBatch({ ...plan, title }, catalog)).text,
+      /INSERT INTO dbo\.PlayerRechargedTitle/,
+      title,
+    );
+  }
+  for (const title of ["tournament-winner-sms", "tournament-winner-msbl"]) {
+    const other = await writtenBatch({ ...plan, title }, catalog);
+    assert.match(other.text, /INSERT INTO dbo\.PlayerActiveTitle/, title);
+    assert.doesNotMatch(other.text, /PlayerRechargedTitle/, title);
+  }
+  const none = await writtenBatch({ ...plan, title: "" }, catalog);
+  assert.match(
+    none.text,
+    /DELETE FROM dbo\.PlayerActiveTitle WHERE PlayerId = @playerId; DELETE FROM dbo\.PlayerRechargedTitle WHERE PlayerId = @playerId; INSERT INTO dbo\.CommandLog/,
+  );
+  assert.doesNotMatch(
+    (await writtenBatch({ ...plan, title: null, country: "de" }, catalog)).text,
+    /PlayerRechargedTitle/,
+  );
 });
 
 test("the stored profile has the selected title only while the player can select it", async () => {

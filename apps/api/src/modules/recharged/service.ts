@@ -1,6 +1,7 @@
 // The Recharged API's rules and answers (docs/adr/0016, docs/recharged-api.md), without database code: the fixtures
-// use them too. A player's title and MSC 1v1 rating of the active season, the rank ladder, and match reports: checked,
-// stored once per match id as pending, and read back. Reports are not rated here.
+// use them too. A player's title and MSC 1v1 rating of the active season, the titles they may pick in Recharged and
+// the pick, the rank ladder, and match reports: checked, stored once per match id as pending, and read back. Reports
+// are not rated here.
 
 import { HttpError, badRequest } from "../../http/errors.ts";
 import { titleLook, titleText, type CatalogTitle } from "../titles/availability.ts";
@@ -10,6 +11,8 @@ export const PLACEMENT_MATCHES = 5;
 /** 1 to 64 characters, compared exactly (the column's collation is binary). */
 export const MATCH_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/;
 export const DISCORD_ID = /^\d{15,20}$/;
+/** A title code as dbo.PlayerTitle keeps it: lower-case letters, digits and "-". */
+export const TITLE_CODE = /^[a-z0-9-]{1,64}$/;
 const PLAYED_AT = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?(?:Z|([+-])(\d{2}):(\d{2}))$/;
 const MAX_SCORE = 99;
 const FUTURE_TOLERANCE_MS = 5 * 60 * 1000;
@@ -45,9 +48,24 @@ export interface RechargedPlayerRecord {
   readonly rating: RechargedRating | null;
   /** Rank 0 of the ladder: what a player without a rating has. Null only if the ladder lacks it. */
   readonly unranked: { readonly elo: number; readonly name: string } | null;
-  /** The title the player picked, while they can still select it (titles/availability.ts); null for none. */
+  /**
+   * The player's title in Recharged (dbo.PlayerRechargedTitle), while they can still select it
+   * (titles/availability.ts); null for none.
+   */
   readonly title: CatalogTitle | null;
 }
+
+/** The titles a player may pick in Recharged, and the one they show there. */
+export interface RechargedTitleChoice {
+  readonly playerId: number;
+  /** The titles they can select that Recharged shows (rechargedTitles), in the website's list order. */
+  readonly titles: readonly CatalogTitle[];
+  /** Their title in Recharged, one of `titles`; null for none. */
+  readonly selected: CatalogTitle | null;
+}
+
+/** How a pick in Recharged ended: written, already held, refused (not one of the player's titles), or no player. */
+export type TitleSelection = "selected" | "unchanged" | "unavailable" | "no-player";
 
 export interface RankRecord {
   readonly rankNumber: number;
@@ -78,6 +96,13 @@ export interface StoredMatchReport extends MatchReport {
 export interface RechargedStore {
   /** Null when no player is linked to the Discord account. */
   findPlayer(discordId: string): Promise<RechargedPlayerRecord | null>;
+  /** The titles the player may pick in Recharged; null when no player is linked to the Discord account. */
+  findTitles(discordId: string): Promise<RechargedTitleChoice | null>;
+  /**
+   * Picks the player's title in Recharged (code "" for none) in one transaction, decided by decideTitlePick: the
+   * title, or none, becomes their title on the website as well (dbo.PlayerActiveTitle), and the pick is logged.
+   */
+  selectTitle(discordId: string, code: string): Promise<TitleSelection>;
   /** The active ranks, rank 0 (Unranked) first. */
   listRanks(): Promise<RankRecord[]>;
   /** Stores the report as pending unless its match id is taken; answers with the stored report either way. */
@@ -204,16 +229,79 @@ function ratingResponse(season: RechargedSeason, record: RechargedPlayerRecord):
 }
 
 /**
- * The title a player shows in Recharged: the one they picked, if it has no game or is an MSC title. SMS and MSBL titles
- * are never sent; they show only on the website and on Discord (owner, 2026-11-10 and 2026-11-29).
+ * The title, if Recharged shows it: one without a game or an MSC title; null otherwise. SMS and MSBL titles are never
+ * sent or picked there; they show only on the website and on Discord (owner, 2026-11-10 and 2026-11-29).
  */
 export function rechargedTitle(title: CatalogTitle | null): CatalogTitle | null {
   return title && (title.gameCode === "" || title.gameCode === "MSC") ? title : null;
 }
 
 /**
- * A player as GET /players/:discordId answers. The title as the website's profile sends it (title_style is its look,
- * the colour and glow), "" when Recharged shows none; hidden statistics stay hidden, as on the website.
+ * Whether a title change on the website (a code, "" for none; null: no change) is Recharged's as well: a title
+ * Recharged shows, or none. An SMS or MSBL title leaves the player's Recharged title as it is (owner, 2026-11-29).
+ */
+export function changesRechargedTitle(catalog: readonly CatalogTitle[], title: string | null): boolean {
+  if (title === null) return false;
+  return title === "" || rechargedTitle(catalog.find((entry) => entry.code === title) ?? null) !== null;
+}
+
+/** The titles a player may pick in Recharged: of the titles they can select (`available`), those Recharged shows. */
+export function rechargedTitles(available: readonly CatalogTitle[]): CatalogTitle[] {
+  return available.filter((title) => rechargedTitle(title) !== null);
+}
+
+/** A player's Recharged titles and their title there (`pickedId`: the Recharged slot's title, null for none). */
+export function rechargedTitleChoice(
+  playerId: number,
+  available: readonly CatalogTitle[],
+  pickedId: number | null,
+): RechargedTitleChoice {
+  const titles = rechargedTitles(available);
+  return { playerId, titles, selected: titles.find((title) => title.id === pickedId) ?? null };
+}
+
+/** What a pick does: nothing (refused, or both hold it already), or `title` for both (null clears both). */
+export type TitlePick =
+  { readonly kind: "unavailable" | "unchanged" } | { readonly kind: "write"; readonly title: CatalogTitle | null };
+
+/**
+ * A pick in Recharged (code "" for none), decided on the player's Recharged titles and the title ids the website and
+ * Recharged hold now (null for none): a code not among the titles is refused; a pick both already hold changes
+ * nothing, so repeating it neither logs nor counts as activity; anything else sets both, as a title picked in
+ * Recharged is the player's title everywhere (owner, 2026-11-29).
+ */
+export function decideTitlePick(
+  titles: readonly CatalogTitle[],
+  code: string,
+  held: { readonly website: number | null; readonly recharged: number | null },
+): TitlePick {
+  const title = code === "" ? null : titles.find((entry) => entry.code === code);
+  if (title === undefined) return { kind: "unavailable" };
+  const id = title?.id ?? null;
+  return held.website === id && held.recharged === id ? { kind: "unchanged" } : { kind: "write", title };
+}
+
+/** The title of a pick ({ "title": "<code>" }, "" for none); null when it is missing or no title code. */
+export function titleCodeOf(body: unknown): string | null {
+  const title = (body as { title?: unknown } | null)?.title;
+  return typeof title === "string" && (title === "" || TITLE_CODE.test(title)) ? title : null;
+}
+
+/** The titles as GET /players/:discordId/titles answers: each as GET /players would send it, and the selected one. */
+export function toTitlesResponse(choice: RechargedTitleChoice): Record<string, unknown> {
+  return {
+    selected: choice.selected?.code ?? "",
+    titles: choice.titles.map((title) => ({
+      code: title.code,
+      title: titleText(title.name),
+      title_style: titleLook(title),
+    })),
+  };
+}
+
+/**
+ * A player as GET /players/:discordId answers. Their title in Recharged as the website's profile sends a title
+ * (title_style is its look, the colour and glow), "" for none; hidden statistics stay hidden, as on the website.
  */
 export function toPlayerResponse(discordId: string, record: RechargedPlayerRecord): Record<string, unknown> {
   const title = rechargedTitle(record.title);
@@ -254,15 +342,50 @@ export function toReportResponse(report: StoredMatchReport): Record<string, unkn
   };
 }
 
-/** The store of local development and tests: reports in memory, players and ranks given. */
+/**
+ * The store of local development and tests: reports and picks in memory, players, their selectable titles and ranks
+ * given. A pick holds one title for the website and Recharged alike.
+ */
 export function createMemoryRechargedStore(options: {
   readonly players: (discordId: string) => RechargedPlayerRecord | null;
+  /** The titles a player can select (titles/availability.ts), of every game; none when absent. */
+  readonly titles?: (discordId: string) => readonly CatalogTitle[];
+  /**
+   * The fixtures' own title slots: the website's title id, which a pick compares with, and the pick, which sets the
+   * website's and the Recharged title alike, as the SQL store does. Without them the store keeps its picks itself.
+   */
+  readonly slots?: {
+    readonly website: (discordId: string) => number | null;
+    readonly pick: (discordId: string, title: CatalogTitle | null) => void;
+  };
   readonly ranks: readonly RankRecord[];
   readonly now: () => number;
 }): RechargedStore {
   const reports = new Map<string, StoredMatchReport>();
+  const picks = new Map<string, CatalogTitle | null>();
+  const findPlayer = (discordId: string): RechargedPlayerRecord | null => {
+    const record = options.players(discordId);
+    return record && picks.has(discordId) ? { ...record, title: picks.get(discordId) ?? null } : record;
+  };
+  const choiceOf = (discordId: string, record: RechargedPlayerRecord): RechargedTitleChoice =>
+    rechargedTitleChoice(record.playerId, options.titles?.(discordId) ?? [], record.title?.id ?? null);
   return {
-    findPlayer: (discordId) => Promise.resolve(options.players(discordId)),
+    findPlayer: (discordId) => Promise.resolve(findPlayer(discordId)),
+    findTitles: (discordId) => {
+      const record = findPlayer(discordId);
+      return Promise.resolve(record ? choiceOf(discordId, record) : null);
+    },
+    selectTitle: (discordId, code) => {
+      const record = findPlayer(discordId);
+      if (!record) return Promise.resolve("no-player");
+      const recharged = record.title?.id ?? null;
+      const website = options.slots ? options.slots.website(discordId) : recharged;
+      const pick = decideTitlePick(choiceOf(discordId, record).titles, code, { website, recharged });
+      if (pick.kind !== "write") return Promise.resolve(pick.kind);
+      if (options.slots) options.slots.pick(discordId, pick.title);
+      else picks.set(discordId, pick.title);
+      return Promise.resolve("selected");
+    },
     listRanks: () => Promise.resolve([...options.ranks].sort((a, b) => a.rankNumber - b.rankNumber)),
     saveReport: (report) => {
       const existing = reports.get(report.matchId);

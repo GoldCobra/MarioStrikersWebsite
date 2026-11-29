@@ -183,6 +183,8 @@ jobs:
               ('POST', '/api/recharged/v1/matches', b'{}'),
               ('GET', '/api/recharged/v1/matches/wfc-1', None),
               ('POST', '/api/recharged/v1/players', b'{"discord_access_token": "token"}'),
+              ('GET', '/api/recharged/v1/players/195905866527014912/titles', None),
+              ('PUT', '/api/recharged/v1/players/title', b'{"discord_access_token": "token", "title": ""}'),
           ]:
               status, data = request(method, path, body)
               assert status == 404 and json.loads(data) == {'error': 'Not found.', 'code': 'NOT_FOUND'}, (path, status, data[:200])

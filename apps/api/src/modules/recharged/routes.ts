@@ -2,7 +2,9 @@
 // Without RECHARGED_API_KEYS none of these routes exists (an unknown path's 404); a wrong setting is logged and keeps
 // them off instead of stopping the API. With keys, every route needs one ("Authorization: Bearer <key>", 401
 // otherwise), checked in the scope's first hook, so a route added later cannot skip it. Limits count per key, after
-// that check. The Recharged login (POST /players, docs/adr/0017) exists only with RECHARGED_DISCORD_CLIENT_IDS as well.
+// that check. The routes that act for a player, the Recharged login (POST /players, docs/adr/0017) and the title pick
+// (PUT /players/title), need that player's Discord access token as well and exist only with
+// RECHARGED_DISCORD_CLIENT_IDS.
 
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { Config } from "../../config.ts";
@@ -11,14 +13,16 @@ import { HttpError, badRequest } from "../../http/errors.ts";
 import { sendNoStore, type RouteContext } from "../../http/route-context.ts";
 import { DiscordUnavailableError, type DiscordAuthorization } from "../auth/discord-oauth.ts";
 import { findApiKey, parseApiKeys, type ApiKey } from "./keys.ts";
-import { accessTokenOf, checkAuthorization, parseDiscordClientIds } from "./login.ts";
+import { accessTokenOf, checkAuthorization, parseDiscordClientIds, type LoginUser } from "./login.ts";
 import {
   DISCORD_ID,
   MATCH_ID,
   submitMatchReport,
+  titleCodeOf,
   toPlayerResponse,
   toRanksResponse,
   toReportResponse,
+  toTitlesResponse,
 } from "./service.ts";
 
 export const RECHARGED_API_PREFIX = "/api/recharged/v1";
@@ -40,6 +44,26 @@ export function registerRechargedRoutes(app: FastifyInstance, { config, data }: 
   const clientIds = login.problems.length ? [] : login.ids;
   const store = data.recharged;
   const presented = new WeakMap<FastifyRequest, ApiKey>();
+  const playerNotFound = (): HttpError =>
+    new HttpError(404, "PLAYER_NOT_FOUND", "No player is linked to this Discord account.");
+
+  /**
+   * The Discord user an access token belongs to, as Discord confirms it for one of Recharged's applications (login.ts
+   * checkAuthorization); Discord is asked once, and the token is never stored or logged.
+   */
+  async function confirmedUser(request: FastifyRequest, token: string): Promise<LoginUser> {
+    let authorization: DiscordAuthorization | null;
+    try {
+      authorization = await data.readDiscordAuthorization(token);
+    } catch (error) {
+      if (!(error instanceof DiscordUnavailableError)) throw error;
+      request.log.warn({ recharged: { discord_status: error.status } }, "[recharged] Discord could not be asked");
+      throw new HttpError(503, "DISCORD_UNAVAILABLE", "Discord could not be asked right now. Please try again.");
+    }
+    const verdict = checkAuthorization(authorization, clientIds);
+    if (!verdict.ok) throw new HttpError(verdict.status, verdict.code, verdict.message);
+    return verdict.user;
+  }
 
   /** Per key (not per address), after the key check. */
   function keyRateLimit(settings: Config, max: number) {
@@ -80,8 +104,20 @@ export function registerRechargedRoutes(app: FastifyInstance, { config, data }: 
           const { discordId } = request.params;
           if (!DISCORD_ID.test(discordId)) throw badRequest("The Discord user id must be 15 to 20 digits.");
           const record = await store.findPlayer(discordId);
-          if (!record) throw new HttpError(404, "PLAYER_NOT_FOUND", "No player is linked to this Discord account.");
+          if (!record) throw playerNotFound();
           return sendNoStore(reply, toPlayerResponse(discordId, record));
+        },
+      );
+
+      recharged.get<{ Params: { discordId: string } }>(
+        "/players/:discordId/titles",
+        keyRateLimit(config, 600),
+        async (request, reply) => {
+          const { discordId } = request.params;
+          if (!DISCORD_ID.test(discordId)) throw badRequest("The Discord user id must be 15 to 20 digits.");
+          const choice = await store.findTitles(discordId);
+          if (!choice) throw playerNotFound();
+          return sendNoStore(reply, toTitlesResponse(choice));
         },
       );
 
@@ -129,18 +165,9 @@ export function registerRechargedRoutes(app: FastifyInstance, { config, data }: 
           }
           const token = accessTokenOf(request.body);
           if (!token) throw badRequest("discord_access_token must be the player's Discord access token.");
-          let authorization: DiscordAuthorization | null;
-          try {
-            authorization = await data.readDiscordAuthorization(token);
-          } catch (error) {
-            if (!(error instanceof DiscordUnavailableError)) throw error;
-            request.log.warn({ recharged: { discord_status: error.status } }, "[recharged] Discord could not be asked");
-            throw new HttpError(503, "DISCORD_UNAVAILABLE", "Discord could not be asked right now. Please try again.");
-          }
-          const verdict = checkAuthorization(authorization, clientIds);
-          if (!verdict.ok) throw new HttpError(verdict.status, verdict.code, verdict.message);
-          const ensured = await data.profiles.ensureDiscordUser(verdict.user, "recharged-login");
-          const record = await store.findPlayer(verdict.user.id);
+          const user = await confirmedUser(request, token);
+          const ensured = await data.profiles.ensureDiscordUser(user, "recharged-login");
+          const record = await store.findPlayer(user.id);
           if (!record) throw new Error("The profile is missing right after the Recharged login.");
           request.log.info(
             { recharged: { player_id: ensured.playerId, created: ensured.created } },
@@ -148,9 +175,37 @@ export function registerRechargedRoutes(app: FastifyInstance, { config, data }: 
           );
           return sendNoStore(
             reply,
-            { created: ensured.created, ...toPlayerResponse(verdict.user.id, record) },
+            { created: ensured.created, ...toPlayerResponse(user.id, record) },
             ensured.created ? 201 : 200,
           );
+        });
+
+        // The title pick: the player whose access token Discord confirms picks one of their Recharged titles (GET
+        // /players/:discordId/titles), or none; it becomes their title on the website and Discord too. A key alone
+        // never changes a title. The answer is GET /players' player.
+        recharged.put("/players/title", keyRateLimit(config, 120), async (request, reply) => {
+          if (!(request.headers["content-type"] ?? "").startsWith("application/json")) {
+            throw new HttpError(415, "UNSUPPORTED_MEDIA_TYPE", "Send the title as JSON.");
+          }
+          const token = accessTokenOf(request.body);
+          if (!token) throw badRequest("discord_access_token must be the player's Discord access token.");
+          const code = titleCodeOf(request.body);
+          if (code === null) {
+            throw badRequest('title must be the code of one of the player\'s titles, or "" for none.');
+          }
+          const user = await confirmedUser(request, token);
+          const outcome = await store.selectTitle(user.id, code);
+          if (outcome === "no-player") throw playerNotFound();
+          if (outcome === "unavailable") {
+            throw new HttpError(422, "TITLE_NOT_AVAILABLE", "The player cannot pick this title in Recharged.");
+          }
+          const record = await store.findPlayer(user.id);
+          if (!record) throw new Error("The profile is missing right after the title pick.");
+          request.log.info(
+            { recharged: { player_id: record.playerId, changed: outcome === "selected" } },
+            "[recharged] Title pick",
+          );
+          return sendNoStore(reply, toPlayerResponse(user.id, record));
         });
       }
       done();

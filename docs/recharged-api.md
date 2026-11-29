@@ -1,8 +1,8 @@
 # Recharged API (v1)
 
 The API the Recharged WFC server uses for MSC rated on mariostrikers.gg: a
-player's title, rating and rank, the rank ladder, and match results
-([ADR 0016](adr/0016-recharged-api-with-keys.md)).
+player's title, rating and rank, the titles they can pick, the rank ladder, and
+match results ([ADR 0016](adr/0016-recharged-api-with-keys.md)).
 
 **Current stage:** reports are checked and stored, but not rated yet. Rating
 them with the current ELO system is the next stage, planned together; until
@@ -21,8 +21,9 @@ then a report changes no rating.
   the players' verified accounts.
 - Answers are JSON with snake_case keys and `Cache-Control: no-store`.
 - Limits per key and minute: `POST /players` 120, `GET /players` 600,
-  `GET /ranks` 60, `POST /matches` 120, `GET /matches` 600. The `x-ratelimit-*`
-  headers show the state; beyond a limit the answer is `429` with `retry-after`.
+  `GET /players/…/titles` 600, `PUT /players/title` 120, `GET /ranks` 60,
+  `POST /matches` 120, `GET /matches` 600. The `x-ratelimit-*` headers show the
+  state; beyond a limit the answer is `429` with `retry-after`.
 
 ## Errors
 
@@ -35,17 +36,18 @@ a refused Discord token are both `401`.
 | 400 | `BAD_REQUEST` | A value breaks a rule; the message names the field |
 | 400 | `FST_ERR_CTP_INVALID_JSON_BODY`, `FST_ERR_CTP_EMPTY_JSON_BODY` | The body is not valid JSON, or empty |
 | 401 | `INVALID_API_KEY` | No key, or not a valid one |
-| 401 | `INVALID_DISCORD_TOKEN` | Login: Discord does not accept the access token, or it lacks `identify` |
-| 403 | `WRONG_DISCORD_APPLICATION` | Login: the access token was issued to another Discord application |
+| 401 | `INVALID_DISCORD_TOKEN` | Login, title pick: Discord does not accept the access token, or it lacks `identify` |
+| 403 | `WRONG_DISCORD_APPLICATION` | Login, title pick: the access token was issued to another Discord application |
 | 404 | `PLAYER_NOT_FOUND` | No player is linked to this Discord account |
 | 404 | `MATCH_NOT_FOUND` | No report with this `match_id` |
 | 404 | `NOT_FOUND` | Unknown path |
 | 409 | `MATCH_ID_CONFLICT` | The `match_id` was already reported with other values |
 | 413 | `FST_ERR_CTP_BODY_TOO_LARGE` | The body is larger than 16 KB |
-| 415 | `UNSUPPORTED_MEDIA_TYPE`, `FST_ERR_CTP_INVALID_MEDIA_TYPE` | A report or a login not sent as `application/json` |
+| 415 | `UNSUPPORTED_MEDIA_TYPE`, `FST_ERR_CTP_INVALID_MEDIA_TYPE` | A report, a login or a title pick not sent as `application/json` |
+| 422 | `TITLE_NOT_AVAILABLE` | Title pick: the player cannot pick this title in Recharged |
 | 429 | `RATE_LIMITED` | Over the limit |
 | 500 | `INTERNAL` | Our side failed; try again later |
-| 503 | `DISCORD_UNAVAILABLE` | Login: Discord could not be asked; try again |
+| 503 | `DISCORD_UNAVAILABLE` | Login, title pick: Discord could not be asked; try again |
 
 ## POST /players (Discord login)
 
@@ -135,12 +137,14 @@ Authorization: Bearer rch_live_…
 }
 ```
 
-- `title` is the player title the player picked on mariostrikers.gg, in FULL
-  CAPS, as the website shows it. Only titles that apply to MSC are sent: every
-  title without a game (Free Titles, the WFC titles from before 2014, Developer
-  Titles, Legacy Ranks) and the MSC ones (MSL, N-TIME WORLD CHAMPION,
-  Competitive Season, Tournament, HOT FRIDAY). An SMS or MSBL title is never
-  sent; then, and without a title, `title` and `title_style` are `""`.
+- `title` is the player's title in Recharged, in FULL CAPS, as the website
+  shows it: the last one they picked, in Recharged (`PUT /players/title`) or on
+  mariostrikers.gg. Only titles that apply to MSC count: every title without a
+  game (Free Titles, the WFC titles from before 2014, Developer Titles, Legacy
+  Ranks) and the MSC ones (MSL, N-TIME WORLD CHAMPION, Competitive Season,
+  Tournament, HOT FRIDAY). A player who then picks an SMS or MSBL title on the
+  website keeps this one here. Without a title, `title` and `title_style` are
+  `""`.
 - `title_style` is the title's look on the website: `free`, `special`,
   `developer`, `legacy`, `msl-world`, `msl`, `season`, `tournament`,
   `tournament-x5`, `hot-friday` (`plain` for a category without a look of its
@@ -154,6 +158,61 @@ Authorization: Bearer rch_live_…
   `min_elo` the ELO reaches (see `/ranks`).
 - `elo` is rounded to a whole number. `wins` and `losses` count rated matches
   this season.
+
+## GET /players/{discord_id}/titles
+
+The titles the player can pick in Recharged, and the one they show there.
+
+```http
+GET /api/recharged/v1/players/195905866527014912/titles
+Authorization: Bearer rch_live_…
+```
+
+```json
+{
+  "selected": "recharged-dev",
+  "titles": [
+    { "code": "recharged-dev", "title": "RECHARGED DEV", "title_style": "developer" },
+    { "code": "tournament-winner-msc", "title": "TOURNAMENT WINNER", "title_style": "tournament" },
+    { "code": "legacy-legend", "title": "LEGACY LEGEND", "title_style": "legacy" },
+    { "code": "three-ghosts", "title": "3 GHOSTS", "title_style": "free" }
+  ]
+}
+```
+
+- `titles` are the player's titles that apply to MSC (as for `title` above), in
+  the order of the website's title list. Everyone has the Free Titles; the
+  others come from what the player has won. The example is shortened.
+- `selected` is the `code` of the title `GET /players` sends; `""` for none.
+- `title` and `title_style` are as in `GET /players`.
+
+## PUT /players/title (title pick)
+
+The player picks their title in Recharged. Like the login, it acts for the
+player whose Discord access token your **server** sends; the key alone never
+changes a title.
+
+```http
+PUT /api/recharged/v1/players/title
+Authorization: Bearer rch_live_…
+Content-Type: application/json
+
+{ "discord_access_token": "<the player's Discord access token>", "title": "tournament-winner-msc" }
+```
+
+- `title` is a `code` from `GET /players/{discord_id}/titles`, or `""` for no
+  title.
+- The pick becomes the player's title everywhere: in Recharged, on
+  mariostrikers.gg and on Discord.
+- The answer is the player as `GET /players/{discord_id}` gives it, with the
+  new title. The same pick again changes nothing and gets the same answer.
+- A title the player cannot pick in Recharged (an SMS or MSBL title, one they
+  have not won, an unknown code) gets `422 TITLE_NOT_AVAILABLE`; nothing
+  changes.
+- Discord is asked about the token as at the login, with the same `401`, `403`
+  and `503` answers; the token is never stored or logged. A Discord account
+  without a profile gets `404 PLAYER_NOT_FOUND`: log the player in first
+  (`POST /players`).
 
 ## GET /ranks
 
