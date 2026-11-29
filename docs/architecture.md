@@ -424,7 +424,7 @@ All endpoints below use the same origin as the website.
 | GET | `/api/admin/players?query=` | Admin only: up to 20 players by name (any case), Discord id or player id |
 | POST | `/api/admin/players/:playerId/rename` | Admin only: a player's new name (JSON: `name`, 3–24 characters, refused otherwise), logged |
 | POST | `/api/recharged/v1/players` | Recharged key only, with `RECHARGED_DISCORD_CLIENT_IDS`: the Recharged login, a player's Discord access token in, the player's profile (found or created) out |
-| GET | `/api/recharged/v1/players/:discordId` | Recharged key only (404 without keys, 401 without one): the player's MSC 1v1 rating of the active season |
+| GET | `/api/recharged/v1/players/:discordId` | Recharged key only (404 without keys, 401 without one): the player's title (only one without a game or of MSC) and MSC 1v1 rating of the active season |
 | GET | `/api/recharged/v1/ranks` | Recharged key only: the rank ladder, the starting ELO and the placement matches |
 | POST | `/api/recharged/v1/matches` | Recharged key only: store a match report (JSON), once per match id |
 | GET | `/api/recharged/v1/matches/:matchId` | Recharged key only: a stored report and its status |

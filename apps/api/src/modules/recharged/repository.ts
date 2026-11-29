@@ -1,5 +1,6 @@
 // The Recharged API's store on the database (RechargedStore of service.ts, docs/adr/0016). Players and their MSC 1v1
-// rating of the active season come from futbot's tables, read only; the match reports live in
+// rating of the active season come from futbot's tables, read only, and their title as the profile reads it
+// (players/repository.ts PROFILE_TITLES, titles/availability.ts decides what shows); the match reports live in
 // rocci121_toby.ExternalMatchReport. The API writes and reads only its live reports (Environment 'live'); the test
 // phase's reports (27-28 Nov 2026) stay there as 'test', which can never be rated. A report is stored in one batch that
 // first locks its match id's key range (UPDLOCK, HOLDLOCK), so two deliveries of the same report wait for each other
@@ -7,7 +8,9 @@
 
 import type { Queries, Row } from "../../db/database.ts";
 import { sql, t } from "../../db/sql.ts";
+import { toPositiveIntId } from "../../lib/numbers.ts";
 import { isUniqueViolation } from "../../lib/sql-errors.ts";
+import { selectedTitle, type CatalogTitle } from "../titles/availability.ts";
 import type {
   MatchReport,
   RankRecord,
@@ -27,6 +30,9 @@ const REPORT_COLUMNS = sql.raw(
 );
 
 const REPORT_STATUSES: readonly ReportStatus[] = ["pending", "rated", "rejected"];
+
+/** The title catalog (titles/repository.ts createTitleCatalog, cached). */
+export type TitleCatalogSource = () => Promise<readonly CatalogTitle[]>;
 
 interface PlayerRecord extends Row {
   player_id: number;
@@ -102,10 +108,18 @@ function toStoredReport(record: ReportRecord): StoredMatchReport {
   };
 }
 
+const titleIds = (rows: readonly Row[]): number[] => rows.map((row) => Number(row.title_id));
+
 // Statistics show only for HideStats = 0, as on the profile (players/repository.ts); anything else counts as hidden,
-// even a NULL the NOT NULL column cannot hold today.
-async function findPlayer(db: Queries, discordId: string): Promise<RechargedPlayerRecord | null> {
-  const [players = [], seasons = [], ratings = [], unranked = []] = await db.sets(sql`
+// even a NULL the NOT NULL column cannot hold today. The title is the profile's: the selected one, while the unlocks
+// and test unlocks still offer it; the catalog is read only for a player who has selected one.
+async function findPlayer(
+  db: Queries,
+  titles: TitleCatalogSource,
+  discordId: string,
+): Promise<RechargedPlayerRecord | null> {
+  const [players = [], seasons = [], ratings = [], unranked = [], selected = [], unlocked = [], tests = []] =
+    await db.sets(sql`
     DECLARE @playerId INT = (SELECT ID FROM dbo.Player WHERE DiscordID = ${t.nvarchar(discordId, 25)});
     SELECT p.ID AS player_id, p.Name AS name, CAST(CASE WHEN p.HideStats = 0 THEN 0 ELSE 1 END AS BIT) AS hide_stats
     FROM dbo.Player p WHERE p.ID = @playerId;
@@ -125,12 +139,23 @@ async function findPlayer(db: Queries, discordId: string): Promise<RechargedPlay
     SELECT TOP 1 threshold.MinElo AS elo, threshold.Name AS name
     FROM rocci121_toby.CompetitiveRankThreshold threshold
     WHERE threshold.IsActive = 1 AND threshold.RankNumber = 0;
+    SELECT active.TitleId AS title_id FROM dbo.PlayerActiveTitle active WHERE active.PlayerId = @playerId;
+    SELECT unlock.TitleId AS title_id FROM dbo.PlayerTitleUnlock unlock WHERE unlock.PlayerId = @playerId;
+    SELECT test.TitleId AS title_id FROM dbo.PlayerTitleTestUnlock test WHERE test.PlayerId = @playerId;
   `);
   const player = players[0] as PlayerRecord | undefined;
   if (!player) return null;
   const season = seasons[0] as SeasonRecord | undefined;
   const rating = ratings[0] as RatingRecord | undefined;
   const rankZero = unranked[0] as UnrankedRecord | undefined;
+  const selectedId = toPositiveIntId(selected[0]?.title_id);
+  const title =
+    selectedId === null
+      ? null
+      : selectedTitle(await titles(), titleIds(unlocked), selectedId, {
+          playerId: player.player_id,
+          testUnlockedIds: titleIds(tests),
+        });
   return {
     playerId: player.player_id,
     name: player.name,
@@ -151,6 +176,7 @@ async function findPlayer(db: Queries, discordId: string): Promise<RechargedPlay
           }
         : null,
     unranked: rankZero ? { elo: rankZero.elo, name: rankZero.name } : null,
+    title,
   };
 }
 
@@ -208,9 +234,9 @@ async function saveReport(db: Queries, report: MatchReport): Promise<{ created: 
   }
 }
 
-export function createSqlRechargedStore(db: Queries): RechargedStore {
+export function createSqlRechargedStore(db: Queries, titles: TitleCatalogSource): RechargedStore {
   return {
-    findPlayer: (discordId) => findPlayer(db, discordId),
+    findPlayer: (discordId) => findPlayer(db, titles, discordId),
     listRanks: () => listRanks(db),
     saveReport: (report) => saveReport(db, report),
     findReport: (matchId) => findReport(db, matchId),

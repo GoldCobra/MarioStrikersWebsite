@@ -1,7 +1,7 @@
 # Recharged API (v1)
 
 The API the Recharged WFC server uses for MSC rated on mariostrikers.gg: a
-player's rating and rank, the rank ladder, and match results
+player's title, rating and rank, the rank ladder, and match results
 ([ADR 0016](adr/0016-recharged-api-with-keys.md)).
 
 **Current stage:** reports are checked and stored, but not rated yet. Rating
@@ -84,6 +84,8 @@ login can therefore be repeated safely.
     "discord_id": "329703291980087296",
     "player_id": 2600,
     "name": "Anosch",
+    "title": "",
+    "title_style": "",
     "stats_hidden": false,
     "msc_1v1": {
       "season": { "id": 3, "name": "Dusk Season 2026", "ends_at": "2026-12-02T08:00:00.000Z" },
@@ -105,7 +107,7 @@ login can therefore be repeated safely.
 
 ## GET /players/{discord_id}
 
-A player's MSC 1v1 rating in the current season.
+A player's title and MSC 1v1 rating in the current season.
 
 ```http
 GET /api/recharged/v1/players/195905866527014912
@@ -118,6 +120,8 @@ Authorization: Bearer rch_live_…
     "discord_id": "195905866527014912",
     "player_id": 223,
     "name": "GoldCobra",
+    "title": "RECHARGED DEV",
+    "title_style": "developer",
     "stats_hidden": false,
     "msc_1v1": {
       "season": { "id": 3, "name": "Dusk Season 2026", "ends_at": "2026-12-02T08:00:00.000Z" },
@@ -131,6 +135,17 @@ Authorization: Bearer rch_live_…
 }
 ```
 
+- `title` is the player title the player picked on mariostrikers.gg, in FULL
+  CAPS, as the website shows it. Only titles that apply to MSC are sent: every
+  title without a game (Free Titles, the WFC titles from before 2014, Developer
+  Titles, Legacy Ranks) and the MSC ones (MSL, N-TIME WORLD CHAMPION,
+  Competitive Season, Tournament, HOT FRIDAY). An SMS or MSBL title is never
+  sent; then, and without a title, `title` and `title_style` are `""`.
+- `title_style` is the title's look on the website: `free`, `special`,
+  `developer`, `legacy`, `msl-world`, `msl`, `season`, `tournament`,
+  `tournament-x5`, `hot-friday` (`plain` for a category without a look of its
+  own). Colours and glows: `.player-title.is-look-<style>` in
+  [player-popup.css](../apps/web/src/styles/player-popup.css).
 - `msc_1v1` is `null` when the player hides their statistics (`stats_hidden`)
   and between two seasons.
 - A player without a rated MSC 1v1 match this season has rank 0 (`Unranked`),

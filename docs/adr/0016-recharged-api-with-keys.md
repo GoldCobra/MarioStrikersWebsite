@@ -1,7 +1,8 @@
 # 0016: The Recharged API gives the Recharged WFC server MSC rated, behind keys
 
 Status: accepted (2026-11-27), amended 2026-11-28 (the Recharged login,
-[ADR 0017](0017-everyone-who-logs-in-gets-a-profile.md); live keys only)
+[ADR 0017](0017-everyone-who-logs-in-gets-a-profile.md); live keys only) and
+2026-11-29 (the player's title)
 
 ## Context
 
@@ -47,6 +48,11 @@ by Discord id, and the rank ladder is not served at all.
   one profile through `dbo.EnsurePlayer` (source `recharged-login`). The token
   is never stored or logged, and a bare Discord id never creates a profile, so a
   key alone cannot either.
+- **The player's title** (since 2026-11-29, asked for by the Recharged team):
+  `GET /players` and the login's answer carry the title the player picked on the
+  website and its look (`title`, `title_style`, as the profile sends them). Only
+  titles that apply to MSC go out, those without a game and the MSC ones; SMS
+  and MSBL titles never do (owner, 2026-11-10 and 2026-11-29).
 - **futbot stays the only writer of ratings.** Rating the stored reports (the way
   `/report1v1` does), the hard reset and switching futbot's MSC queue off come
   later, planned with the Recharged team.

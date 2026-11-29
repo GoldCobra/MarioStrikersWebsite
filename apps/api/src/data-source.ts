@@ -296,7 +296,7 @@ export function createLiveDataSource(config: Config, log: Logger): DataSource {
     admin,
     playerAdmin,
     clubs,
-    recharged: createSqlRechargedStore(database),
+    recharged: createSqlRechargedStore(database, () => titleCatalog.get()),
     readDiscordAuthorization: (accessToken) =>
       readDiscordAuthorization(accessToken, { apiBase: config.discord.apiBase }),
     start() {
