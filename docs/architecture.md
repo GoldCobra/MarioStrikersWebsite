@@ -14,7 +14,7 @@ in the browser. In `apps/web/`:
 | `src/content/` | Page content as typed data, rendered at build time: competitive rules, tier lists, Gear Builder characters |
 | `src/entries/` | One module per page type, loaded through the layout's `scripts` slot; it starts that page's features |
 | `src/features/<name>/` | Browser code in TypeScript, one folder per feature, bundled by Vite with content-hashed file names |
-| `src/lib/` | Shared browser helpers: API fetch, countries, the template popup, the dropdown, image fallbacks, sitemap dates |
+| `src/lib/` | Shared browser helpers: API fetch, sign-in status, countries, the template popup, the dropdown, image fallbacks, sitemap dates |
 | `src/styles/` | The global stylesheet as partials named after the components they style; `global.ts` fixes their order |
 | `src/layouts/assets.ts` | The Gear Builder's stylesheets with their cache tags |
 | `public/` | Served as it is: `assets/` (including the Gear Builder snapshot) and the Gear Builder template in `pages/templates/` |
@@ -85,6 +85,21 @@ it off and nothing covers it, opens above its field when there is more room
 there, is at most 280 px or the room it has tall and scrolls; field and options
 take the line's type, options the `--dropdown-*` spacing (also the account menu
 and the MSC profile menu). Plain text choices stay native `<select>`s.
+
+**Leaderboard rows.** The leaderboards, the players list and the events list
+share one row: a port of the player rows of Mario Strikers: Battle League's
+online leaderboard (`styles/leaderboards.css`, markup from
+`features/leaderboards/row.ts`). Every length is a multiple of the game's layout
+unit (`--u`; a row's box is 60 by 1000 units, as wide as the list allows).
+Shapes and colours are CSS, rank, name and points are text, and images are only
+the badges of places 1–3, the end band's mask and the selection brackets
+(`public/assets/leaderboards/row/`). Rank and points are set in ITC Grizzly like
+in the game, names in BIZ UDPGothic (`public/assets/fonts/`, SIL Open Font
+License), Morisawa's free face built on the game's UD Shin Go R. A row that
+opens something is one button or link over the whole row; hover and keyboard
+focus show the game's brackets. A signed-in visitor's own row in a leaderboard
+has the game's cyan look; `src/lib/auth.ts` asks `/api/auth/me` once per page
+for it and the navigation.
 
 **No inline code.** Markup carries no inline scripts or event handlers, so the
 Content Security Policy can forbid them: an image states its fallback as

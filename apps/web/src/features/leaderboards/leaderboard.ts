@@ -1,16 +1,27 @@
 // Leaderboard rows: loaded for the active tab, kept five minutes in sessionStorage so tab switches and
-// returns show rows at once (refreshed in the background), and a message when the API is unreachable.
+// returns show rows at once (refreshed in the background), and a message when the API is unreachable. A
+// signed-in visitor's own row is drawn in the game's own-rank look.
 
 import { toPositiveInt, toText } from "@ms/shared/text";
 import { escapeHtml } from "@ms/shared/html";
 import { COMPETITIVE_RANK_ICON_BY_NUMBER, RANK_ICON_ASSET_VERSION } from "@ms/shared/ranks";
 import { fetchJson } from "../../lib/api.ts";
+import { authStatus } from "../../lib/auth.ts";
 import { initTabsGroup } from "../tabs/tabs-engine.ts";
+import { rowMarkup } from "./row.ts";
 import { ASSET_PREFIX, LEADERBOARD_TABS } from "./tabs.ts";
 
-const SESSION_CACHE_PREFIX = "leaderboardRows:v4::";
+const SESSION_CACHE_PREFIX = "leaderboardRows:v5::";
 const SESSION_CACHE_TTL_MS = 5 * 60 * 1000;
-const ROW_ASSET_FILES = ["normal-rank.png", "rank1.png", "rank2.png", "rank3.png"];
+/** The row's images (styles/leaderboards.css): the badges of places 1-3, the end band's mask, the brackets. */
+const ROW_ASSET_FILES = [
+  "badge-1.png",
+  "badge-2.png",
+  "badge-3.png",
+  "end-band-mask.png",
+  "select-corner.png",
+  "select-flick.png",
+];
 
 /** Rank names as the API may spell them, without punctuation. */
 const RANK_ICON_BY_NAME: Readonly<Record<string, string>> = {
@@ -54,9 +65,11 @@ const RANK_ICON_BY_NAME: Readonly<Record<string, string>> = {
   titan: "7-strikerstitan-b.png",
 };
 
-interface Row {
+export interface Row {
   readonly rank: number;
   readonly player_id: number | null;
+  /** The player's Discord account, "" when unknown; it finds a signed-in visitor's own row. */
+  readonly discord_user_id: string;
   readonly display_name: string;
   readonly rating: number;
   readonly rank_number: number;
@@ -83,6 +96,7 @@ function normalizeRows(rows: unknown): Row[] {
       return {
         rank: Number.isFinite(rank) && rank > 0 ? Math.floor(rank) : index + 1,
         player_id: toPositiveInt(row?.player_id),
+        discord_user_id: toText(row?.discord_user_id).trim(),
         display_name: displayName,
         rating,
         rank_number: Number.isFinite(rankNumber) && rankNumber > 0 ? Math.floor(rankNumber) : 0,
@@ -106,12 +120,22 @@ function preloadImage(src: string): Promise<void> {
   });
 }
 
-/** The row backgrounds are loaded before the first rows show, so rows never appear without them. */
+/** The row images are loaded before the first rows show, so rows never appear without them. */
 function preloadRowAssets(): Promise<unknown> {
   rowAssetsPreload ??= Promise.all(
-    ROW_ASSET_FILES.map((file) => preloadImage(`${ASSET_PREFIX}/assets/leaderboards/${file}`)),
+    ROW_ASSET_FILES.map((file) => preloadImage(`${ASSET_PREFIX}/assets/leaderboards/row/${file}`)),
   ).catch(() => undefined);
   return rowAssetsPreload;
+}
+
+/** The signed-in visitor's Discord account, "" when nobody is signed in or the API cannot tell. */
+async function ownDiscordId(): Promise<string> {
+  try {
+    const status = await authStatus();
+    return status.authenticated === true ? toText(status.user?.id).trim() : "";
+  } catch {
+    return "";
+  }
 }
 
 function cacheKey(tabKey: string): string {
@@ -148,11 +172,12 @@ function formatRating(value: number): string {
   return value.toFixed(2).replace(/\.?0+$/, "");
 }
 
-function rowClass(rank: number): string {
+function rowClass(rank: number, own: boolean): string {
   let className = "lb-row";
   if (rank === 1) className += " lb-row-rank-1";
   else if (rank === 2) className += " lb-row-rank-2";
   else if (rank === 3) className += " lb-row-rank-3";
+  if (own) className += " lb-row-me";
   return className;
 }
 
@@ -170,38 +195,34 @@ function rankIcon(row: Row): string {
   return `<img class="lb-rank-icon" src="${escapeHtml(src)}" alt="" aria-hidden="true" loading="lazy">`;
 }
 
+/** Places 1-3 show the game's badge, its digit included; their rank stays there for screen readers. */
 function rankMarkup(rank: number): string {
-  if (rank !== 1) return `<span class="lb-rank">${escapeHtml(rank)}</span>`;
-  return [
-    '<span class="lb-rank-1">',
-    '<svg class="lb-rank-1-svg" viewBox="0 0 100 120" aria-hidden="true" focusable="false">',
-    '<defs><linearGradient id="lb-rank1-grad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="120">',
-    '<stop offset="0%" stop-color="#fff45a"></stop>',
-    '<stop offset="52%" stop-color="#ffc800"></stop>',
-    '<stop offset="100%" stop-color="#9a5b00"></stop>',
-    "</linearGradient></defs>",
-    '<text class="lb-rank-1-svg-stroke" x="50" y="50%" text-anchor="middle">1</text>',
-    '<text class="lb-rank-1-svg-fill" x="50" y="50%" text-anchor="middle" fill="url(#lb-rank1-grad)">1</text>',
-    "</svg>",
-    "</span>",
-  ].join("");
+  if (rank > 3) return `<span class="lb-rank">${escapeHtml(rank)}</span>`;
+  return `<span class="lb-badge" aria-hidden="true"></span><span class="lb-rank visually-hidden">${escapeHtml(rank)}</span>`;
 }
 
-function rowsHtml(rows: readonly Row[]): string {
+/**
+ * The rows of a tab. A row with a profile is one button that opens it; its name is then read from the button.
+ * The row of the Discord account `ownDiscordId` (the signed-in visitor, "" for nobody) is marked as their own.
+ */
+export function rowsHtml(rows: readonly Row[], ownDiscordId: string): string {
   return rows
     .map((row) => {
-      const name = row.player_id
-        ? `<button type="button" class="lb-player-trigger" data-player-id="${row.player_id}" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for ${escapeHtml(row.display_name)}">${escapeHtml(row.display_name)}</button>`
-        : `<span class="lb-player-static">${escapeHtml(row.display_name)}</span>`;
-      return [
-        `<article class="${rowClass(row.rank)}" role="listitem">`,
-        '<div class="lb-inner-frame">',
-        `<div class="lb-rank-cell">${rankMarkup(row.rank)}</div>`,
-        `<div class="lb-player">${name}</div>`,
-        `<div class="lb-points">${rankIcon(row)}<span class="lb-points-value">${escapeHtml(formatRating(row.rating))}</span></div>`,
-        "</div>",
-        "</article>",
-      ].join("");
+      const name = escapeHtml(row.display_name);
+      const action = row.player_id
+        ? `<button type="button" class="lb-row-action lb-player-trigger" data-player-id="${row.player_id}" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for ${name}"></button>`
+        : "";
+      const own = ownDiscordId !== "" && row.discord_user_id === ownDiscordId;
+      return rowMarkup(
+        rowClass(row.rank, own),
+        [
+          rankMarkup(row.rank),
+          action,
+          `<span class="lb-player"${action ? ' aria-hidden="true"' : ""}>${name}</span>`,
+          rankIcon(row),
+          `<span class="lb-points">${escapeHtml(formatRating(row.rating))}</span>`,
+        ].join(""),
+      );
     })
     .join("");
 }
@@ -233,7 +254,7 @@ async function renderRows(tabKey: string): Promise<void> {
   empty.textContent = "Loading...";
   empty.hidden = false;
 
-  const primary = await fetchRows(tabKey, true);
+  const [primary, ownId] = await Promise.all([fetchRows(tabKey, true), ownDiscordId()]);
   await (rowAssetsPreload ?? Promise.resolve());
   if (request !== activeRender) return;
   if (!primary) {
@@ -248,7 +269,7 @@ async function renderRows(tabKey: string): Promise<void> {
     empty.hidden = false;
     return;
   }
-  list.innerHTML = rowsHtml(primary.rows);
+  list.innerHTML = rowsHtml(primary.rows, ownId);
   empty.hidden = true;
 
   if (primary.source === "cache") {
@@ -256,7 +277,7 @@ async function renderRows(tabKey: string): Promise<void> {
     fetchRows(tabKey, false)
       .then((refreshed) => {
         if (refreshed?.source !== "network" || request !== activeRender) return;
-        list.innerHTML = rowsHtml(refreshed.rows);
+        list.innerHTML = rowsHtml(refreshed.rows, ownId);
         empty.hidden = refreshed.rows.length > 0;
       })
       .catch(() => undefined);

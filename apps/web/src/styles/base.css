@@ -16,6 +16,19 @@
   font-display: swap;
 }
 
+/* The leaderboard rows' names (leaderboards.css): BIZ UDPGothic 1.051 (SIL Open Font License 1.1, licence
+   next to the file), a Google Fonts subset of 689 characters. It is used for Latin, punctuation and symbols:
+   its Greek and Cyrillic are full-width, as in Japanese faces, the game's narrow, so those come from the
+   system's face. */
+@font-face {
+  font-family: "BIZ UDPGothic";
+  src: url("../assets/fonts/biz-udpgothic-regular.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-017F, U+2010-27BF, U+3001-30FC;
+}
+
 * {
   box-sizing: border-box;
 }

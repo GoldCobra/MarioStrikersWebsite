@@ -137,8 +137,8 @@ function triggerPlayerId(trigger: HTMLElement | null): number | null {
 }
 
 /**
- * Player names in the players list and the leaderboards open the popup. Resting the pointer or focus
- * on a name for a moment (not sweeping over the list) or pressing it starts loading its profile.
+ * Player rows in the players list and the leaderboards open the popup. Resting the pointer or focus
+ * on a row for a moment (not sweeping over the list) or pressing it starts loading its profile.
  */
 export function bindPlayerProfileTriggers(): void {
   if (triggersBound) return;

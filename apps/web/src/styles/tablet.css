@@ -117,13 +117,5 @@
   :root {
     --nav-shell-height: 100px;
   }
-
-  .players-list .players-name-text {
-    transform: translateY(1px);
-  }
-
-  .players-list .players-flag-slot {
-    transform: translateX(clamp(8px, 0.95vw, 13px)) translateY(-2px);
-  }
 }
 

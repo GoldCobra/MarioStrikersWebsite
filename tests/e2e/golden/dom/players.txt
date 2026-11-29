@@ -48,344 +48,304 @@
       <section class="leaderboard-block players-list-block">
         <section class="leaderboard-list players-list" role="list" aria-label="Players list">
           <article class="lb-row players-row" role="listitem">
-            <div class="lb-inner-frame players-inner-frame">
-              <div class="lb-rank-cell players-flag-cell" aria-hidden="true">
-                <span class="players-flag-slot">
-                  <img class="players-flag" src="/assets/flags/gb-wls.png" alt="" aria-hidden="true" title="Wales" loading="lazy" data-on-error="remove"/>
-                </span>
-              </div>
-              <span class="lb-player players-name">
-                <span class="players-name-text">
-                  <button type="button" class="players-name-trigger" data-player-id="6" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Banana Drift">
-                    #text "Banana Drift"
-                  </button>
-                </span>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <button type="button" class="lb-row-action players-name-trigger" data-player-id="6" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Banana Drift">
+              <span class="lb-rank-slot">
+                <img class="players-flag" src="/assets/flags/gb-wls.png" alt="" aria-hidden="true" title="Wales" loading="lazy" data-on-error="remove"/>
               </span>
-              <div class="lb-points players-points-spacer" aria-hidden="true"/>
-            </div>
+            </button>
+            <span class="lb-player" aria-hidden="true">
+              #text "Banana Drift"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row players-row" role="listitem">
-            <div class="lb-inner-frame players-inner-frame">
-              <div class="lb-rank-cell players-flag-cell" aria-hidden="true">
-                <span class="players-flag-slot">
-                  <img class="players-flag" src="/assets/flags/gb-wls.png" alt="" aria-hidden="true" title="Wales" loading="lazy" data-on-error="remove"/>
-                </span>
-              </div>
-              <span class="lb-player players-name">
-                <span class="players-name-text">
-                  <button type="button" class="players-name-trigger" data-player-id="30" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Classroom Kid">
-                    #text "Classroom Kid"
-                  </button>
-                </span>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <button type="button" class="lb-row-action players-name-trigger" data-player-id="30" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Classroom Kid">
+              <span class="lb-rank-slot">
+                <img class="players-flag" src="/assets/flags/gb-wls.png" alt="" aria-hidden="true" title="Wales" loading="lazy" data-on-error="remove"/>
               </span>
-              <div class="lb-points players-points-spacer" aria-hidden="true"/>
-            </div>
+            </button>
+            <span class="lb-player" aria-hidden="true">
+              #text "Classroom Kid"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row players-row" role="listitem">
-            <div class="lb-inner-frame players-inner-frame">
-              <div class="lb-rank-cell players-flag-cell" aria-hidden="true">
-                <span class="players-flag-slot">
-                  <img class="players-flag" src="/assets/flags/jp.png" alt="" aria-hidden="true" title="Japan" loading="lazy" data-on-error="remove"/>
-                </span>
-              </div>
-              <span class="lb-player players-name">
-                <span class="players-name-text">
-                  <button type="button" class="players-name-trigger" data-player-id="12" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Cloud Keeper">
-                    #text "Cloud Keeper"
-                  </button>
-                </span>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <button type="button" class="lb-row-action players-name-trigger" data-player-id="12" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Cloud Keeper">
+              <span class="lb-rank-slot">
+                <img class="players-flag" src="/assets/flags/jp.png" alt="" aria-hidden="true" title="Japan" loading="lazy" data-on-error="remove"/>
               </span>
-              <div class="lb-points players-points-spacer" aria-hidden="true"/>
-            </div>
+            </button>
+            <span class="lb-player" aria-hidden="true">
+              #text "Cloud Keeper"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row players-row" role="listitem">
-            <div class="lb-inner-frame players-inner-frame">
-              <div class="lb-rank-cell players-flag-cell" aria-hidden="true">
-                <span class="players-flag-slot">
-                  <img class="players-flag" src="/assets/flags/mx.png" alt="" aria-hidden="true" title="Mexico" loading="lazy" data-on-error="remove"/>
-                </span>
-              </div>
-              <span class="lb-player players-name">
-                <span class="players-name-text">
-                  <button type="button" class="players-name-trigger" data-player-id="15" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for dotted.sample">
-                    #text "dotted.sample"
-                  </button>
-                </span>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <button type="button" class="lb-row-action players-name-trigger" data-player-id="15" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for dotted.sample">
+              <span class="lb-rank-slot">
+                <img class="players-flag" src="/assets/flags/mx.png" alt="" aria-hidden="true" title="Mexico" loading="lazy" data-on-error="remove"/>
               </span>
-              <div class="lb-points players-points-spacer" aria-hidden="true"/>
-            </div>
+            </button>
+            <span class="lb-player" aria-hidden="true">
+              #text "dotted.sample"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row players-row" role="listitem">
-            <div class="lb-inner-frame players-inner-frame">
-              <div class="lb-rank-cell players-flag-cell" aria-hidden="true">
-                <span class="players-flag-slot">
-                  <img class="players-flag" src="/assets/flags/es.png" alt="" aria-hidden="true" title="Spain" loading="lazy" data-on-error="remove"/>
-                </span>
-              </div>
-              <span class="lb-player players-name">
-                <span class="players-name-text">
-                  <button type="button" class="players-name-trigger" data-player-id="9" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Hyper Volley">
-                    #text "Hyper Volley"
-                  </button>
-                </span>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <button type="button" class="lb-row-action players-name-trigger" data-player-id="9" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Hyper Volley">
+              <span class="lb-rank-slot">
+                <img class="players-flag" src="/assets/flags/es.png" alt="" aria-hidden="true" title="Spain" loading="lazy" data-on-error="remove"/>
               </span>
-              <div class="lb-points players-points-spacer" aria-hidden="true"/>
-            </div>
+            </button>
+            <span class="lb-player" aria-hidden="true">
+              #text "Hyper Volley"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row players-row" role="listitem">
-            <div class="lb-inner-frame players-inner-frame">
-              <div class="lb-rank-cell players-flag-cell" aria-hidden="true">
-                <span class="players-flag-slot">
-                  <img class="players-flag" src="/assets/flags/gb-eng.png" alt="" aria-hidden="true" title="England" loading="lazy" data-on-error="remove"/>
-                </span>
-              </div>
-              <span class="lb-player players-name">
-                <span class="players-name-text">
-                  <button type="button" class="players-name-trigger" data-player-id="4" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Pixel Piranha">
-                    #text "Pixel Piranha"
-                  </button>
-                </span>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <button type="button" class="lb-row-action players-name-trigger" data-player-id="4" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Pixel Piranha">
+              <span class="lb-rank-slot">
+                <img class="players-flag" src="/assets/flags/gb-eng.png" alt="" aria-hidden="true" title="England" loading="lazy" data-on-error="remove"/>
               </span>
-              <div class="lb-points players-points-spacer" aria-hidden="true"/>
-            </div>
+            </button>
+            <span class="lb-player" aria-hidden="true">
+              #text "Pixel Piranha"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row players-row" role="listitem">
-            <div class="lb-inner-frame players-inner-frame">
-              <div class="lb-rank-cell players-flag-cell" aria-hidden="true">
-                <span class="players-flag-slot">
-                  <img class="players-flag" src="/assets/flags/us.png" alt="" aria-hidden="true" title="United States" loading="lazy" data-on-error="remove"/>
-                </span>
-              </div>
-              <span class="lb-player players-name">
-                <span class="players-name-text">
-                  <button type="button" class="players-name-trigger" data-player-id="2" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Practice Partner">
-                    #text "Practice Partner"
-                  </button>
-                </span>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <button type="button" class="lb-row-action players-name-trigger" data-player-id="2" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Practice Partner">
+              <span class="lb-rank-slot">
+                <img class="players-flag" src="/assets/flags/us.png" alt="" aria-hidden="true" title="United States" loading="lazy" data-on-error="remove"/>
               </span>
-              <div class="lb-points players-points-spacer" aria-hidden="true"/>
-            </div>
+            </button>
+            <span class="lb-player" aria-hidden="true">
+              #text "Practice Partner"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row players-row" role="listitem">
-            <div class="lb-inner-frame players-inner-frame">
-              <div class="lb-rank-cell players-flag-cell" aria-hidden="true">
-                <span class="players-flag-slot">
-                  <img class="players-flag" src="/assets/flags/ch.png" alt="" aria-hidden="true" title="Switzerland" loading="lazy" data-on-error="remove"/>
-                </span>
-              </div>
-              <span class="lb-player players-name">
-                <span class="players-name-text">
-                  <button type="button" class="players-name-trigger" data-player-id="18" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Rocket Toad (@rocket_toad)">
-                    #text "Rocket Toad (@rocket_toad)"
-                  </button>
-                </span>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <button type="button" class="lb-row-action players-name-trigger" data-player-id="18" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Rocket Toad (@rocket_toad)">
+              <span class="lb-rank-slot">
+                <img class="players-flag" src="/assets/flags/ch.png" alt="" aria-hidden="true" title="Switzerland" loading="lazy" data-on-error="remove"/>
               </span>
-              <div class="lb-points players-points-spacer" aria-hidden="true"/>
-            </div>
+            </button>
+            <span class="lb-player" aria-hidden="true">
+              #text "Rocket Toad (@rocket_toad)"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row players-row" role="listitem">
-            <div class="lb-inner-frame players-inner-frame">
-              <div class="lb-rank-cell players-flag-cell" aria-hidden="true">
-                <span class="players-flag-slot">
-                  <img class="players-flag" src="/assets/flags/no.png" alt="" aria-hidden="true" title="Norway" loading="lazy" data-on-error="remove"/>
-                </span>
-              </div>
-              <span class="lb-player players-name">
-                <span class="players-name-text">
-                  <button type="button" class="players-name-trigger" data-player-id="24" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Rocket Toad (@sand_tomb_sam)">
-                    #text "Rocket Toad (@sand_tomb_sam)"
-                  </button>
-                </span>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <button type="button" class="lb-row-action players-name-trigger" data-player-id="24" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Rocket Toad (@sand_tomb_sam)">
+              <span class="lb-rank-slot">
+                <img class="players-flag" src="/assets/flags/no.png" alt="" aria-hidden="true" title="Norway" loading="lazy" data-on-error="remove"/>
               </span>
-              <div class="lb-points players-points-spacer" aria-hidden="true"/>
-            </div>
+            </button>
+            <span class="lb-player" aria-hidden="true">
+              #text "Rocket Toad (@sand_tomb_sam)"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row players-row" role="listitem">
-            <div class="lb-inner-frame players-inner-frame">
-              <div class="lb-rank-cell players-flag-cell" aria-hidden="true">
-                <span class="players-flag-slot">
-                  <img class="players-flag" src="/assets/flags/de.png" alt="" aria-hidden="true" title="Germany" loading="lazy" data-on-error="remove"/>
-                </span>
-              </div>
-              <span class="lb-player players-name">
-                <span class="players-name-text">
-                  <button type="button" class="players-name-trigger" data-player-id="1" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Sample Player">
-                    #text "Sample Player"
-                  </button>
-                </span>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <button type="button" class="lb-row-action players-name-trigger" data-player-id="1" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Sample Player">
+              <span class="lb-rank-slot">
+                <img class="players-flag" src="/assets/flags/de.png" alt="" aria-hidden="true" title="Germany" loading="lazy" data-on-error="remove"/>
               </span>
-              <div class="lb-points players-points-spacer" aria-hidden="true"/>
-            </div>
+            </button>
+            <span class="lb-player" aria-hidden="true">
+              #text "Sample Player"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row players-row" role="listitem">
-            <div class="lb-inner-frame players-inner-frame">
-              <div class="lb-rank-cell players-flag-cell" aria-hidden="true">
-                <span class="players-flag-slot">
-                  <img class="players-flag" src="/assets/flags/gb.png" alt="" aria-hidden="true" title="United Kingdom" loading="lazy" data-on-error="remove"/>
-                </span>
-              </div>
-              <span class="lb-player players-name">
-                <span class="players-name-text">
-                  <button type="button" class="players-name-trigger" data-player-id="3" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Training Rookie">
-                    #text "Training Rookie"
-                  </button>
-                </span>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <button type="button" class="lb-row-action players-name-trigger" data-player-id="3" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Training Rookie">
+              <span class="lb-rank-slot">
+                <img class="players-flag" src="/assets/flags/gb.png" alt="" aria-hidden="true" title="United Kingdom" loading="lazy" data-on-error="remove"/>
               </span>
-              <div class="lb-points players-points-spacer" aria-hidden="true"/>
-            </div>
+            </button>
+            <span class="lb-player" aria-hidden="true">
+              #text "Training Rookie"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row players-row" role="listitem">
-            <div class="lb-inner-frame players-inner-frame">
-              <div class="lb-rank-cell players-flag-cell" aria-hidden="true">
-                <span class="players-flag-slot">
-                  <img class="players-flag" src="/assets/flags/gb-sct.png" alt="" aria-hidden="true" title="Scotland" loading="lazy" data-on-error="remove"/>
-                </span>
-              </div>
-              <span class="lb-player players-name">
-                <span class="players-name-text">
-                  <button type="button" class="players-name-trigger" data-player-id="5" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Turbo Shell">
-                    #text "Turbo Shell"
-                  </button>
-                </span>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <button type="button" class="lb-row-action players-name-trigger" data-player-id="5" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Turbo Shell">
+              <span class="lb-rank-slot">
+                <img class="players-flag" src="/assets/flags/gb-sct.png" alt="" aria-hidden="true" title="Scotland" loading="lazy" data-on-error="remove"/>
               </span>
-              <div class="lb-points players-points-spacer" aria-hidden="true"/>
-            </div>
+            </button>
+            <span class="lb-player" aria-hidden="true">
+              #text "Turbo Shell"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row players-row" role="listitem">
-            <div class="lb-inner-frame players-inner-frame">
-              <div class="lb-rank-cell players-flag-cell" aria-hidden="true">
-                <span class="players-flag-slot">
-                  <img class="players-flag" src="/assets/flags/gb.png" alt="" aria-hidden="true" title="United Kingdom" loading="lazy" data-on-error="remove"/>
-                </span>
-              </div>
-              <span class="lb-player players-name">
-                <span class="players-name-text">
-                  <button type="button" class="players-name-trigger" data-player-id="27" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Vice Versa">
-                    #text "Vice Versa"
-                  </button>
-                </span>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <button type="button" class="lb-row-action players-name-trigger" data-player-id="27" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Vice Versa">
+              <span class="lb-rank-slot">
+                <img class="players-flag" src="/assets/flags/gb.png" alt="" aria-hidden="true" title="United Kingdom" loading="lazy" data-on-error="remove"/>
               </span>
-              <div class="lb-points players-points-spacer" aria-hidden="true"/>
-            </div>
+            </button>
+            <span class="lb-player" aria-hidden="true">
+              #text "Vice Versa"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row players-row is-inactive" role="listitem">
-            <div class="lb-inner-frame players-inner-frame">
-              <div class="lb-rank-cell players-flag-cell" aria-hidden="true">
-                <span class="players-flag-slot">
-                  <img class="players-flag" src="/assets/flags/ch.png" alt="" aria-hidden="true" title="Switzerland" loading="lazy" data-on-error="remove"/>
-                </span>
-              </div>
-              <span class="lb-player players-name">
-                <span class="players-name-text">
-                  <button type="button" class="players-name-trigger" data-player-id="42" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Corner Cora">
-                    #text "Corner Cora"
-                  </button>
-                </span>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <button type="button" class="lb-row-action players-name-trigger" data-player-id="42" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Corner Cora">
+              <span class="lb-rank-slot">
+                <img class="players-flag" src="/assets/flags/ch.png" alt="" aria-hidden="true" title="Switzerland" loading="lazy" data-on-error="remove"/>
               </span>
-              <div class="lb-points players-points-spacer" aria-hidden="true"/>
-            </div>
+            </button>
+            <span class="lb-player" aria-hidden="true">
+              #text "Corner Cora"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row players-row is-inactive" role="listitem">
-            <div class="lb-inner-frame players-inner-frame">
-              <div class="lb-rank-cell players-flag-cell" aria-hidden="true">
-                <span class="players-flag-slot">
-                  <img class="players-flag" src="/assets/flags/es.png" alt="" aria-hidden="true" title="Spain" loading="lazy" data-on-error="remove"/>
-                </span>
-              </div>
-              <span class="lb-player players-name">
-                <span class="players-name-text">
-                  <button type="button" class="players-name-trigger" data-player-id="33" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Credits Carl">
-                    #text "Credits Carl"
-                  </button>
-                </span>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <button type="button" class="lb-row-action players-name-trigger" data-player-id="33" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Credits Carl">
+              <span class="lb-rank-slot">
+                <img class="players-flag" src="/assets/flags/es.png" alt="" aria-hidden="true" title="Spain" loading="lazy" data-on-error="remove"/>
               </span>
-              <div class="lb-points players-points-spacer" aria-hidden="true"/>
-            </div>
+            </button>
+            <span class="lb-player" aria-hidden="true">
+              #text "Credits Carl"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row players-row is-inactive" role="listitem">
-            <div class="lb-inner-frame players-inner-frame">
-              <div class="lb-rank-cell players-flag-cell" aria-hidden="true">
-                <span class="players-flag-slot">
-                  <img class="players-flag" src="/assets/flags/ve.png" alt="" aria-hidden="true" title="Venezuela" loading="lazy" data-on-error="remove"/>
-                </span>
-              </div>
-              <span class="lb-player players-name">
-                <span class="players-name-text">
-                  <button type="button" class="players-name-trigger" data-player-id="45" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Extra Time Eve">
-                    #text "Extra Time Eve"
-                  </button>
-                </span>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <button type="button" class="lb-row-action players-name-trigger" data-player-id="45" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Extra Time Eve">
+              <span class="lb-rank-slot">
+                <img class="players-flag" src="/assets/flags/ve.png" alt="" aria-hidden="true" title="Venezuela" loading="lazy" data-on-error="remove"/>
               </span>
-              <div class="lb-points players-points-spacer" aria-hidden="true"/>
-            </div>
+            </button>
+            <span class="lb-player" aria-hidden="true">
+              #text "Extra Time Eve"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row players-row is-inactive" role="listitem">
-            <div class="lb-inner-frame players-inner-frame">
-              <div class="lb-rank-cell players-flag-cell" aria-hidden="true">
-                <span class="players-flag-slot">
-                  <img class="players-flag" src="/assets/flags/jp.png" alt="" aria-hidden="true" title="Japan" loading="lazy" data-on-error="remove"/>
-                </span>
-              </div>
-              <span class="lb-player players-name">
-                <span class="players-name-text">
-                  <button type="button" class="players-name-trigger" data-player-id="36" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Header Hank">
-                    #text "Header Hank"
-                  </button>
-                </span>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <button type="button" class="lb-row-action players-name-trigger" data-player-id="36" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Header Hank">
+              <span class="lb-rank-slot">
+                <img class="players-flag" src="/assets/flags/jp.png" alt="" aria-hidden="true" title="Japan" loading="lazy" data-on-error="remove"/>
               </span>
-              <div class="lb-points players-points-spacer" aria-hidden="true"/>
-            </div>
+            </button>
+            <span class="lb-player" aria-hidden="true">
+              #text "Header Hank"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row players-row is-inactive" role="listitem">
-            <div class="lb-inner-frame players-inner-frame">
-              <div class="lb-rank-cell players-flag-cell" aria-hidden="true">
-                <span class="players-flag-slot">
-                  <img class="players-flag" src="/assets/flags/no.png" alt="" aria-hidden="true" title="Norway" loading="lazy" data-on-error="remove"/>
-                </span>
-              </div>
-              <span class="lb-player players-name">
-                <span class="players-name-text">
-                  <button type="button" class="players-name-trigger" data-player-id="48" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Last Minute Lin">
-                    #text "Last Minute Lin"
-                  </button>
-                </span>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <button type="button" class="lb-row-action players-name-trigger" data-player-id="48" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Last Minute Lin">
+              <span class="lb-rank-slot">
+                <img class="players-flag" src="/assets/flags/no.png" alt="" aria-hidden="true" title="Norway" loading="lazy" data-on-error="remove"/>
               </span>
-              <div class="lb-points players-points-spacer" aria-hidden="true"/>
-            </div>
+            </button>
+            <span class="lb-player" aria-hidden="true">
+              #text "Last Minute Lin"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row players-row is-inactive" role="listitem">
-            <div class="lb-inner-frame players-inner-frame">
-              <div class="lb-rank-cell players-flag-cell" aria-hidden="true">
-                <span class="players-flag-slot">
-                  <img class="players-flag" src="/assets/flags/mx.png" alt="" aria-hidden="true" title="Mexico" loading="lazy" data-on-error="remove"/>
-                </span>
-              </div>
-              <span class="lb-player players-name">
-                <span class="players-name-text">
-                  <button type="button" class="players-name-trigger" data-player-id="39" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Nutmeg Nora">
-                    #text "Nutmeg Nora"
-                  </button>
-                </span>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <button type="button" class="lb-row-action players-name-trigger" data-player-id="39" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Nutmeg Nora">
+              <span class="lb-rank-slot">
+                <img class="players-flag" src="/assets/flags/mx.png" alt="" aria-hidden="true" title="Mexico" loading="lazy" data-on-error="remove"/>
               </span>
-              <div class="lb-points players-points-spacer" aria-hidden="true"/>
-            </div>
+            </button>
+            <span class="lb-player" aria-hidden="true">
+              #text "Nutmeg Nora"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
           <article class="lb-row players-row is-inactive" role="listitem">
-            <div class="lb-inner-frame players-inner-frame">
-              <div class="lb-rank-cell players-flag-cell" aria-hidden="true">
-                <span class="players-flag-slot">
-                  <img class="players-flag" src="/assets/flags/ve.png" alt="" aria-hidden="true" title="Venezuela" loading="lazy" data-on-error="remove"/>
-                </span>
-              </div>
-              <span class="lb-player players-name">
-                <span class="players-name-text">
-                  <button type="button" class="players-name-trigger" data-player-id="21" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Thunder Boot">
-                    #text "Thunder Boot"
-                  </button>
-                </span>
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <button type="button" class="lb-row-action players-name-trigger" data-player-id="21" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Thunder Boot">
+              <span class="lb-rank-slot">
+                <img class="players-flag" src="/assets/flags/ve.png" alt="" aria-hidden="true" title="Venezuela" loading="lazy" data-on-error="remove"/>
               </span>
-              <div class="lb-points players-points-spacer" aria-hidden="true"/>
-            </div>
+            </button>
+            <span class="lb-player" aria-hidden="true">
+              #text "Thunder Boot"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
           </article>
         </section>
       </section>

@@ -8,262 +8,420 @@
   padding-top: 0;
 }
 
+/* Rows of the leaderboards, the players list and the events list: the player rows of Mario Strikers: Battle
+   League's online leaderboard, ported 1:1 from the game's layout data, textures and fonts (update 1.3.2).
+   Every length is a multiple of --u, one unit of the game's layout. A row's box is 60u high and 1000u wide
+   in the game. Here it is as wide as the list: 1000u while a unit is at least 0.4px, narrower on phones
+   (the units stay 0.4px, so the text stays readable). The rank field and the name keep to the left end,
+   the points and the dark end band to the right end; nothing slanted or outlined stretches. */
 .leaderboard-list {
-  --lb-row-gap: 2px;
-  display: grid;
-  gap: var(--lb-row-gap);
+  container-type: inline-size;
+  width: min(100%, 760px);
+  margin: 0 auto;
 }
 
 .lb-row {
-  --lb-bar-height: 46px;
-  /* About 63% of the bar, in whole pixels whose count lets the icon sit centred on the field. */
-  --lb-rank-icon-height: 29px;
-  --lb-text-zone-left: 1px;
-  --lb-text-zone-right: 1px;
-  --lb-text-zone-top: 2px;
-  --lb-text-zone-bottom: 6px;
-  --lb-rank-nudge-y: 0px;
-  --lb-player-nudge-y: 0px;
-  --lb-points-nudge-y: 1px;
-  width: min(84%, 620px);
-  height: var(--lb-bar-height);
-  margin: 0 auto;
+  --u: max(0.4px, 100cqw / 1000);
+  /* The game's colours as it shows them (it tints white textures in linear light and writes sRGB); the
+     shadow is the one translucent layer. */
+  --lb-outline: #0e0601;
+  --lb-face: #af4800;
+  --lb-rank-face: #891701;
+  --lb-end-band: #891701;
+  --lb-shadow: rgb(0 0 0 / 0.24);
+  --lb-text: #f6f6df;
+  --lb-points: #bebebe;
+  --lb-rank-shadow: #000;
+  --lb-points-shadow: #000;
+  --lb-name-shadow: #f6f6df;
+  /* The name's face (base.css) is BIZ UDPGothic, Morisawa's free face built on the game's UD Shin Go R. At the
+     game's cap height it runs about 10 % wider, so it is set at 92 %: as wide as the game's names, capitals
+     20u instead of 21.74u (owner's choice, 2026-11-29). */
+  --lb-name-scale: 0.92;
+  /* The box's outer shape (its outline) and its face: parallelograms whose top is shifted left. */
+  --lb-box-outer: polygon(
+    calc(2.32 * var(--u)) calc(2.03 * var(--u)),
+    calc(100% - 23.98 * var(--u)) calc(2.03 * var(--u)),
+    calc(100% - 2.64 * var(--u)) calc(58.33 * var(--u)),
+    calc(23.67 * var(--u)) calc(58.33 * var(--u))
+  );
+  --lb-box-face: polygon(
+    calc(5.79 * var(--u)) calc(4.58 * var(--u)),
+    calc(100% - 25.06 * var(--u)) calc(4.58 * var(--u)),
+    calc(100% - 7.37 * var(--u)) calc(51.25 * var(--u)),
+    calc(23.48 * var(--u)) calc(51.25 * var(--u))
+  );
   position: relative;
-  background-image: url("../assets/leaderboards/normal-rank.png");
+  height: calc(60 * var(--u));
+  min-width: calc(700 * var(--u));
+  isolation: isolate;
+}
+
+/* A signed-in visitor's own row: the game's "MyRank" state, cyan with black text (colours from its
+   animation data). */
+.lb-row-me {
+  --lb-face: #18d9df;
+  --lb-rank-face: #03b9ce;
+  --lb-end-band: #03b9ce;
+  --lb-text: #000;
+  --lb-points: #000;
+  --lb-rank-shadow: #00e2ee;
+  --lb-points-shadow: #00e2ee;
+  --lb-name-shadow: #000;
+}
+
+/* The game's rows are 74u apart. */
+.lb-row + .lb-row {
+  margin-top: calc(14 * var(--u));
+}
+
+/* Drop shadow: the outer shape, 2u left and 5u down, black at 24 % (as the game shows it). */
+.lb-row::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: var(--lb-shadow);
+  translate: calc(-2 * var(--u)) calc(5 * var(--u));
+  clip-path: var(--lb-box-outer);
+  pointer-events: none;
+}
+
+/* The box: the black outline (2.55u at the top, 7.08u at the bottom, which reads as the box's thickness),
+   the coloured face and the darker hatched band at the right end. */
+.lb-row-box,
+.lb-row-box::before,
+.lb-row-box::after {
+  position: absolute;
+  inset: 0;
+}
+
+.lb-row-box {
+  z-index: 1;
+  background: var(--lb-outline);
+  clip-path: var(--lb-box-outer);
+}
+
+.lb-row-box::before,
+.lb-row-box::after {
+  content: "";
+  clip-path: var(--lb-box-face);
+}
+
+.lb-row-box::before {
+  background: var(--lb-face);
+}
+
+/* The end band: the rank field's colour through the game's mask, 316.25u wide at the right end. */
+.lb-row-box::after {
+  background: var(--lb-end-band);
+  -webkit-mask-image: url("../assets/leaderboards/row/end-band-mask.png");
+  mask-image: url("../assets/leaderboards/row/end-band-mask.png");
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: right top;
+  mask-position: right top;
+  -webkit-mask-size: calc(316.25 * var(--u)) 100%;
+  mask-size: calc(316.25 * var(--u)) 100%;
+}
+
+/* The rank field: its own outlined parallelogram over the box's left end; its right outline is the dark
+   separator before the name. */
+.lb-rank-field,
+.lb-rank-field::after {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(345 * var(--u));
+  height: calc(60 * var(--u));
+}
+
+.lb-rank-field {
+  z-index: 2;
+  background: var(--lb-outline);
+  clip-path: polygon(
+    calc(2.73 * var(--u)) calc(2.07 * var(--u)),
+    calc(323.25 * var(--u)) calc(2.07 * var(--u)),
+    calc(343.41 * var(--u)) calc(54.1 * var(--u)),
+    calc(22.89 * var(--u)) calc(54.1 * var(--u))
+  );
+}
+
+.lb-rank-field::after {
+  content: "";
+  background: var(--lb-rank-face);
+  clip-path: polygon(
+    calc(6.16 * var(--u)) calc(4.72 * var(--u)),
+    calc(321.29 * var(--u)) calc(4.72 * var(--u)),
+    calc(338.91 * var(--u)) calc(50.2 * var(--u)),
+    calc(23.78 * var(--u)) calc(50.2 * var(--u))
+  );
+}
+
+/* Places 1-3: the game's badges, digit included, over the rank field. */
+.lb-badge {
+  position: absolute;
+  left: calc(4.5 * var(--u));
+  top: calc(2 * var(--u));
+  z-index: 3;
+  width: calc(337 * var(--u));
+  height: calc(50 * var(--u));
   background-repeat: no-repeat;
   background-size: 100% 100%;
-  color: #f5f7ff;
-  font-weight: 700;
-  font-size: calc(clamp(0.55rem, 1.1vw, 0.95rem) + 6px);
-  letter-spacing: 0.01em;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
 }
 
-.lb-inner-frame {
+.lb-row-rank-1 .lb-badge {
+  background-image: url("../assets/leaderboards/row/badge-1.png");
+}
+
+.lb-row-rank-2 .lb-badge {
+  background-image: url("../assets/leaderboards/row/badge-2.png");
+}
+
+.lb-row-rank-3 .lb-badge {
+  background-image: url("../assets/leaderboards/row/badge-3.png");
+}
+
+/* Texts. Each box ends at the text's baseline (text-box trims it to cap height and baseline), so the
+   baselines sit where the game puts them, whatever the font's ascent and descent. */
+.lb-rank,
+.lb-player,
+.lb-points {
   position: absolute;
-  left: var(--lb-text-zone-left);
-  right: var(--lb-text-zone-right);
-  top: var(--lb-text-zone-top);
-  bottom: var(--lb-text-zone-bottom);
-  display: grid;
-  grid-template-columns: 12% 62% 26%;
-  align-items: center;
-  border: 0;
-  box-sizing: border-box;
-  pointer-events: none;
-  z-index: 2;
-}
-
-.lb-row-rank-1 {
-  background-image: url("../assets/leaderboards/rank1.png");
-}
-
-.lb-row-rank-2 {
-  background-image: url("../assets/leaderboards/rank2.png");
-}
-
-.lb-row-rank-3 {
-  background-image: url("../assets/leaderboards/rank3.png");
+  z-index: 4;
+  margin: 0;
+  line-height: 1;
+  white-space: nowrap;
+  text-box: trim-both cap alphabetic;
 }
 
 .lb-rank {
-  display: inline-flex;
-  position: static;
-  justify-content: center;
-  align-items: center;
-  line-height: 1;
-  color: #f5f7ff;
-  -webkit-text-stroke: 0;
-  text-shadow: none;
-  filter: drop-shadow(-2px 2px 0 #000);
-  paint-order: normal;
-  font-size: calc(1em + 4px);
-}
-
-.lb-rank-1 {
-  position: static;
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  font-size: calc(1em + 8px);
-  line-height: 1;
-  text-shadow: none;
-  transform: translateY(4px);
-}
-
-.lb-rank-1-svg {
-  display: block;
-  width: 1.08em;
-  height: 1.18em;
-  overflow: visible;
-  filter: drop-shadow(-2px 1px 0 #000);
-}
-
-.lb-rank-1-svg-stroke,
-.lb-rank-1-svg-fill {
+  left: calc(62 * var(--u));
+  bottom: calc((60 - 40.17) * var(--u));
+  width: calc(220 * var(--u));
+  color: var(--lb-text);
   font-family: "ITC Grizzly", sans-serif;
-  font-size: 120px;
+  font-size: calc(35.56 * var(--u));
   font-weight: 400;
-  display: block;
-  dominant-baseline: middle;
-  alignment-baseline: middle;
+  text-align: center;
+  text-shadow: calc(-3 * var(--u)) calc(3 * var(--u)) 0 var(--lb-rank-shadow);
 }
 
-.lb-rank-1-svg-stroke {
-  fill: none;
-  stroke: #000;
-  stroke-width: 6px;
-  stroke-linejoin: round;
-  paint-order: stroke fill;
-}
-
-.lb-rank-1-svg-fill {
-  fill: url(#lb-rank1-grad);
-}
-
-.lb-rank-cell {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  min-height: 0;
-  align-self: center;
-  justify-self: stretch;
-  overflow: visible;
-  box-sizing: border-box;
-  padding-top: 0;
-  padding-bottom: 0;
-  padding-inline-start: calc(clamp(0.35rem, 0.5vw, 0.55rem) + 15px);
-  transform: translateY(var(--lb-rank-nudge-y));
-}
-
-.lb-row-rank-2 .lb-rank,
-.lb-row-rank-3 .lb-rank {
-  filter: drop-shadow(-2px 1px 0 #000);
-  -webkit-text-stroke: 2px #000;
-  paint-order: stroke fill;
-}
-
+/* The name is set by its cap height, whichever face renders it: the game's 21.74u times --lb-name-scale.
+   Its shadow, 1u in the text's own colour, makes it look bold. Long names end in an ellipsis; clipping only
+   sideways keeps the descenders, and the shadow may pass the clip edge by 1u. */
 .lb-player {
-  display: flex;
-  align-items: center;
-  justify-self: start;
-  align-self: center;
-  min-height: 0;
-  box-sizing: border-box;
-  padding-top: 0;
-  padding-bottom: 1px;
-  overflow: hidden;
+  left: calc(367 * var(--u));
+  bottom: calc((60 - 39) * var(--u));
+  max-width: calc(100% - 557 * var(--u));
+  overflow-x: clip;
+  overflow-y: visible;
+  overflow-clip-margin: calc(1 * var(--u));
+  color: var(--lb-text);
+  font-family: "BIZ UDPGothic", sans-serif;
+  font-size: calc(var(--lb-name-scale) * 21.74 / 0.7 * var(--u));
+  font-size-adjust: cap-height 0.7;
+  font-weight: 400;
   text-overflow: ellipsis;
-  white-space: nowrap;
-  padding-left: clamp(1.2rem, 2.6vw, 2.2rem);
-  padding-right: 0.4rem;
-  transform: translateY(var(--lb-player-nudge-y));
-}
-
-#leaderboard-list .lb-player {
-  text-shadow: none;
-}
-
-.lb-player-trigger,
-.lb-player-static {
-  display: inline-flex;
-  align-items: center;
-  max-width: 100%;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font: inherit;
-  color: inherit;
-  line-height: inherit;
-  letter-spacing: inherit;
-}
-
-.lb-player-trigger {
-  border: 0;
-  padding: 0;
-  background: transparent;
-  cursor: pointer;
-  pointer-events: auto;
-  text-align: left;
-}
-
-.lb-player-trigger:hover,
-.lb-player-trigger:focus-visible {
-  color: var(--color-gold);
-}
-
-.lb-player-trigger:focus-visible {
-  outline: 2px solid var(--color-gold);
-  outline-offset: 2px;
+  text-shadow: calc(-1 * var(--u)) calc(1 * var(--u)) 0 var(--lb-name-shadow);
 }
 
 .lb-points {
-  --lb-points-pad-right: calc(clamp(0.4rem, 2vw, 1.15rem) + 5px);
-  /* The widest 4-digit rating (ITC Grizzly digits differ in width; "0000", with the tracking),
-     measured, and the gap left of it. */
-  --lb-rating-width: 2.71em;
-  --lb-rank-icon-gap: 0.3em;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  justify-self: end;
-  align-self: stretch;
-  min-height: 0;
-  box-sizing: border-box;
-  padding-top: 0;
-  padding-bottom: 0;
-  line-height: 1.1;
-  padding-right: var(--lb-points-pad-right);
-  text-shadow: none;
-  letter-spacing: 0.05em;
+  right: calc(37 * var(--u));
+  bottom: calc((60 - 40.33) * var(--u));
+  color: var(--lb-points);
+  font-family: "ITC Grizzly", sans-serif;
+  font-size: calc(28.44 * var(--u));
+  font-variant-numeric: proportional-nums;
+  font-weight: 400;
   text-align: right;
-  white-space: nowrap;
+  text-shadow: calc(-2 * var(--u)) calc(2 * var(--u)) 0 var(--lb-points-shadow);
 }
 
-/* The rating with its hard shadow; the rank icon before it has none. */
-.lb-points-value {
-  filter: drop-shadow(-2px 2px 0 #000);
-  transform: translateY(var(--lb-points-nudge-y));
+/* Browsers without text-box trimming put the bottom of the line box, not the baseline, at `bottom`; each
+   text is lowered by the part of its line below the baseline (measured at line-height 1): 0.1655em for
+   ITC Grizzly, 0.1524em of the name's font-size for BIZ UDPGothic scaled to cap height 0.7. */
+@supports not (text-box: trim-both cap alphabetic) {
+  .lb-rank {
+    bottom: calc((60 - 40.17 - 5.89) * var(--u));
+  }
+
+  .lb-player {
+    bottom: calc((60 - 39 - 0.1524 * var(--lb-name-scale) * 21.74 / 0.7) * var(--u));
+  }
+
+  .lb-points {
+    bottom: calc((60 - 40.33 - 4.71) * var(--u));
+  }
 }
 
-/* The rank icon (ELO tabs) stands in one column in every row, whatever the rating's width: centred in
-   a slot as wide as the widest icon (diamond, 1.25 x its height), just left of where the widest
-   4-digit rating would start. It is placed against the text zone (.lb-inner-frame), whose top and
-   right edge are the rating cell's. Vertically it is centred on the bar's coloured field: the bar images
-   (1564 x 112) are coloured from row 5 to row 95, so the field's centre lies at 50/112 of the bar. Its
-   top is a whole pixel of the row, so the icon and the bar image land on the same pixels even where a
-   row starts between two pixels. */
+/* The ELO tabs' rank icon stands in one column in every row, whatever the rating's width: centred in a slot
+   as wide as the widest icon (diamond, 1.25 x its height), 8.5u left of where the widest 4-digit rating
+   ("0000", 71.3u) starts, and centred on the box's face. */
 .lb-rank-icon {
   position: absolute;
-  top: calc(
-    round(nearest, var(--lb-bar-height) * 50 / 112 - var(--lb-rank-icon-height) / 2, 1px) - var(--lb-text-zone-top)
-  );
-  right: calc(var(--lb-points-pad-right) + var(--lb-rating-width) + var(--lb-rank-icon-gap));
-  width: calc(var(--lb-rank-icon-height) * 1.25);
-  height: var(--lb-rank-icon-height);
+  top: calc(9.92 * var(--u));
+  right: calc((37 + 71.3 + 8.5) * var(--u));
+  z-index: 4;
+  width: calc(45 * var(--u));
+  height: calc(36 * var(--u));
   object-fit: contain;
 }
 
-@media (max-width: 1024px) {
-  .lb-row {
-    --lb-bar-height: 42px;
-    --lb-rank-icon-height: 27px;
+/* An image in place of the rank (players list: the flag; events list: the game's ball), centred where the
+   rank's digits stand and as tall as they are. In a row that opens something it sits in the row's button or
+   link, so it opens it too. */
+.lb-rank-slot {
+  position: absolute;
+  left: calc(62 * var(--u));
+  top: calc(14.07 * var(--u));
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(220 * var(--u));
+  height: calc(26.1 * var(--u));
+}
+
+/* A row that opens something (a profile, an event's channel) is one button or link over the whole row; the
+   visible name is drawn below it. */
+.lb-row-action {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  outline: none;
+}
+
+@media (forced-colors: active) {
+  .lb-row-action:focus-visible {
+    outline: 2px solid Highlight;
   }
 }
 
-@media (max-width: 700px) {
-  .lb-row {
-    --lb-bar-height: 38px;
-    --lb-rank-icon-height: 24px;
+/* Selection: the game's white corner brackets at both ends (state "OnOff"), on hover and keyboard focus. */
+.lb-select {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.lb-select::before,
+.lb-select::after,
+.lb-select > span::before,
+.lb-select > span::after {
+  content: "";
+  position: absolute;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+
+/* Right end: the corner piece and the flick. */
+.lb-select::before {
+  top: calc(-14.09 * var(--u));
+  right: calc(-2.92 * var(--u));
+  width: calc(109.44 * var(--u));
+  height: calc(67.53 * var(--u));
+  background-image: url("../assets/leaderboards/row/select-corner.png");
+}
+
+.lb-select::after {
+  top: calc(14.88 * var(--u));
+  right: calc(-12.06 * var(--u));
+  width: calc(47.12 * var(--u));
+  height: calc(50.65 * var(--u));
+  background-image: url("../assets/leaderboards/row/select-flick.png");
+}
+
+/* Left end: the same pieces turned by 180 degrees. */
+.lb-select > span::before {
+  top: calc(-1.45 * var(--u));
+  left: calc(-6.92 * var(--u));
+  width: calc(109.44 * var(--u));
+  height: calc(67.53 * var(--u));
+  background-image: url("../assets/leaderboards/row/select-corner.png");
+  rotate: 180deg;
+}
+
+.lb-select > span::after {
+  top: calc(-13.53 * var(--u));
+  left: calc(-16.06 * var(--u));
+  width: calc(47.12 * var(--u));
+  height: calc(50.65 * var(--u));
+  background-image: url("../assets/leaderboards/row/select-flick.png");
+  rotate: 180deg;
+}
+
+/* The brackets fade in over 2 frames (33 ms) and slide in from 12u inside the ends, overshooting by 4u
+   (6 frames, 100 ms); they disappear at once. */
+.lb-row:has(> .lb-row-action:focus-visible) .lb-select {
+  opacity: 1;
+  transition: opacity 33ms linear;
+}
+
+.lb-row:has(> .lb-row-action:focus-visible) .lb-select::before,
+.lb-row:has(> .lb-row-action:focus-visible) .lb-select::after {
+  animation: lb-select-right 100ms cubic-bezier(0.3, 1.6, 0.6, 1) both;
+}
+
+.lb-row:has(> .lb-row-action:focus-visible) .lb-select > span::before,
+.lb-row:has(> .lb-row-action:focus-visible) .lb-select > span::after {
+  animation: lb-select-left 100ms cubic-bezier(0.3, 1.6, 0.6, 1) both;
+}
+
+@media (hover: hover) {
+  .lb-row:has(> .lb-row-action):hover .lb-select {
+    opacity: 1;
+    transition: opacity 33ms linear;
+  }
+
+  .lb-row:has(> .lb-row-action):hover .lb-select::before,
+  .lb-row:has(> .lb-row-action):hover .lb-select::after {
+    animation: lb-select-right 100ms cubic-bezier(0.3, 1.6, 0.6, 1) both;
+  }
+
+  .lb-row:has(> .lb-row-action):hover .lb-select > span::before,
+  .lb-row:has(> .lb-row-action):hover .lb-select > span::after {
+    animation: lb-select-left 100ms cubic-bezier(0.3, 1.6, 0.6, 1) both;
   }
 }
 
-@media (max-width: 520px) {
-  .lb-row {
-    --lb-bar-height: 34px;
-    --lb-rank-icon-height: 22px;
+@keyframes lb-select-right {
+  from {
+    translate: calc(-12 * var(--u)) 0;
+  }
+
+  to {
+    translate: 0 0;
+  }
+}
+
+@keyframes lb-select-left {
+  from {
+    translate: calc(12 * var(--u)) 0;
+  }
+
+  to {
+    translate: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-select,
+  .lb-select::before,
+  .lb-select::after,
+  .lb-select > span::before,
+  .lb-select > span::after {
+    animation: none !important;
+    transition: none !important;
   }
 }
 
@@ -272,4 +430,3 @@
   color: #fff;
   text-align: center;
 }
-

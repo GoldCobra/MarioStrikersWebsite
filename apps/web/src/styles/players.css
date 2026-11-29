@@ -12,100 +12,24 @@
   padding-top: 0;
 }
 
-.players-list .players-row {
-  width: min(84%, 620px);
-  overflow: hidden;
-  background-image: none;
+/* The players and events lists have no points: a name may run on to where the points would end. */
+.players-list .lb-player {
+  max-width: calc(100% - 404 * var(--u));
 }
 
-.players-list .players-row::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background-image: url("../assets/leaderboards/normal-rank.png");
-  background-repeat: no-repeat;
-  background-size: 100% 100%;
-}
-
-.players-list .players-row.is-inactive::before {
+/* A player without activity for 90 days: the box in grey. */
+.players-row.is-inactive :is(.lb-row-box, .lb-rank-field) {
   filter: grayscale(1);
 }
 
-.players-list .players-inner-frame {
-  pointer-events: auto;
-}
-
-.players-list .players-name {
-  position: relative;
-}
-
-.players-flag-cell {
-  padding-inline-start: 0;
-  transform: none;
-}
-
-.players-flag-slot {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: clamp(24px, 1.7vw, 30px);
-  height: clamp(16px, 1.15vw, 20px);
-  flex: 0 0 auto;
-  transform: translateX(clamp(9px, 1vw, 14px));
-}
-
-/* A flag keeps its own proportions (the files range from 0.82:1 to 2.55:1): it fits the slot whole,
-   centred by it, instead of being cropped to the slot's 3:2. */
+/* A flag keeps its own proportions (the files range from 0.82:1 to 2.55:1): it fits a 3:2 box as tall as the
+   rank's digits, whole and centred, instead of being cropped. */
 .players-flag {
-  display: inline-block;
-  width: auto;
-  height: auto;
-  max-width: 100%;
+  display: block;
+  max-width: calc(39 * var(--u));
   max-height: 100%;
   border: 1px solid rgba(0, 0, 0, 0.65);
   box-shadow: -1px 1px 0 rgba(0, 0, 0, 0.7);
-  transform: translateY(1px);
-  flex: 0 0 auto;
-}
-
-.players-name-text {
-  display: inline-block;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.players-name-trigger,
-.players-name-static {
-  display: inline-flex;
-  align-items: center;
-  min-height: 1.1em;
-  font: inherit;
-  color: inherit;
-  line-height: inherit;
-  letter-spacing: inherit;
-  text-transform: none;
-}
-
-.players-name-trigger {
-  border: 0;
-  padding: 0;
-  background: transparent;
-  cursor: pointer;
-  text-align: left;
-}
-
-.players-name-trigger:hover,
-.players-name-trigger:focus-visible {
-  color: var(--color-gold);
-}
-
-.players-name-trigger:focus-visible {
-  outline: 2px solid var(--color-gold);
-  outline-offset: 2px;
 }
 
 .players-note {
@@ -117,4 +41,3 @@
 .players-note-error {
   color: #ffb6b6;
 }
-
