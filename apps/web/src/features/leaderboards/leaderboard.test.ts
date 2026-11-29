@@ -3,7 +3,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
-import { rowsHtml, type Row } from "./leaderboard.ts";
+import { ownRowIndex, rowsHtml, type Row } from "./leaderboard.ts";
 
 function row(rank: number, overrides: Partial<Row> = {}): Row {
   return {
@@ -19,7 +19,7 @@ function row(rank: number, overrides: Partial<Row> = {}): Row {
 }
 
 test("places 1-3 show the game's badge and keep their rank for screen readers; later places show the rank", () => {
-  const html = rowsHtml([row(1), row(3), row(4)], "");
+  const html = rowsHtml([row(1), row(3), row(4)]);
   assert.match(
     html,
     /<article class="lb-row lb-row-rank-1" role="listitem">.*?<span class="lb-badge" aria-hidden="true"><\/span><span class="lb-rank visually-hidden">1<\/span>/,
@@ -33,7 +33,7 @@ test("places 1-3 show the game's badge and keep their rank for screen readers; l
 });
 
 test("a row with a profile is one button named after the player; without a profile the name is read as text", () => {
-  const html = rowsHtml([row(5, { display_name: 'A<b>&"' }), row(6, { player_id: null })], "");
+  const html = rowsHtml([row(5, { display_name: 'A<b>&"' }), row(6, { player_id: null })]);
   assert.match(
     html,
     /<button type="button" class="lb-row-action lb-player-trigger" data-player-id="5" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for A&lt;b&gt;&amp;&quot;"><\/button><span class="lb-player" aria-hidden="true">A&lt;b&gt;&amp;&quot;<\/span>/,
@@ -42,16 +42,15 @@ test("a row with a profile is one button named after the player; without a profi
   assert.equal(html.match(/<button/g)?.length, 1);
 });
 
-test("only the signed-in visitor's own row is marked, and nobody's without a sign-in", () => {
+test("the signed-in visitor's own row is found by their Discord account, nobody's without a sign-in", () => {
   const rows = [row(1), row(2), row(7, { discord_user_id: "" })];
-  const html = rowsHtml(rows, "900000000000000002");
-  assert.equal(html.match(/lb-row-me/g)?.length, 1);
-  assert.match(html, /<article class="lb-row lb-row-rank-2 lb-row-me" role="listitem">/);
-  assert.doesNotMatch(rowsHtml(rows, ""), /lb-row-me/);
+  assert.equal(ownRowIndex(rows, "900000000000000002"), 1);
+  assert.equal(ownRowIndex(rows, "900000000000000009"), -1);
+  assert.equal(ownRowIndex(rows, ""), -1);
 });
 
 test("every row is the game's box: rank field first, selection brackets last", () => {
-  const html = rowsHtml([row(8)], "");
+  const html = rowsHtml([row(8)]);
   assert.match(
     html,
     /^<article class="lb-row" role="listitem"><span class="lb-row-box" aria-hidden="true"><\/span><span class="lb-rank-field" aria-hidden="true"><\/span>.*<span class="lb-points">992<\/span><span class="lb-select" aria-hidden="true"><span><\/span><\/span><\/article>$/,

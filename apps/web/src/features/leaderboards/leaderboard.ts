@@ -80,6 +80,8 @@ type RowSource = "cache" | "network";
 
 let activeRender = 0;
 let rowAssetsPreload: Promise<unknown> | null = null;
+/** The rows the list shows now; a late answer about the visitor's own row only marks these. */
+let shownRows: readonly Row[] = [];
 
 function normalizeRows(rows: unknown): Row[] {
   if (!Array.isArray(rows)) return [];
@@ -172,12 +174,11 @@ function formatRating(value: number): string {
   return value.toFixed(2).replace(/\.?0+$/, "");
 }
 
-function rowClass(rank: number, own: boolean): string {
+function rowClass(rank: number): string {
   let className = "lb-row";
   if (rank === 1) className += " lb-row-rank-1";
   else if (rank === 2) className += " lb-row-rank-2";
   else if (rank === 3) className += " lb-row-rank-3";
-  if (own) className += " lb-row-me";
   return className;
 }
 
@@ -201,20 +202,16 @@ function rankMarkup(rank: number): string {
   return `<span class="lb-badge" aria-hidden="true"></span><span class="lb-rank visually-hidden">${escapeHtml(rank)}</span>`;
 }
 
-/**
- * The rows of a tab. A row with a profile is one button that opens it; its name is then read from the button.
- * The row of the Discord account `ownDiscordId` (the signed-in visitor, "" for nobody) is marked as their own.
- */
-export function rowsHtml(rows: readonly Row[], ownDiscordId: string): string {
+/** The rows of a tab. A row with a profile is one button that opens it; its name is then read from the button. */
+export function rowsHtml(rows: readonly Row[]): string {
   return rows
     .map((row) => {
       const name = escapeHtml(row.display_name);
       const action = row.player_id
         ? `<button type="button" class="lb-row-action lb-player-trigger" data-player-id="${row.player_id}" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for ${name}"></button>`
         : "";
-      const own = ownDiscordId !== "" && row.discord_user_id === ownDiscordId;
       return rowMarkup(
-        rowClass(row.rank, own),
+        rowClass(row.rank),
         [
           rankMarkup(row.rank),
           action,
@@ -225,6 +222,24 @@ export function rowsHtml(rows: readonly Row[], ownDiscordId: string): string {
       );
     })
     .join("");
+}
+
+/** The position of the Discord account's row (the signed-in visitor's, "" for nobody), -1 when it has none. */
+export function ownRowIndex(rows: readonly Row[], ownDiscordId: string): number {
+  return ownDiscordId ? rows.findIndex((row) => row.discord_user_id === ownDiscordId) : -1;
+}
+
+/**
+ * Shows the rows at once; the visitor's own row gets the game's own-rank look as soon as the sign-in state is
+ * known, unless other rows have replaced these by then.
+ */
+function showRows(list: HTMLElement, rows: readonly Row[]): void {
+  shownRows = rows;
+  list.innerHTML = rowsHtml(rows);
+  void ownDiscordId().then((id) => {
+    if (shownRows !== rows) return;
+    list.children.item(ownRowIndex(rows, id))?.classList.add("lb-row-me");
+  });
 }
 
 /** The rows of a tab, from this tab session's cache or the API; null when neither has them. */
@@ -254,7 +269,7 @@ async function renderRows(tabKey: string): Promise<void> {
   empty.textContent = "Loading...";
   empty.hidden = false;
 
-  const [primary, ownId] = await Promise.all([fetchRows(tabKey, true), ownDiscordId()]);
+  const primary = await fetchRows(tabKey, true);
   await (rowAssetsPreload ?? Promise.resolve());
   if (request !== activeRender) return;
   if (!primary) {
@@ -269,7 +284,7 @@ async function renderRows(tabKey: string): Promise<void> {
     empty.hidden = false;
     return;
   }
-  list.innerHTML = rowsHtml(primary.rows, ownId);
+  showRows(list, primary.rows);
   empty.hidden = true;
 
   if (primary.source === "cache") {
@@ -277,7 +292,7 @@ async function renderRows(tabKey: string): Promise<void> {
     fetchRows(tabKey, false)
       .then((refreshed) => {
         if (refreshed?.source !== "network" || request !== activeRender) return;
-        list.innerHTML = rowsHtml(refreshed.rows, ownId);
+        showRows(list, refreshed.rows);
         empty.hidden = refreshed.rows.length > 0;
       })
       .catch(() => undefined);
