@@ -1,13 +1,13 @@
 // The Recharged API's store on the database (RechargedStore of service.ts, docs/adr/0016). Players and their MSC 1v1
 // rating of the active season come from futbot's tables, read only; the match reports live in
-// rocci121_toby.ExternalMatchReport (schema.ts). A report is stored in one batch that first locks its match id's key
-// range (UPDLOCK, HOLDLOCK), so two deliveries of the same report wait for each other and the second finds the first;
-// the unique constraint UQ_ExternalMatchReport_Match stays the last guard.
+// rocci121_toby.ExternalMatchReport. The API writes and reads only its live reports (Environment 'live'); the test
+// phase's reports (27-28 Nov 2026) stay there as 'test', which can never be rated. A report is stored in one batch that
+// first locks its match id's key range (UPDLOCK, HOLDLOCK), so two deliveries of the same report wait for each other
+// and the second finds the first; the unique constraint UQ_ExternalMatchReport_Match stays the last guard.
 
 import type { Queries, Row } from "../../db/database.ts";
 import { sql, t } from "../../db/sql.ts";
 import { isUniqueViolation } from "../../lib/sql-errors.ts";
-import type { KeyEnvironment } from "./keys.ts";
 import type {
   MatchReport,
   RankRecord,
@@ -20,13 +20,13 @@ import type {
 const ACTIVE_SEASON = sql`season.IsActive = 1 AND season.LifecycleStatus = 'active'`;
 
 const REPORT_COLUMNS = sql.raw(
-  "Environment AS environment, ExternalMatchId AS match_id, PlayedAtUtc AS played_at, " +
+  "ExternalMatchId AS match_id, PlayedAtUtc AS played_at, " +
     "Player1DiscordId AS player1_discord_id, Player1Score AS player1_score, " +
     "Player2DiscordId AS player2_discord_id, Player2Score AS player2_score, " +
     "Status AS status, ReceivedAtUtc AS received_at, ProcessedAtUtc AS processed_at",
 );
 
-const REPORT_STATUSES: readonly ReportStatus[] = ["pending", "test", "rated", "rejected"];
+const REPORT_STATUSES: readonly ReportStatus[] = ["pending", "rated", "rejected"];
 
 interface PlayerRecord extends Row {
   player_id: number;
@@ -63,7 +63,6 @@ interface RankRow extends Row {
 }
 
 interface ReportRecord extends Row {
-  environment: string;
   match_id: string;
   played_at: Date;
   player1_discord_id: string;
@@ -85,11 +84,6 @@ function toDate(value: unknown): Date {
   return date;
 }
 
-function toEnvironment(value: unknown): KeyEnvironment {
-  if (value === "test" || value === "live") return value;
-  throw new Error("A match report has an unknown environment.");
-}
-
 function toStatus(value: unknown): ReportStatus {
   const status = REPORT_STATUSES.find((candidate) => candidate === value);
   if (!status) throw new Error("A match report has an unknown status.");
@@ -98,7 +92,6 @@ function toStatus(value: unknown): ReportStatus {
 
 function toStoredReport(record: ReportRecord): StoredMatchReport {
   return {
-    environment: toEnvironment(record.environment),
     matchId: record.match_id,
     playedAt: toDate(record.played_at),
     player1: { discordId: record.player1_discord_id, score: record.player1_score },
@@ -113,7 +106,7 @@ function toStoredReport(record: ReportRecord): StoredMatchReport {
 // even a NULL the NOT NULL column cannot hold today.
 async function findPlayer(db: Queries, discordId: string): Promise<RechargedPlayerRecord | null> {
   const [players = [], seasons = [], ratings = [], unranked = []] = await db.sets(sql`
-    DECLARE @playerId INT = (SELECT TOP 1 ID FROM dbo.Player WHERE DiscordID = ${t.nvarchar(discordId, 25)} ORDER BY ID);
+    DECLARE @playerId INT = (SELECT ID FROM dbo.Player WHERE DiscordID = ${t.nvarchar(discordId, 25)});
     SELECT p.ID AS player_id, p.Name AS name, CAST(CASE WHEN p.HideStats = 0 THEN 0 ELSE 1 END AS BIT) AS hide_stats
     FROM dbo.Player p WHERE p.ID = @playerId;
     SELECT TOP 1 season.Id AS season_id, season.DisplayName AS season_name, season.EndDateUtc AS ends_at
@@ -171,55 +164,45 @@ async function listRanks(db: Queries): Promise<RankRecord[]> {
   return rows.map((row) => ({ rankNumber: row.rank_number, name: row.name, tier: row.tier, minElo: row.min_elo }));
 }
 
-async function findReport(
-  db: Queries,
-  environment: KeyEnvironment,
-  matchId: string,
-): Promise<StoredMatchReport | null> {
+async function findReport(db: Queries, matchId: string): Promise<StoredMatchReport | null> {
   const record = await db.row<ReportRecord>(sql`
     SELECT ${REPORT_COLUMNS}
     FROM rocci121_toby.ExternalMatchReport
-    WHERE Source = 'recharged' AND Environment = ${t.varchar(environment, 4)}
-      AND ExternalMatchId = ${t.varchar(matchId, 64)};
+    WHERE Source = 'recharged' AND Environment = 'live' AND ExternalMatchId = ${t.varchar(matchId, 64)};
   `);
   return record ? toStoredReport(record) : null;
 }
 
-async function saveReport(
-  db: Queries,
-  report: MatchReport,
-  status: ReportStatus,
-): Promise<{ created: boolean; report: StoredMatchReport }> {
+async function saveReport(db: Queries, report: MatchReport): Promise<{ created: boolean; report: StoredMatchReport }> {
   try {
     const record = await db.row<SavedReportRecord>(sql`
       BEGIN TRANSACTION;
-      DECLARE @environment VARCHAR(4) = ${t.varchar(report.environment, 4)};
       DECLARE @matchId VARCHAR(64) = ${t.varchar(report.matchId, 64)};
       DECLARE @created BIT = 0;
       IF NOT EXISTS (
         SELECT 1 FROM rocci121_toby.ExternalMatchReport WITH (UPDLOCK, HOLDLOCK)
-        WHERE Source = 'recharged' AND Environment = @environment AND ExternalMatchId = @matchId
+        WHERE Source = 'recharged' AND Environment = 'live' AND ExternalMatchId = @matchId
       )
       BEGIN
         INSERT INTO rocci121_toby.ExternalMatchReport
           (Source, Environment, ExternalMatchId, GameId, ModeCode,
            Player1DiscordId, Player1Score, Player2DiscordId, Player2Score, PlayedAtUtc, Status)
-        VALUES ('recharged', @environment, @matchId, 1, '1v1',
+        VALUES ('recharged', 'live', @matchId, 1, '1v1',
           ${t.nvarchar(report.player1.discordId, 25)}, ${t.int(report.player1.score)},
           ${t.nvarchar(report.player2.discordId, 25)}, ${t.int(report.player2.score)},
-          ${t.dateTime2(report.playedAt, 0)}, ${t.varchar(status, 10)});
+          ${t.dateTime2(report.playedAt, 0)}, 'pending');
         SET @created = 1;
       END;
       COMMIT TRANSACTION;
       SELECT @created AS created, ${REPORT_COLUMNS}
       FROM rocci121_toby.ExternalMatchReport
-      WHERE Source = 'recharged' AND Environment = @environment AND ExternalMatchId = @matchId;
+      WHERE Source = 'recharged' AND Environment = 'live' AND ExternalMatchId = @matchId;
     `);
     if (!record) throw new Error("The match report was not stored.");
     return { created: record.created, report: toStoredReport(record) };
   } catch (error) {
     if (!isUniqueViolation(error)) throw error;
-    const existing = await findReport(db, report.environment, report.matchId);
+    const existing = await findReport(db, report.matchId);
     if (!existing) throw error;
     return { created: false, report: existing };
   }
@@ -229,7 +212,7 @@ export function createSqlRechargedStore(db: Queries): RechargedStore {
   return {
     findPlayer: (discordId) => findPlayer(db, discordId),
     listRanks: () => listRanks(db),
-    saveReport: (report, status) => saveReport(db, report, status),
-    findReport: (environment, matchId) => findReport(db, environment, matchId),
+    saveReport: (report) => saveReport(db, report),
+    findReport: (matchId) => findReport(db, matchId),
   };
 }

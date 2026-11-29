@@ -24,7 +24,6 @@ export interface EditableProfile {
     readonly username: string;
     readonly global_name: string;
     readonly nick: string;
-    readonly membership: "member" | "not_member" | "unknown";
     readonly source: "live" | "login";
   };
   readonly country: string;

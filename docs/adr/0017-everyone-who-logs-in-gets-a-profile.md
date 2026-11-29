@@ -68,7 +68,8 @@ Panel, with 3 to 24 characters.
   retry after a duplicate key: a legacy procedure does not take the procedure's
   lock. Once they have, `packages/shared/src/friend-codes.ts` is the only rule
   set (ADR 0007).
-- The editor's answer keeps `discord.membership`; the page no longer uses it.
+- The editor's answer has no membership field (dropped 2026-11-28): editing does
+  not depend on it.
 - Leaderboards and My Profile show a new name at once (the leaderboards are
   read again after a rename); the player list, the popup and the Discord card
   keep the server name (ADR 0015).

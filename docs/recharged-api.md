@@ -11,12 +11,12 @@ then a report changes no rating.
 ## Access
 
 - Base URL: `https://mariostrikers.gg/api/recharged/v1` (HTTPS only).
-- Every request sends the key: `Authorization: Bearer <key>`.
-- There are two kinds of key. A **test key** (`rch_test_…`) may be used freely:
-  its reports are kept apart and are never rated. A **live key** (`rch_live_…`)
-  comes with the switch to rated play.
-- Keep keys on the Recharged server only: never in the game client, a
-  repository or a log. A key that may have leaked is replaced on request.
+- Every request sends the key: `Authorization: Bearer <key>` (`rch_live_…`).
+  Everything it sends is real: a report is stored as `pending` and counts once
+  rating starts.
+- Keep the key on the Recharged server only: never in the game client, a
+  repository or a log. A key that may have leaked is replaced on request; the
+  new key works alongside the old one until the old one is removed.
 - The Discord ids you send must come from Recharged's Discord login, so they are
   the players' verified accounts.
 - Answers are JSON with snake_case keys and `Cache-Control: no-store`.
@@ -33,16 +33,16 @@ a refused Discord token are both `401`.
 | Status | Code | When |
 | --- | --- | --- |
 | 400 | `BAD_REQUEST` | A value breaks a rule; the message names the field |
-| 400 | `FST_ERR_CTP_INVALID_JSON_BODY` | The body is not valid JSON |
+| 400 | `FST_ERR_CTP_INVALID_JSON_BODY`, `FST_ERR_CTP_EMPTY_JSON_BODY` | The body is not valid JSON, or empty |
 | 401 | `INVALID_API_KEY` | No key, or not a valid one |
 | 401 | `INVALID_DISCORD_TOKEN` | Login: Discord does not accept the access token, or it lacks `identify` |
 | 403 | `WRONG_DISCORD_APPLICATION` | Login: the access token was issued to another Discord application |
 | 404 | `PLAYER_NOT_FOUND` | No player is linked to this Discord account |
-| 404 | `MATCH_NOT_FOUND` | No report with this `match_id` for this key's kind |
+| 404 | `MATCH_NOT_FOUND` | No report with this `match_id` |
 | 404 | `NOT_FOUND` | Unknown path |
 | 409 | `MATCH_ID_CONFLICT` | The `match_id` was already reported with other values |
 | 413 | `FST_ERR_CTP_BODY_TOO_LARGE` | The body is larger than 16 KB |
-| 415 | `UNSUPPORTED_MEDIA_TYPE` | A report or a login not sent as `application/json` |
+| 415 | `UNSUPPORTED_MEDIA_TYPE`, `FST_ERR_CTP_INVALID_MEDIA_TYPE` | A report or a login not sent as `application/json` |
 | 429 | `RATE_LIMITED` | Over the limit |
 | 500 | `INTERNAL` | Our side failed; try again later |
 | 503 | `DISCORD_UNAVAILABLE` | Login: Discord could not be asked; try again |
@@ -56,7 +56,7 @@ the same profile the website's own login gives every Discord account
 
 ```http
 POST /api/recharged/v1/players
-Authorization: Bearer rch_test_…
+Authorization: Bearer rch_live_…
 Content-Type: application/json
 
 { "discord_access_token": "<the player's Discord access token>" }
@@ -102,10 +102,6 @@ login can therefore be repeated safely.
   than your login needs it.
 - A Discord id alone never creates a profile, only a token Discord confirms.
   So a leaked key cannot create profiles.
-- A test key's logins create real profiles too (a profile is the identity of a
-  real Discord account); they are logged apart from a live key's.
-- The route answers once we have registered your Discord application's client
-  id; until then it is an unknown path (`404`).
 
 ## GET /players/{discord_id}
 
@@ -113,7 +109,7 @@ A player's MSC 1v1 rating in the current season.
 
 ```http
 GET /api/recharged/v1/players/195905866527014912
-Authorization: Bearer rch_test_…
+Authorization: Bearer rch_live_…
 ```
 
 ```json
@@ -169,7 +165,7 @@ Reports one rated MSC 1v1 match.
 
 ```http
 POST /api/recharged/v1/matches
-Authorization: Bearer rch_test_…
+Authorization: Bearer rch_live_…
 Content-Type: application/json
 
 {
@@ -189,16 +185,15 @@ Content-Type: application/json
 The answer is the stored report: `201` when it is new, `200` when the same
 report had been sent before (`"created": false`, nothing changed). A delivery
 can therefore be repeated safely, for example after a timeout. The same
-`match_id` with other values is refused with `409`. Test and live reports have
-separate `match_id`s.
+`match_id` with other values is refused with `409`.
 
 ```json
 {
   "created": true,
   "report": {
     "match_id": "wfc-2026-11-27-000123",
-    "environment": "test",
-    "status": "test",
+    "environment": "live",
+    "status": "pending",
     "played_at": "2026-11-27T18:04:11.000Z",
     "received_at": "2026-11-27T18:04:12.532Z",
     "processed_at": null,
@@ -208,14 +203,12 @@ separate `match_id`s.
 }
 ```
 
-`status` is `test` for a test key's report (final, never rated) and `pending`
-for a live key's report. Live reports will become `rated` or `rejected` in the
-next stage.
+`status` is `pending` until the report is rated; in the next stage it becomes
+`rated` or `rejected`. `environment` is always `live`.
 
 ## GET /matches/{match_id}
 
-A stored report, as `POST /matches` answers it (without `created`), for the
-kind of key that asks.
+A stored report, as `POST /matches` answers it (without `created`).
 
 ## Without a key
 

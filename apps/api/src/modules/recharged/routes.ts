@@ -2,8 +2,7 @@
 // Without RECHARGED_API_KEYS none of these routes exists (an unknown path's 404); a wrong setting is logged and keeps
 // them off instead of stopping the API. With keys, every route needs one ("Authorization: Bearer <key>", 401
 // otherwise), checked in the scope's first hook, so a route added later cannot skip it. Limits count per key, after
-// that check. A test key's reports are kept apart from a live key's and are never rated. The Recharged login
-// (POST /players, docs/adr/0017) exists only with RECHARGED_DISCORD_CLIENT_IDS as well.
+// that check. The Recharged login (POST /players, docs/adr/0017) exists only with RECHARGED_DISCORD_CLIENT_IDS as well.
 
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { Config } from "../../config.ts";
@@ -12,7 +11,7 @@ import { HttpError, badRequest } from "../../http/errors.ts";
 import { sendNoStore, type RouteContext } from "../../http/route-context.ts";
 import { DiscordUnavailableError, type DiscordAuthorization } from "../auth/discord-oauth.ts";
 import { findApiKey, parseApiKeys, type ApiKey } from "./keys.ts";
-import { accessTokenOf, checkAuthorization, loginSource, parseDiscordClientIds } from "./login.ts";
+import { accessTokenOf, checkAuthorization, parseDiscordClientIds } from "./login.ts";
 import {
   DISCORD_ID,
   MATCH_ID,
@@ -41,12 +40,6 @@ export function registerRechargedRoutes(app: FastifyInstance, { config, data }: 
   const clientIds = login.problems.length ? [] : login.ids;
   const store = data.recharged;
   const presented = new WeakMap<FastifyRequest, ApiKey>();
-
-  function keyOf(request: FastifyRequest): ApiKey {
-    const key = presented.get(request);
-    if (!key) throw new HttpError(401, "INVALID_API_KEY", "A valid API key is required.");
-    return key;
-  }
 
   /** Per key (not per address), after the key check. */
   function keyRateLimit(settings: Config, max: number) {
@@ -97,13 +90,12 @@ export function registerRechargedRoutes(app: FastifyInstance, { config, data }: 
       );
 
       recharged.post("/matches", keyRateLimit(config, 120), async (request, reply) => {
-        const key = keyOf(request);
         if (!(request.headers["content-type"] ?? "").startsWith("application/json")) {
           throw new HttpError(415, "UNSUPPORTED_MEDIA_TYPE", "Send the report as JSON.");
         }
-        const outcome = await submitMatchReport(store, request.body, key.environment, data.now());
+        const outcome = await submitMatchReport(store, request.body, data.now());
         request.log.info(
-          { recharged: { environment: key.environment, match_id: outcome.report.matchId, created: outcome.created } },
+          { recharged: { match_id: outcome.report.matchId, created: outcome.created } },
           "[recharged] Match report",
         );
         return sendNoStore(
@@ -117,12 +109,11 @@ export function registerRechargedRoutes(app: FastifyInstance, { config, data }: 
         "/matches/:matchId",
         keyRateLimit(config, 600),
         async (request, reply) => {
-          const key = keyOf(request);
           const { matchId } = request.params;
           if (!MATCH_ID.test(matchId)) {
             throw badRequest("match_id must be 1 to 64 letters, digits or . _ : -, starting with a letter or digit.");
           }
-          const report = await store.findReport(key.environment, matchId);
+          const report = await store.findReport(matchId);
           if (!report) throw new HttpError(404, "MATCH_NOT_FOUND", "No report with this match_id.");
           return sendNoStore(reply, { report: toReportResponse(report) });
         },
@@ -133,7 +124,6 @@ export function registerRechargedRoutes(app: FastifyInstance, { config, data }: 
       // stored or logged (it travels in the body, which is never logged); the answer is GET /players' player.
       if (clientIds.length) {
         recharged.post("/players", keyRateLimit(config, 120), async (request, reply) => {
-          const key = keyOf(request);
           if (!(request.headers["content-type"] ?? "").startsWith("application/json")) {
             throw new HttpError(415, "UNSUPPORTED_MEDIA_TYPE", "Send the login as JSON.");
           }
@@ -144,19 +134,16 @@ export function registerRechargedRoutes(app: FastifyInstance, { config, data }: 
             authorization = await data.readDiscordAuthorization(token);
           } catch (error) {
             if (!(error instanceof DiscordUnavailableError)) throw error;
-            request.log.warn(
-              { recharged: { environment: key.environment, discord_status: error.status } },
-              "[recharged] Discord could not be asked",
-            );
+            request.log.warn({ recharged: { discord_status: error.status } }, "[recharged] Discord could not be asked");
             throw new HttpError(503, "DISCORD_UNAVAILABLE", "Discord could not be asked right now. Please try again.");
           }
           const verdict = checkAuthorization(authorization, clientIds);
           if (!verdict.ok) throw new HttpError(verdict.status, verdict.code, verdict.message);
-          const ensured = await data.profiles.ensureDiscordUser(verdict.user, loginSource(key.environment));
+          const ensured = await data.profiles.ensureDiscordUser(verdict.user, "recharged-login");
           const record = await store.findPlayer(verdict.user.id);
           if (!record) throw new Error("The profile is missing right after the Recharged login.");
           request.log.info(
-            { recharged: { environment: key.environment, player_id: ensured.playerId, created: ensured.created } },
+            { recharged: { player_id: ensured.playerId, created: ensured.created } },
             "[recharged] Login",
           );
           return sendNoStore(

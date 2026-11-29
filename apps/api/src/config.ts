@@ -63,7 +63,7 @@ export interface ClubConfig {
 
 /** The Recharged API (docs/adr/0016). */
 export interface RechargedConfig {
-  /** RECHARGED_API_KEYS: "test:<sha256 hex>" and "live:<sha256 hex>" entries; none keeps the API off. */
+  /** RECHARGED_API_KEYS: "live:<sha256 hex>" entries (two while a key is replaced); none keeps the API off. */
   readonly apiKeys: readonly string[];
   /**
    * RECHARGED_DISCORD_CLIENT_IDS: the client ids of Recharged's Discord applications, whose players' access tokens the

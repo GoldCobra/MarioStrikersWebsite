@@ -116,8 +116,6 @@ export interface LockedState {
 
 /** A club created earlier in the same plan. */
 export const NEW_CLUB = { ref: "newClub" } as const;
-/** An invitation created earlier in the same plan. */
-export const NEW_INVITATION = { ref: "newInvitation" } as const;
 export type ClubRef = number | typeof NEW_CLUB;
 
 export interface ClubUpdate {

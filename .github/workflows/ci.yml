@@ -170,7 +170,7 @@ jobs:
 
           def request(method, path, body=None):
               conn = http.client.HTTPConnection('127.0.0.1', 8080, timeout=10)
-              headers = {'Authorization': 'Bearer rch_test_' + 'x' * 43, 'Content-Type': 'application/json'}
+              headers = {'Authorization': 'Bearer rch_live_' + 'x' * 43, 'Content-Type': 'application/json'}
               conn.request(method, path, body, headers)
               response = conn.getresponse()
               data = response.read()

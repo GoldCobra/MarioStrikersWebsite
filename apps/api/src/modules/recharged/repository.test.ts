@@ -13,7 +13,6 @@ const PLAYED_AT = new Date("2026-11-27T17:54:11.000Z");
 const RECEIVED_AT = new Date("2026-11-27T18:00:00.123Z");
 
 const REPORT: MatchReport = {
-  environment: "test",
   matchId: "wfc-000123",
   playedAt: PLAYED_AT,
   player1: { discordId: ALICE, score: 2 },
@@ -21,21 +20,20 @@ const REPORT: MatchReport = {
 };
 
 const STORED_ROW = {
-  environment: "test",
   match_id: "wfc-000123",
   played_at: PLAYED_AT,
   player1_discord_id: ALICE,
   player1_score: 2,
   player2_discord_id: BOB,
   player2_score: 1,
-  status: "test",
+  status: "pending",
   received_at: RECEIVED_AT,
   processed_at: null,
 };
 
 const STORED = {
   ...REPORT,
-  status: "test",
+  status: "pending",
   receivedAt: RECEIVED_AT,
   processedAt: null,
 };
@@ -86,7 +84,8 @@ test("a player is read in one batch: the player, the active season, the MSC 1v1 
   const [statement] = db.statements;
   assert.deepEqual(statement?.values, [ALICE]);
   const text = flat(statement.text);
-  assert.match(text, /DECLARE @playerId INT = \(SELECT TOP 1 ID FROM dbo\.Player WHERE DiscordID = @p0 ORDER BY ID\);/);
+  // One exact match: dbo.Player's unique index on DiscordID allows one profile per account (docs/adr/0017).
+  assert.match(text, /DECLARE @playerId INT = \(SELECT ID FROM dbo\.Player WHERE DiscordID = @p0\);/);
   // Only HideStats = 0 shows statistics, as on the profile; anything else, NULL included, is hidden.
   assert.match(text, /CAST\(CASE WHEN p\.HideStats = 0 THEN 0 ELSE 1 END AS BIT\) AS hide_stats/);
   assert.match(text, /rating\.PlayerId = @playerId AND rating\.GameId = 1 AND rating\.ModeCode = '1v1'/);
@@ -128,23 +127,23 @@ test("the active ranks are read in order", async () => {
 
 test("a report is stored in one locked batch and answered with the stored row", async () => {
   const db = createFakeDatabase(() => [{ created: true, ...STORED_ROW }]);
-  assert.deepEqual(await createSqlRechargedStore(db).saveReport(REPORT, "test"), { created: true, report: STORED });
+  assert.deepEqual(await createSqlRechargedStore(db).saveReport(REPORT), { created: true, report: STORED });
   assert.equal(db.statements.length, 1);
   const [statement] = db.statements;
   const text = flat(statement?.text);
   assert.match(text, /^BEGIN TRANSACTION;/);
   assert.match(
     text,
-    /IF NOT EXISTS \( SELECT 1 FROM rocci121_toby\.ExternalMatchReport WITH \(UPDLOCK, HOLDLOCK\) WHERE Source = 'recharged' AND Environment = @environment AND ExternalMatchId = @matchId \)/,
+    /IF NOT EXISTS \( SELECT 1 FROM rocci121_toby\.ExternalMatchReport WITH \(UPDLOCK, HOLDLOCK\) WHERE Source = 'recharged' AND Environment = 'live' AND ExternalMatchId = @matchId \)/,
   );
   assert.match(
     text,
-    /VALUES \('recharged', @environment, @matchId, 1, '1v1', @p2, @p3, @p4, @p5, @p6, @p7\); SET @created = 1; END; COMMIT TRANSACTION;/,
+    /VALUES \('recharged', 'live', @matchId, 1, '1v1', @p1, @p2, @p3, @p4, @p5, 'pending'\); SET @created = 1; END; COMMIT TRANSACTION;/,
   );
-  assert.deepEqual(statement?.values, ["test", "wfc-000123", ALICE, 2, BOB, 1, PLAYED_AT, "test"]);
+  assert.deepEqual(statement?.values, ["wfc-000123", ALICE, 2, BOB, 1, PLAYED_AT]);
 
   const repeated = createFakeDatabase(() => [{ created: false, ...STORED_ROW }]);
-  assert.equal((await createSqlRechargedStore(repeated).saveReport(REPORT, "test")).created, false);
+  assert.equal((await createSqlRechargedStore(repeated).saveReport(REPORT)).created, false);
 });
 
 test("a parallel delivery that loses the race reads the stored report", async () => {
@@ -154,37 +153,36 @@ test("a parallel delivery that loses the race reads the stored report", async ()
     if (calls === 1) throw duplicateKeyError();
     return [STORED_ROW];
   });
-  assert.deepEqual(await createSqlRechargedStore(db).saveReport(REPORT, "test"), { created: false, report: STORED });
+  assert.deepEqual(await createSqlRechargedStore(db).saveReport(REPORT), { created: false, report: STORED });
   assert.equal(db.statements.length, 2);
-  assert.deepEqual(db.statements[1]?.values, ["test", "wfc-000123"]);
+  assert.deepEqual(db.statements[1]?.values, ["wfc-000123"]);
 
   const vanished = createFakeDatabase((statement) => {
     if (statement.text.includes("BEGIN TRANSACTION")) throw duplicateKeyError();
     return [];
   });
-  await assert.rejects(createSqlRechargedStore(vanished).saveReport(REPORT, "test"), /UQ_ExternalMatchReport_Match/);
+  await assert.rejects(createSqlRechargedStore(vanished).saveReport(REPORT), /UQ_ExternalMatchReport_Match/);
 
   const failing = createFakeDatabase(() => {
     throw new Error("Connection is closed.");
   });
-  await assert.rejects(createSqlRechargedStore(failing).saveReport(REPORT, "test"), /Connection is closed/);
+  await assert.rejects(createSqlRechargedStore(failing).saveReport(REPORT), /Connection is closed/);
   assert.equal(failing.statements.length, 1);
 });
 
-test("a report is found by its key environment and match id; a stored value the API never writes is an error", async () => {
-  const db = createFakeDatabase(() => [{ ...STORED_ROW, environment: "live", status: "pending" }]);
-  const found = await createSqlRechargedStore(db).findReport("live", "wfc-000123");
-  assert.equal(found?.status, "pending");
-  assert.equal(found.environment, "live");
-  assert.deepEqual(db.statements[0]?.values, ["live", "wfc-000123"]);
+test("a live report is found by its match id; a stored status the API never writes is an error", async () => {
+  const db = createFakeDatabase(() => [{ ...STORED_ROW, status: "rated" }]);
+  const found = await createSqlRechargedStore(db).findReport("wfc-000123");
+  assert.equal(found?.status, "rated");
+  assert.deepEqual(db.statements[0]?.values, ["wfc-000123"]);
   assert.match(
     flat(db.statements[0].text),
-    /WHERE Source = 'recharged' AND Environment = @p0 AND ExternalMatchId = @p1;$/,
+    /WHERE Source = 'recharged' AND Environment = 'live' AND ExternalMatchId = @p0;$/,
   );
 
-  assert.equal(await createSqlRechargedStore(createFakeDatabase(() => [])).findReport("test", "x"), null);
-  const odd = createFakeDatabase(() => [{ ...STORED_ROW, status: "lost" }]);
-  await assert.rejects(createSqlRechargedStore(odd).findReport("test", "wfc-000123"), /unknown status/);
-  const oddEnvironment = createFakeDatabase(() => [{ ...STORED_ROW, environment: "prod" }]);
-  await assert.rejects(createSqlRechargedStore(oddEnvironment).findReport("test", "wfc-000123"), /unknown environment/);
+  assert.equal(await createSqlRechargedStore(createFakeDatabase(() => [])).findReport("x"), null);
+  for (const status of ["lost", "test"]) {
+    const odd = createFakeDatabase(() => [{ ...STORED_ROW, status }]);
+    await assert.rejects(createSqlRechargedStore(odd).findReport("wfc-000123"), /unknown status/, status);
+  }
 });

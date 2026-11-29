@@ -1,7 +1,7 @@
 # 0016: The Recharged API gives the Recharged WFC server MSC rated, behind keys
 
 Status: accepted (2026-11-27), amended 2026-11-28 (the Recharged login,
-[ADR 0017](0017-everyone-who-logs-in-gets-a-profile.md))
+[ADR 0017](0017-everyone-who-logs-in-gets-a-profile.md); live keys only)
 
 ## Context
 
@@ -22,19 +22,21 @@ by Discord id, and the rank ladder is not served at all.
   from `CompetitiveRankThreshold`, match reports and their status. The
   leaderboards stay the public routes. The contract for the Recharged team is
   [docs/recharged-api.md](../recharged-api.md).
-- **Keys**: 256 random bits (`rch_test_…`, `rch_live_…`), written by
+- **Keys**: 256 random bits (`rch_live_…`), written by
   `npm run ops:recharged-key` into a file of their own and never printed. The
   server keeps only their SHA-256 (`RECHARGED_API_KEYS`), compares in constant
   time, and the logger redacts the Authorization header. Without keys no route
   exists; a wrong setting is logged and keeps the routes off instead of stopping
   the API. Limits count per key. A key belongs on the Recharged server, never in
   the game client.
-- **Test and live apart**: a test key's reports are stored as `test` and are
-  never rated, a live key's start as `pending`; a check constraint ties status
-  and environment, and each environment has its own match ids.
+- **Live keys only** (since 2026-11-28: the owner started productive right
+  away): every report is real and starts as `pending`. The test keys of the
+  first two days are gone; their reports stay in the table as `test`, which a
+  check constraint ties to the `test` environment so they can never be rated,
+  and the API no longer reads them.
 - **Reports are stored, not rated**, in `rocci121_toby.ExternalMatchReport`
-  (additive; `npm run ops:recharged-schema`, one checked transaction, deleted
-  once applied as ADR 0014 says). Its checks allow MSC 1v1 only, no draw, two
+  (additive; created 2026-11-27 by a one-off checked migration, deleted once
+  applied as ADR 0014 says). Its checks allow MSC 1v1 only, no draw, two
   different Discord ids in `dbo.Player.DiscordID`'s collation and the API's
   match id characters, compared exactly. The same report again is answered with
   the stored one; the same match id with other values is refused (409).
@@ -42,12 +44,12 @@ by Discord id, and the rank ladder is not served at all.
   a player's Discord access token; the API asks Discord (`GET /oauth2/@me`)
   which application issued it and to whom, accepts only a token of one of
   `RECHARGED_DISCORD_CLIENT_IDS` with `identify`, and gives that account its
-  one profile through `dbo.EnsurePlayer` (source `recharged-login`, a test
-  key's `recharged-login-test`). The token is never stored or logged, and a
-  bare Discord id never creates a profile, so a key alone cannot either.
+  one profile through `dbo.EnsurePlayer` (source `recharged-login`). The token
+  is never stored or logged, and a bare Discord id never creates a profile, so a
+  key alone cannot either.
 - **futbot stays the only writer of ratings.** Rating the stored reports (the way
-  `/report1v1` does), the live key, the hard reset and switching futbot's MSC
-  queue off come later, planned with the Recharged team.
+  `/report1v1` does), the hard reset and switching futbot's MSC queue off come
+  later, planned with the Recharged team.
 
 ## Consequences
 
@@ -55,8 +57,8 @@ by Discord id, and the rank ladder is not served at all.
   API only reads futbot's tables.
 - futbot's `RatedMatch.MatchCode` holds 24 characters, so the rating step names
   a match after the report's `Id` (`recharged:<Id>`), not after the outside id.
-- futbot counts `CompetitivePlayerRating.PlacementPlayed` (TINYINT) on every
-  rated match without a cap; with automatic reports a player can reach 255 in a
-  season, so the rating step needs the cap first.
+- futbot's `CompetitivePlayerRating.PlacementPlayed` (TINYINT) stops counting
+  once a player's 5 placement matches are played (futbot `17744c8`,
+  2026-11-27), so automatic reports cannot overflow it.
 - A key is replaced by adding the new entry, handing it over and removing the
   old one; each change of `RECHARGED_API_KEYS` restarts the backend.

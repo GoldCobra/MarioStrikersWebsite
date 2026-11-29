@@ -152,7 +152,7 @@ async function fixtureLogin(code: "sample" | "sample-unlinked" = "sample") {
 
 interface Editable {
   version: string;
-  discord: { server_name: string; username: string; membership: string; source: string };
+  discord: { server_name: string; username: string; source: string };
   country: string;
   switch_code: string;
   msc_codes: { region: string; platform: string; code: string }[];
