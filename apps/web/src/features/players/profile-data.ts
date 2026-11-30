@@ -99,10 +99,14 @@ export function dateText(value: unknown): string {
   return Number.isNaN(date.getTime()) ? raw : date.toISOString().slice(0, 10);
 }
 
-export function gameBallIconUrl(gameCode: unknown): string {
+/** The balls' cache tag (tools/src/assets-lock.ts): renewed when a ball's image changes, so browsers load the new one. */
+export const GAME_BALL_TAG = "?v=20261130-msc-ball";
+
+/** A game's ball (assets/nav-buttons/sub) as WebP, or as its PNG fallback; SMS's for an unknown game. */
+export function gameBallIconUrl(gameCode: unknown, format: "webp" | "png" = "webp"): string {
   const code = toText(gameCode).trim().toLowerCase();
   const ball = code === "msbl" ? "msblball" : code === "msc" ? "mscball" : "smsball";
-  return `../assets/nav-buttons/sub/${ball}.webp`;
+  return `../assets/nav-buttons/sub/${ball}.${format}${GAME_BALL_TAG}`;
 }
 
 const WINNER_GAMES = new Set(["msbl", "msc", "sms"]);
@@ -111,8 +115,7 @@ const WINNER_GAMES = new Set(["msbl", "msc", "sms"]);
 export function titleGameBall(gameCode: unknown): { src: string; fallback: string; alt: string } | null {
   const code = toText(gameCode).trim().toLowerCase();
   if (!WINNER_GAMES.has(code)) return null;
-  const src = gameBallIconUrl(code);
-  return { src, fallback: src.replace(/\.webp$/i, ".png"), alt: code.toUpperCase() };
+  return { src: gameBallIconUrl(code), fallback: gameBallIconUrl(code, "png"), alt: code.toUpperCase() };
 }
 
 /**

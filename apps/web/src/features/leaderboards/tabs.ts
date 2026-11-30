@@ -2,6 +2,7 @@
 // browser module marks the active tab and loads its rows.
 
 import { escapeHtml } from "@ms/shared/html";
+import { GAME_BALL_TAG } from "../players/profile-data.ts";
 
 export interface LeaderboardTab {
   /** Page slug, e.g. "msbl-elo1v1"; also the game and mode the rows are loaded for. */
@@ -15,8 +16,8 @@ export interface LeaderboardTab {
 export const LEADERBOARD_TABS: readonly LeaderboardTab[] = [
   { key: "msbl-elo1v1", label: "ELO 1v1", icon: "msblball.png", iconSize: 128 },
   { key: "msbl-whr", label: "WHR", icon: "msblball.png", iconSize: 128 },
-  { key: "msc-elo1v1", label: "ELO 1v1", icon: "mscball.png", iconSize: 64 },
-  { key: "msc-whr", label: "WHR", icon: "mscball.png", iconSize: 64 },
+  { key: "msc-elo1v1", label: "ELO 1v1", icon: "mscball.png", iconSize: 128 },
+  { key: "msc-whr", label: "WHR", icon: "mscball.png", iconSize: 128 },
   { key: "sms-elo1v1", label: "ELO 1v1", icon: "smsball.png", iconSize: 128 },
   { key: "sms-whr", label: "WHR", icon: "smsball.png", iconSize: 128 },
 ];
@@ -29,8 +30,8 @@ function tabLabel(label: string): string {
 }
 
 function tabInner(tab: LeaderboardTab): string {
-  const fallback = `${ASSET_PREFIX}/assets/nav-buttons/sub/${tab.icon}`;
-  const src = `${ASSET_PREFIX}/assets/nav-buttons/sub/${tab.icon.replace(/\.png$/i, ".webp")}`;
+  const fallback = `${ASSET_PREFIX}/assets/nav-buttons/sub/${tab.icon}${GAME_BALL_TAG}`;
+  const src = `${ASSET_PREFIX}/assets/nav-buttons/sub/${tab.icon.replace(/\.png$/i, ".webp")}${GAME_BALL_TAG}`;
   return [
     '<span class="leaderboard-tab-inner">',
     `<img class="leaderboard-tab-ball" src="${escapeHtml(src)}" width="${tab.iconSize}" height="${tab.iconSize}" alt="" aria-hidden="true" data-fallback-src="${escapeHtml(fallback)}">`,

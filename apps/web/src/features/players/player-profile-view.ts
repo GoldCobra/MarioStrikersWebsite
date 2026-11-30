@@ -49,7 +49,7 @@ function renderCodeLines(view: TemplateView, listKey: string, values: readonly u
 
 function ballImage(className: string, gameCode: unknown): string {
   const icon = gameBallIconUrl(gameCode);
-  const fallback = icon.replace(/\.webp$/i, ".png");
+  const fallback = gameBallIconUrl(gameCode, "png");
   return `<img class="${className}" src="${escapeHtml(icon)}" alt="" aria-hidden="true" loading="lazy" data-fallback-src="${escapeHtml(fallback)}">`;
 }
 
