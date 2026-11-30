@@ -86,6 +86,61 @@ export async function backupClubs(
   });
 }
 
+/**
+ * The tables whose rows of a club differ from the day's backup (EXCEPT both ways): a club changed since --backup is
+ * not deleted, so the backup always holds what a deletion removes.
+ */
+export async function backupDifferences(database: Database, clubId: number, stamp: string): Promise<string[]> {
+  const differing: string[] = [];
+  for (const { table, column } of CLEANUP_TABLES) {
+    const live = sql`SELECT * FROM dbo.${sql.raw(table)} WHERE ${sql.raw(column)} = ${t.int(clubId)}`;
+    const kept = sql`SELECT * FROM dbo.${sql.raw(backupTable(table, stamp))} WHERE ${sql.raw(column)} = ${t.int(clubId)}`;
+    const count = await database.row<CountRecord>(sql`
+      SELECT (SELECT COUNT(*) FROM (${live} EXCEPT ${kept}) a) + (SELECT COUNT(*) FROM (${kept} EXCEPT ${live}) b) AS n;
+    `);
+    if (Number(count?.n) !== 0) differing.push(table);
+  }
+  return differing;
+}
+
+/** The backed-up members and open invitations of a club, to compare with the rows the deletion locks. */
+export async function backedUpPeople(
+  database: Database,
+  clubId: number,
+  stamp: string,
+): Promise<{ readonly members: number[]; readonly openInvitations: number[] }> {
+  const [members, invitations] = (await database.sets(sql`
+    SELECT Player AS id FROM dbo.${sql.raw(backupTable("ClubRoster", stamp))} WHERE Club = ${t.int(clubId)};
+    SELECT Id AS id FROM dbo.${sql.raw(backupTable("ClubInvitation", stamp))}
+    WHERE ClubId = ${t.int(clubId)} AND Status = 'open';
+  `)) as [IdRecord[], IdRecord[]];
+  return { members: members.map((row) => row.id), openInvitations: invitations.map((row) => row.id) };
+}
+
+/** Whether the locked state still has exactly the backed-up members and open invitations. */
+export function sameAsBackup(
+  state: Pick<LockedState, "invitations">,
+  club: ClubState,
+  backup: { readonly members: readonly number[]; readonly openInvitations: readonly number[] },
+): boolean {
+  const same = (a: readonly number[], b: readonly number[]): boolean =>
+    a.length === b.length &&
+    [...a].sort((x, y) => x - y).every((id, index) => id === [...b].sort((x, y) => x - y)[index]);
+  const open = state.invitations
+    .filter((invitation) => invitation.clubId === club.clubId)
+    .map((invitation) => invitation.id);
+  return (
+    same(
+      club.members.map((member) => member.playerId),
+      backup.members,
+    ) && same(open, backup.openInvitations)
+  );
+}
+
+interface IdRecord extends Row {
+  id: number;
+}
+
 /** Whether the day's backup holds every listed club (the apply runs only then). */
 export async function backupHoldsClubs(database: Database, ids: readonly number[], stamp: string): Promise<boolean> {
   for (const { table } of CLEANUP_TABLES) {

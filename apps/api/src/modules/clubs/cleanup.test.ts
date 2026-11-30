@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { ClubSettingsValue } from "@ms/shared/clubs";
-import { backupTable, CLEANUP_BY, CLEANUP_REASON, cleanupCheck, cleanupPlan, utcStamp } from "./cleanup.ts";
+import {
+  backupTable,
+  CLEANUP_BY,
+  CLEANUP_REASON,
+  cleanupCheck,
+  cleanupPlan,
+  sameAsBackup,
+  utcStamp,
+} from "./cleanup.ts";
 import { DAY_MS, type ClubMember, type ClubState, type PlanStep } from "./rules.ts";
 
 const NOW = Date.parse("2026-11-30T12:00:00.000Z");
@@ -79,6 +87,25 @@ test("a qualifying club goes the website's way, without the DM, its tag off the 
   assert.equal(log.parameters.by, CLEANUP_BY);
   assert.equal(log.parameters.reason, CLEANUP_REASON);
   assert.deepEqual(cleanupPlan({ now: NOW, invitations: [] }, club({ activity: NOW - DAY_MS })), []);
+});
+
+test("a club whose members or open invitations changed since the backup is not the backed-up club", () => {
+  const invitation = {
+    id: 41,
+    clubId: 7,
+    playerId: 9,
+    invitedByPlayerId: 1,
+    status: "open" as const,
+    createdAt: NOW,
+    expiresAt: NOW,
+  };
+  assert.equal(sameAsBackup({ invitations: [] }, club(), { members: [1], openInvitations: [] }), true);
+  assert.equal(sameAsBackup({ invitations: [invitation] }, club(), { members: [1], openInvitations: [41] }), true);
+  assert.equal(sameAsBackup({ invitations: [invitation] }, club(), { members: [1], openInvitations: [] }), false);
+  assert.equal(
+    sameAsBackup({ invitations: [] }, club({ members: [member(2)] }), { members: [1], openInvitations: [] }),
+    false,
+  );
 });
 
 test("backup tables are named by table and day", () => {

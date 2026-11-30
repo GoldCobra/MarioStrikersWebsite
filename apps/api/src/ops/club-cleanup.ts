@@ -8,11 +8,14 @@
 
 import { clubNameKey } from "@ms/shared/clubs";
 import {
+  backedUpPeople,
   backupClubs,
+  backupDifferences,
   backupHoldsClubs,
   cleanupCheck,
   cleanupPlan,
   dropBackups,
+  sameAsBackup,
   utcStamp,
   verifyCleanup,
 } from "../modules/clubs/cleanup.ts";
@@ -62,14 +65,30 @@ await runOperation("ops:club-cleanup", async ({ database }) => {
   const store = createSqlClubStore(database, clubNameKey);
   const results: { club_id: number; tag?: string; name?: string; member?: string; result: string }[] = [];
   for (const id of ids) {
+    // A club changed since --backup stays: every touched table is compared first, and the deletion's own locked read
+    // of the members and open invitations is compared once more.
+    if (apply) {
+      const differing = await backupDifferences(database, id, stamp);
+      if (differing.length) {
+        results.push({ club_id: id, result: `skipped (changed since the backup: ${differing.join(", ")})` });
+        continue;
+      }
+    }
+    const backup = apply ? await backedUpPeople(database, id, stamp) : null;
     const now = Date.now();
     const seen: { current: { tag: string; name: string; member: string; reason: string; eligible: boolean } | null } = {
       current: null,
     };
     const changed = await store.changeClub(id, now, (state, club) => {
       const check = cleanupCheck(club, now);
-      seen.current = { tag: club.tag, name: club.name, member: club.members[0]?.name ?? "", ...check };
-      return apply ? cleanupPlan(state, club) : [];
+      const unchanged = backup === null || sameAsBackup(state, club, backup);
+      seen.current = {
+        tag: club.tag,
+        name: club.name,
+        member: club.members[0]?.name ?? "",
+        ...(check.eligible && !unchanged ? { eligible: false, reason: "changed since the backup" } : check),
+      };
+      return apply && unchanged ? cleanupPlan(state, club) : [];
     });
     const found = seen.current;
     if (!found) {
