@@ -3,292 +3,238 @@
 }
 
 .msbl-clubs-root {
-  --msbl-club-row-base-width: 1076px;
-  --msbl-club-list-scale: 0.88;
-  --msbl-club-tag-shift-x: 0px;
-  --msbl-club-content-left: 132px;
-  --msbl-club-content-right: 14px;
-  --msbl-club-name-slot-top: calc(50% - 28px);
-  --msbl-club-name-slot-height: 28px;
-  --msbl-club-name-line-height: 28px;
-  --msbl-club-meta-slot-top: calc(50% + 3px);
-  --msbl-club-meta-slot-height: 18px;
   width: min(1180px, 100%);
   padding-top: 0;
   margin: 0 auto;
 }
 
-.msbl-clubs-list {
-  --msbl-club-row-gap: 2px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--msbl-club-row-gap);
-  margin: 0;
+.msbl-clubs-block {
+  max-width: 820px;
   padding-top: 0;
 }
 
-.msbl-club-row {
-  display: block;
-  overflow: hidden;
-  width: min(calc(var(--msbl-club-row-base-width) * var(--msbl-club-list-scale)), 96vw);
-  aspect-ratio: 1600 / 110;
-  height: var(--msbl-club-row-pixel-height, auto);
-  margin: 0 auto;
-  position: relative;
-  padding: clamp(0.55rem, 0.9vw, 0.7rem) clamp(1.1rem, 2vw, 1.35rem) clamp(0.4rem, 0.8vw, 0.55rem);
-  border: 0;
-  background-image: url("../assets/clubs/club-list.png");
-  background-repeat: no-repeat;
-  background-position: left center;
-  background-size: 100% 100%;
+/* The club rows: Battle League's club ranking rows (layout Button_ClubRanking, update 1.3.2) on the players list's row
+   (leaderboards.css, features/leaderboards/row.ts), without the rank field. The club's logo box takes the rank
+   field's place at the left end, the name sits in the box's upper band and the club's stats in the lower one. Every
+   length is in game units (--u); the box is 80u high and, like the players list's, 835u long, its left part where
+   the game puts it and its right end anchored to the right. The game's box has no drop shadow and no end band; its
+   thickness is the black outline's bottom (7.84u). */
+.lb-row.msbl-club-row {
+  /* The game's two tones: the box's tint (90.20, 7.08, 2.47, linear) times its texture's grey (203) above and white
+     below, written as sRGB; the logo box in the rank field's tint (62.93, 2.47, 0.03), as the game fills it with
+     the club's colour, which the site does not keep. Name #f6f6df, stats grey (130.41, linear). */
+  --club-face-top: #7f2311;
+  --club-face-bottom: #a02e19;
+  --club-tone-edge: calc(38.31 * var(--u));
+  --club-stat: #bebebe;
+  --club-stat-shadow: #000;
+  --lb-rank-face: #881900;
+  --lb-box-outer: polygon(
+    calc(0.79 * var(--u)) calc(0.83 * var(--u)),
+    calc(100% - 30.29 * var(--u)) calc(0.83 * var(--u)),
+    calc(100% - 1.27 * var(--u)) calc(78.75 * var(--u)),
+    calc(29.8 * var(--u)) calc(78.75 * var(--u))
+  );
+  --lb-box-face: polygon(
+    calc(4.26 * var(--u)) calc(3.34 * var(--u)),
+    calc(100% - 31.9 * var(--u)) calc(3.34 * var(--u)),
+    calc(100% - 6.54 * var(--u)) calc(70.91 * var(--u)),
+    calc(29.2 * var(--u)) calc(70.91 * var(--u))
+  );
+  height: calc(80 * var(--u));
 }
 
-.msbl-club-row.is-inactive {
-  background-image: url("../assets/clubs/inactive-club-list.png");
+.lb-row.msbl-club-row::before,
+.lb-row.msbl-club-row .lb-row-box::after {
+  display: none;
+}
+
+.lb-row.msbl-club-row .lb-row-box::before {
+  background: linear-gradient(var(--club-face-top) var(--club-tone-edge), var(--club-face-bottom) var(--club-tone-edge));
+}
+
+/* The game's "MyClub" state (animation OffMyClub): box and logo box cyan (0.01, 193.62, 217.07), all text black. */
+.lb-row.msbl-club-row.lb-row-me {
+  --club-face-top: #00b3bd;
+  --club-face-bottom: #00e2ee;
+  --club-stat: #000;
+  --lb-rank-face: #00e2ee;
+}
+
+.lb-row.msbl-club-row.lb-row-me .msbl-club-status {
+  color: #000;
+}
+
+/* A club without activity for 90 days: box, logo and stats in grey; the visitor's own club stays cyan. */
+.msbl-club-row.is-inactive:not(.lb-row-me) :is(.lb-row-box, .lb-rank-field, .msbl-club-logo, .msbl-club-stats) {
   filter: grayscale(1);
 }
 
-.msbl-club-row::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 10;
-  pointer-events: none;
-  background-image: url("../assets/clubs/club-logo-border.png");
-  background-repeat: no-repeat;
-  background-position: left center;
-  background-size: 100% 100%;
+/* The logo box (BG_ClubLogoRanking, 165 x 72u, where the game's rank field lies): its black outline and face. */
+.lb-row.msbl-club-row .lb-rank-field,
+.lb-row.msbl-club-row .lb-rank-field::after {
+  width: calc(166 * var(--u));
+  height: calc(74 * var(--u));
 }
 
-.msbl-club-logo-slot {
-  --msbl-club-mask-scale: 1.04;
-  --msbl-club-mask-shift-x: 0%;
-  --msbl-club-mask-shift-y: 0%;
-  --msbl-club-mask-center-x: 50%;
-  --msbl-club-mask-center-y: 50%;
+.lb-row.msbl-club-row .lb-rank-field {
+  clip-path: polygon(
+    calc(1.33 * var(--u)) calc(1 * var(--u)),
+    calc(136.33 * var(--u)) calc(1 * var(--u)),
+    calc(163.58 * var(--u)) calc(73 * var(--u)),
+    calc(28.58 * var(--u)) calc(73 * var(--u))
+  );
+}
+
+.lb-row.msbl-club-row .lb-rank-field::after {
+  clip-path: polygon(
+    calc(4.82 * var(--u)) calc(3.39 * var(--u)),
+    calc(135.68 * var(--u)) calc(3.39 * var(--u)),
+    calc(161.16 * var(--u)) calc(70.56 * var(--u)),
+    calc(30.27 * var(--u)) calc(70.56 * var(--u))
+  );
+}
+
+/* The logo: 110u square on the logo box's centre (the game's crest), cut to the box's face. It sits in the row's
+   button, so it opens the club too. */
+.msbl-club-logo {
   position: absolute;
-  left: calc(1.3% - 1px);
-  top: 4.8%;
-  width: calc(10.875% + 2px);
-  height: 81.818%;
-  transform: none;
-  display: grid;
-  place-items: center;
-  overflow: visible;
-  -webkit-mask-image: url("../assets/clubs/club-mask.png");
-  mask-image: url("../assets/clubs/club-mask.png");
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  -webkit-mask-position:
-    calc(50% + var(--msbl-club-mask-shift-x))
-    calc(50% + var(--msbl-club-mask-shift-y));
-  mask-position:
-    calc(50% + var(--msbl-club-mask-shift-x))
-    calc(50% + var(--msbl-club-mask-shift-y));
-  -webkit-mask-size:
-    calc(100% * var(--msbl-club-mask-scale))
-    calc(100% * var(--msbl-club-mask-scale));
-  mask-size:
-    calc(100% * var(--msbl-club-mask-scale))
-    calc(100% * var(--msbl-club-mask-scale));
-  -webkit-mask-mode: alpha;
-  mask-mode: alpha;
+  inset: 0;
+  z-index: 3;
+  clip-path: polygon(
+    calc(4.82 * var(--u)) calc(3.39 * var(--u)),
+    calc(135.68 * var(--u)) calc(3.39 * var(--u)),
+    calc(161.16 * var(--u)) calc(70.56 * var(--u)),
+    calc(30.27 * var(--u)) calc(70.56 * var(--u))
+  );
+  pointer-events: none;
 }
 
 .msbl-club-logo-img {
   position: absolute;
-  z-index: 2;
-  left: var(--msbl-club-mask-center-x);
-  top: var(--msbl-club-mask-center-y);
-  height:100px;
-  width: auto;
-  max-width: none;
-  max-height: none;
-  object-fit: contain;
-  object-position: center;
+  left: calc(28 * var(--u));
+  top: calc(-18 * var(--u));
   display: block;
-  transform:
-    translate(-50%, -50%)
-    translate(var(--msbl-club-mask-shift-x), var(--msbl-club-mask-shift-y));
-}
-
-.msbl-club-row.is-inactive .msbl-club-logo-img:not(.msbl-club-logo-fallback) {
-  filter: grayscale(1);
-}
-
-/* A signed-in visitor's own club: the game's "MyClub" state (Button_ClubRanking, animation OffMyClub). The game
-   tints the row's two-tone texture cyan instead of red (vertex colour 0.01, 193.62, 217.07 instead of 90.20, 7.08,
-   2.47, linear): #00B4BF above, #00E2EE below; club-list-own.png is club-list.png in those colours. Name and stats
-   turn black; the lock and member icons keep their colours (owner). It stays cyan when the club is inactive. */
-.msbl-club-row.is-own-club {
-  background-image: url("../assets/clubs/club-list-own.png");
-  filter: none;
-}
-
-.msbl-club-row.is-own-club .msbl-club-logo-img:not(.msbl-club-logo-fallback) {
-  filter: none;
-}
-
-.msbl-club-row.is-own-club :is(.msbl-club-name, .msbl-club-meta-item) {
-  color: #000;
+  width: calc(110 * var(--u));
+  height: calc(110 * var(--u));
+  max-width: none;
+  object-fit: contain;
 }
 
 .msbl-club-logo-fallback {
   opacity: 0.075;
 }
 
-.msbl-club-main {
-  position: absolute;
-  left: var(--msbl-club-content-left);
-  right: var(--msbl-club-content-right);
-  top: 0;
-  bottom: 0;
-  width: auto;
-  min-width: 0;
-  display: block;
-  transform: none;
+/* The name: the players list's name (BIZ UDPGothic by cap height, the owner's 92 %) at the game's club name size
+   (cap height 19.68u, the player name's 21.74u x 0.7873 / 0.8696), 162u from the left end, centred on the upper
+   band; it may run on to where the stats end (21u from the right end). */
+.lb-row.msbl-club-row .lb-player {
+  top: calc((3.34 + 38.31) / 2 * var(--u));
+  left: calc(162 * var(--u));
+  max-width: calc(100% - (162 + 21) * var(--u) + 2 * var(--lb-name-ink));
+  font-size: calc(var(--lb-name-scale) * 19.68 / 0.7 * var(--u));
 }
 
-.msbl-club-primary {
+/* The stats: the game's type (Reporter, REPORTEB in the game) at its size (cap height 14.4u), grey with its black
+   shadow, centred on the lower band. Tag under the name, join condition and regions centred at 35.5 % and 66.5 % of
+   the line, members against its right end where the game's members end; at the narrowest row (700u) the longest
+   values still keep 20u apart. The line covers the whole row, so the grey of an inactive club keeps it in place. */
+.msbl-club-stats {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: var(--msbl-club-name-slot-top);
-  height: var(--msbl-club-name-slot-height);
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.msbl-club-stat {
+  position: absolute;
+  top: calc((38.31 + 70.91) / 2 * var(--u));
   display: flex;
-  align-items: stretch;
-  gap: 0;
-  min-width: 0;
-  padding-left: 4px;
-  min-height: 0;
-  transform: none;
-}
-
-.msbl-club-meta {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: var(--msbl-club-meta-slot-top);
-  height: var(--msbl-club-meta-slot-height);
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: center;
-  gap: 0.72rem;
-  min-width: 0;
-  width: 100%;
-  padding-left: 4px;
-  min-height: 0;
-  transform: none;
-}
-
-.msbl-club-meta-item {
-  display: inline-flex;
-  align-items: center;
-  width: 100%;
-  white-space: nowrap;
-  min-height: 18px;
+  gap: calc(6 * var(--u));
+  color: var(--club-stat);
+  font-family: var(--reporter-font-stack);
+  font-size: calc(14.4 / 0.7 * var(--u));
+  font-size-adjust: cap-height 0.7;
+  font-weight: var(--reporter-font-weight);
   line-height: 1;
-  padding-bottom: 0;
-}
-
-.msbl-club-name,
-.msbl-club-tag-meta,
-.msbl-club-status,
-.msbl-club-extra,
-.msbl-club-members {
-  color: #fff;
-}
-
-.msbl-club-name {
-  box-sizing: border-box;
-  color: #fff;
-  display: block;
-  width: 100%;
-  height: 100%;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: clip;
   white-space: nowrap;
-  padding-left: 4px;
-  font-family: "ITC Grizzly", sans-serif;
-  font-size: calc(clamp(1.24rem, 1.4vw, 1.5rem) - 1px);
-  line-height: var(--msbl-club-name-line-height);
-  min-height: 0;
-  padding-bottom: 0;
-  transform: none;
+  translate: 0 -50%;
+  text-shadow: calc(-1.5 * var(--u)) calc(1.5 * var(--u)) 0 var(--club-stat-shadow);
 }
 
-.msbl-club-tag-meta {
-  color: #c9c9c9;
-  justify-content: flex-start;
-  text-align: left;
-  padding-left: 4px;
-  transform: translateX(var(--msbl-club-tag-shift-x));
+.msbl-club-stat :is(.msbl-club-stat-text, .msbl-club-status-text) {
+  display: block;
+  text-box: trim-both cap alphabetic;
+}
+
+.msbl-club-stat :is(.msbl-club-status-icon, .msbl-club-members-icon) {
+  display: block;
+  flex: 0 0 auto;
+  width: auto;
+  height: calc(18.72 * var(--u));
+}
+
+.msbl-club-tag {
+  left: calc(162 * var(--u));
+}
+
+.msbl-club-status,
+.msbl-club-regions {
+  translate: -50% -50%;
 }
 
 .msbl-club-status {
-  color: #c9c9c9;
-  white-space: nowrap;
-  justify-content: center;
-  text-align: center;
-  transform: translateX(-28px);
+  left: calc(162 * var(--u) + 0.355 * (100% - 183 * var(--u)));
 }
 
-.msbl-club-status-icon,
-.msbl-club-members-icon {
-  width: clamp(11px, 0.95vw, 14px);
-  height: auto;
-  margin-right: 0.3rem;
-  flex: 0 0 auto;
+.msbl-club-regions {
+  left: calc(162 * var(--u) + 0.665 * (100% - 183 * var(--u)));
 }
 
+.msbl-club-members {
+  right: calc(21 * var(--u));
+}
+
+@supports not (text-box: trim-both cap alphabetic) {
+  .msbl-club-stat :is(.msbl-club-stat-text, .msbl-club-status-text) {
+    line-height: 1;
+  }
+}
+
+/* Selection: the game's brackets at this row's size (its highlight parts at scale 1, the player row's at 0.76), placed
+   as the game places them at both ends. */
+.lb-row.msbl-club-row .lb-select::before {
+  top: calc(-14.43 * var(--u));
+  right: calc(-10 * var(--u));
+  width: calc(144 * var(--u));
+  height: calc(88.86 * var(--u));
+}
+
+.lb-row.msbl-club-row .lb-select::after {
+  top: calc(23.68 * var(--u));
+  right: calc(-22.03 * var(--u));
+  width: calc(62 * var(--u));
+  height: calc(66.64 * var(--u));
+}
+
+.lb-row.msbl-club-row .lb-select > span::before {
+  top: calc(-1.43 * var(--u));
+  left: calc(-12 * var(--u));
+  width: calc(144 * var(--u));
+  height: calc(88.86 * var(--u));
+}
+
+.lb-row.msbl-club-row .lb-select > span::after {
+  top: calc(-17.33 * var(--u));
+  left: calc(-24.03 * var(--u));
+  width: calc(62 * var(--u));
+  height: calc(66.64 * var(--u));
+}
+
+/* The lock before "Invite Only" keeps its own size in the club popup and My Club; it never shrinks in a line. */
 .msbl-club-status-icon {
-  transform: translateY(0px);
-}
-
-.msbl-club-members-icon {
-  width: clamp(6px, 0.58vw, 8px);
-  transform: translateY(1px);
-}
-
-.msbl-club-status-text {
-  display: inline-block;
-}
-
-.msbl-club-extra {
-  color: #c9c9c9;
-  justify-content: center;
-  text-align: center;
-  white-space: nowrap;
-  transform: translateX(-28px);
-}
-
-.msbl-club-members {
-  color: #c9c9c9;
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum" 1;
-  justify-content: flex-start;
-  text-align: left;
-  white-space: nowrap;
-  padding-left: 14px;
-  transform: translateX(48px);
-}
-
-.msbl-club-members-text {
-  display: inline-block;
-}
-
-.msbl-club-tag-meta,
-.msbl-club-status,
-.msbl-club-extra,
-.msbl-club-members {
-  font-family: var(--reporter-font-stack);
-  font-weight: var(--reporter-font-weight);
-  font-size: 14px;
-  line-height: 1;
-  letter-spacing: var(--reporter-letter-spacing);
-  text-shadow: none;
+  flex: 0 0 auto;
 }
 
 .msbl-clubs-note {
@@ -300,4 +246,3 @@
 .msbl-clubs-note-error {
   color: #ffb6b6;
 }
-

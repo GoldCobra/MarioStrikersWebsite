@@ -78,258 +78,316 @@
     </div>
     #text "\n    "
     <section id="msbl-clubs-root" class="msbl-clubs-root">
-      <section class="msbl-clubs-list" role="list" aria-label="MSBL clubs list">
-        <article class="msbl-club-row" role="listitem" data-club-id="9" tabindex="0" aria-label="Open profile for Dummy Dynamos">
-          <div class="msbl-club-logo-slot">
-            <img class="msbl-club-logo-img" src="/api/clubs/msbl/9/logo" alt="Dummy Dynamos club logo" loading="lazy" referrerpolicy="no-referrer" data-fallback-src="../assets/clubs/no-club-logo.png" data-fallback-alt="" data-fallback-class="msbl-club-logo-fallback"/>
-          </div>
-          <div class="msbl-club-main">
-            <div class="msbl-club-primary">
-              <span class="msbl-club-name">
-                #text "Dummy Dynamos"
+      <section class="leaderboard-block msbl-clubs-block">
+        <section class="leaderboard-list msbl-clubs-list" role="list" aria-label="MSBL clubs list">
+          <article class="lb-row msbl-club-row" role="listitem">
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <button type="button" class="lb-row-action msbl-club-trigger" data-club-id="9" aria-haspopup="dialog" aria-controls="club-profile-popup" aria-label="Open profile for Dummy Dynamos">
+              <span class="msbl-club-logo">
+                <img class="msbl-club-logo-img" src="/api/clubs/msbl/9/logo" alt="Dummy Dynamos club logo" loading="lazy" referrerpolicy="no-referrer" data-fallback-src="../assets/clubs/no-club-logo.png" data-fallback-alt="" data-fallback-class="msbl-club-logo-fallback"/>
               </span>
-            </div>
-            <div class="msbl-club-meta">
-              <span class="msbl-club-meta-item msbl-club-tag-meta">
-                #text "DUM"
+            </button>
+            <span class="lb-player msbl-club-name" aria-hidden="true">
+              #text "Dummy Dynamos"
+            </span>
+            <span class="msbl-club-stats">
+              <span class="msbl-club-stat msbl-club-tag">
+                <span class="msbl-club-stat-text">
+                  #text "DUM"
+                </span>
               </span>
-              <span class="msbl-club-meta-item msbl-club-status is-open-to-anyone">
+              <span class="msbl-club-stat msbl-club-status is-open-to-anyone">
                 <span class="msbl-club-status-text">
                   #text "Open to Anyone"
                 </span>
               </span>
-              <span class="msbl-club-meta-item msbl-club-extra">
-                #text "NA"
+              <span class="msbl-club-stat msbl-club-regions">
+                <span class="msbl-club-stat-text">
+                  #text "NA"
+                </span>
               </span>
-              <span class="msbl-club-meta-item msbl-club-members">
+              <span class="msbl-club-stat msbl-club-members">
                 <img class="msbl-club-members-icon" src="/assets/clubs/members.png" alt="" aria-hidden="true"/>
-                <span class="msbl-club-members-text">
+                <span class="msbl-club-stat-text">
                   #text "4"
                 </span>
               </span>
-            </div>
-          </div>
-        </article>
-        <article class="msbl-club-row" role="listitem" data-club-id="3" tabindex="0" aria-label="Open profile for Fixture FC">
-          <div class="msbl-club-logo-slot">
-            <img class="msbl-club-logo-img" src="/api/clubs/msbl/3/logo" alt="Fixture FC club logo" loading="lazy" referrerpolicy="no-referrer" data-fallback-src="../assets/clubs/no-club-logo.png" data-fallback-alt="" data-fallback-class="msbl-club-logo-fallback"/>
-          </div>
-          <div class="msbl-club-main">
-            <div class="msbl-club-primary">
-              <span class="msbl-club-name">
-                #text "Fixture FC"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
+          </article>
+          <article class="lb-row msbl-club-row" role="listitem">
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <button type="button" class="lb-row-action msbl-club-trigger" data-club-id="3" aria-haspopup="dialog" aria-controls="club-profile-popup" aria-label="Open profile for Fixture FC">
+              <span class="msbl-club-logo">
+                <img class="msbl-club-logo-img" src="/api/clubs/msbl/3/logo" alt="Fixture FC club logo" loading="lazy" referrerpolicy="no-referrer" data-fallback-src="../assets/clubs/no-club-logo.png" data-fallback-alt="" data-fallback-class="msbl-club-logo-fallback"/>
               </span>
-            </div>
-            <div class="msbl-club-meta">
-              <span class="msbl-club-meta-item msbl-club-tag-meta">
-                #text "FIX"
+            </button>
+            <span class="lb-player msbl-club-name" aria-hidden="true">
+              #text "Fixture FC"
+            </span>
+            <span class="msbl-club-stats">
+              <span class="msbl-club-stat msbl-club-tag">
+                <span class="msbl-club-stat-text">
+                  #text "FIX"
+                </span>
               </span>
-              <span class="msbl-club-meta-item msbl-club-status is-open-to-anyone">
+              <span class="msbl-club-stat msbl-club-status is-open-to-anyone">
                 <span class="msbl-club-status-text">
                   #text "Open to Anyone"
                 </span>
               </span>
-              <span class="msbl-club-meta-item msbl-club-extra">
-                #text "NA | EU | SA"
+              <span class="msbl-club-stat msbl-club-regions">
+                <span class="msbl-club-stat-text">
+                  #text "NA | EU | SA"
+                </span>
               </span>
-              <span class="msbl-club-meta-item msbl-club-members">
+              <span class="msbl-club-stat msbl-club-members">
                 <img class="msbl-club-members-icon" src="/assets/clubs/members.png" alt="" aria-hidden="true"/>
-                <span class="msbl-club-members-text">
+                <span class="msbl-club-stat-text">
                   #text "4"
                 </span>
               </span>
-            </div>
-          </div>
-        </article>
-        <article class="msbl-club-row" role="listitem" data-club-id="1" tabindex="0" aria-label="Open profile for Sample Strikers">
-          <div class="msbl-club-logo-slot">
-            <img class="msbl-club-logo-img" src="/api/clubs/msbl/1/logo" alt="Sample Strikers club logo" loading="lazy" referrerpolicy="no-referrer" data-fallback-src="../assets/clubs/no-club-logo.png" data-fallback-alt="" data-fallback-class="msbl-club-logo-fallback"/>
-          </div>
-          <div class="msbl-club-main">
-            <div class="msbl-club-primary">
-              <span class="msbl-club-name">
-                #text "Sample Strikers"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
+          </article>
+          <article class="lb-row msbl-club-row" role="listitem">
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <button type="button" class="lb-row-action msbl-club-trigger" data-club-id="1" aria-haspopup="dialog" aria-controls="club-profile-popup" aria-label="Open profile for Sample Strikers">
+              <span class="msbl-club-logo">
+                <img class="msbl-club-logo-img" src="/api/clubs/msbl/1/logo" alt="Sample Strikers club logo" loading="lazy" referrerpolicy="no-referrer" data-fallback-src="../assets/clubs/no-club-logo.png" data-fallback-alt="" data-fallback-class="msbl-club-logo-fallback"/>
               </span>
-            </div>
-            <div class="msbl-club-meta">
-              <span class="msbl-club-meta-item msbl-club-tag-meta">
-                #text "SMP"
+            </button>
+            <span class="lb-player msbl-club-name" aria-hidden="true">
+              #text "Sample Strikers"
+            </span>
+            <span class="msbl-club-stats">
+              <span class="msbl-club-stat msbl-club-tag">
+                <span class="msbl-club-stat-text">
+                  #text "SMP"
+                </span>
               </span>
-              <span class="msbl-club-meta-item msbl-club-status is-open-to-anyone">
+              <span class="msbl-club-stat msbl-club-status is-open-to-anyone">
                 <span class="msbl-club-status-text">
                   #text "Open to Anyone"
                 </span>
               </span>
-              <span class="msbl-club-meta-item msbl-club-extra">
-                #text "EU"
+              <span class="msbl-club-stat msbl-club-regions">
+                <span class="msbl-club-stat-text">
+                  #text "EU"
+                </span>
               </span>
-              <span class="msbl-club-meta-item msbl-club-members">
+              <span class="msbl-club-stat msbl-club-members">
                 <img class="msbl-club-members-icon" src="/assets/clubs/members.png" alt="" aria-hidden="true"/>
-                <span class="msbl-club-members-text">
+                <span class="msbl-club-stat-text">
                   #text "4"
                 </span>
               </span>
-            </div>
-          </div>
-        </article>
-        <article class="msbl-club-row" role="listitem" data-club-id="11" tabindex="0" aria-label="Open profile for Stub Stars">
-          <div class="msbl-club-logo-slot">
-            <img class="msbl-club-logo-img" src="/api/clubs/msbl/11/logo" alt="Stub Stars club logo" loading="lazy" referrerpolicy="no-referrer" data-fallback-src="../assets/clubs/no-club-logo.png" data-fallback-alt="" data-fallback-class="msbl-club-logo-fallback"/>
-          </div>
-          <div class="msbl-club-main">
-            <div class="msbl-club-primary">
-              <span class="msbl-club-name">
-                #text "Stub Stars"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
+          </article>
+          <article class="lb-row msbl-club-row" role="listitem">
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <button type="button" class="lb-row-action msbl-club-trigger" data-club-id="11" aria-haspopup="dialog" aria-controls="club-profile-popup" aria-label="Open profile for Stub Stars">
+              <span class="msbl-club-logo">
+                <img class="msbl-club-logo-img" src="/api/clubs/msbl/11/logo" alt="Stub Stars club logo" loading="lazy" referrerpolicy="no-referrer" data-fallback-src="../assets/clubs/no-club-logo.png" data-fallback-alt="" data-fallback-class="msbl-club-logo-fallback"/>
               </span>
-            </div>
-            <div class="msbl-club-meta">
-              <span class="msbl-club-meta-item msbl-club-tag-meta">
-                #text "STB"
+            </button>
+            <span class="lb-player msbl-club-name" aria-hidden="true">
+              #text "Stub Stars"
+            </span>
+            <span class="msbl-club-stats">
+              <span class="msbl-club-stat msbl-club-tag">
+                <span class="msbl-club-stat-text">
+                  #text "STB"
+                </span>
               </span>
-              <span class="msbl-club-meta-item msbl-club-status is-invite-only">
+              <span class="msbl-club-stat msbl-club-status is-invite-only">
                 <img class="msbl-club-status-icon" src="/assets/clubs/invite-only.png" alt="" aria-hidden="true"/>
                 <span class="msbl-club-status-text">
                   #text "Invite Only"
                 </span>
               </span>
-              <span class="msbl-club-meta-item msbl-club-extra">
-                #text "NA"
+              <span class="msbl-club-stat msbl-club-regions">
+                <span class="msbl-club-stat-text">
+                  #text "NA"
+                </span>
               </span>
-              <span class="msbl-club-meta-item msbl-club-members">
+              <span class="msbl-club-stat msbl-club-members">
                 <img class="msbl-club-members-icon" src="/assets/clubs/members.png" alt="" aria-hidden="true"/>
-                <span class="msbl-club-members-text">
+                <span class="msbl-club-stat-text">
                   #text "4"
                 </span>
               </span>
-            </div>
-          </div>
-        </article>
-        <article class="msbl-club-row" role="listitem" data-club-id="7" tabindex="0" aria-label="Open profile for Test Toads">
-          <div class="msbl-club-logo-slot">
-            <img class="msbl-club-logo-img" src="/api/clubs/msbl/7/logo" alt="Test Toads club logo" loading="lazy" referrerpolicy="no-referrer" data-fallback-src="../assets/clubs/no-club-logo.png" data-fallback-alt="" data-fallback-class="msbl-club-logo-fallback"/>
-          </div>
-          <div class="msbl-club-main">
-            <div class="msbl-club-primary">
-              <span class="msbl-club-name">
-                #text "Test Toads"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
+          </article>
+          <article class="lb-row msbl-club-row" role="listitem">
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <button type="button" class="lb-row-action msbl-club-trigger" data-club-id="7" aria-haspopup="dialog" aria-controls="club-profile-popup" aria-label="Open profile for Test Toads">
+              <span class="msbl-club-logo">
+                <img class="msbl-club-logo-img" src="/api/clubs/msbl/7/logo" alt="Test Toads club logo" loading="lazy" referrerpolicy="no-referrer" data-fallback-src="../assets/clubs/no-club-logo.png" data-fallback-alt="" data-fallback-class="msbl-club-logo-fallback"/>
               </span>
-            </div>
-            <div class="msbl-club-meta">
-              <span class="msbl-club-meta-item msbl-club-tag-meta">
-                #text "TST"
+            </button>
+            <span class="lb-player msbl-club-name" aria-hidden="true">
+              #text "Test Toads"
+            </span>
+            <span class="msbl-club-stats">
+              <span class="msbl-club-stat msbl-club-tag">
+                <span class="msbl-club-stat-text">
+                  #text "TST"
+                </span>
               </span>
-              <span class="msbl-club-meta-item msbl-club-status is-open-to-anyone">
+              <span class="msbl-club-stat msbl-club-status is-open-to-anyone">
                 <span class="msbl-club-status-text">
                   #text "Open to Anyone"
                 </span>
               </span>
-              <span class="msbl-club-meta-item msbl-club-extra">
-                #text "SA | NA"
+              <span class="msbl-club-stat msbl-club-regions">
+                <span class="msbl-club-stat-text">
+                  #text "SA | NA"
+                </span>
               </span>
-              <span class="msbl-club-meta-item msbl-club-members">
+              <span class="msbl-club-stat msbl-club-members">
                 <img class="msbl-club-members-icon" src="/assets/clubs/members.png" alt="" aria-hidden="true"/>
-                <span class="msbl-club-members-text">
+                <span class="msbl-club-stat-text">
                   #text "4"
                 </span>
               </span>
-            </div>
-          </div>
-        </article>
-        <article class="msbl-club-row" role="listitem" data-club-id="2" tabindex="0" aria-label="Open profile for Demo United">
-          <div class="msbl-club-logo-slot">
-            <img class="msbl-club-logo-img" src="/api/clubs/msbl/2/logo" alt="Demo United club logo" loading="lazy" referrerpolicy="no-referrer" data-fallback-src="../assets/clubs/no-club-logo.png" data-fallback-alt="" data-fallback-class="msbl-club-logo-fallback"/>
-          </div>
-          <div class="msbl-club-main">
-            <div class="msbl-club-primary">
-              <span class="msbl-club-name">
-                #text "Demo United"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
+          </article>
+          <article class="lb-row msbl-club-row" role="listitem">
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <button type="button" class="lb-row-action msbl-club-trigger" data-club-id="2" aria-haspopup="dialog" aria-controls="club-profile-popup" aria-label="Open profile for Demo United">
+              <span class="msbl-club-logo">
+                <img class="msbl-club-logo-img" src="/api/clubs/msbl/2/logo" alt="Demo United club logo" loading="lazy" referrerpolicy="no-referrer" data-fallback-src="../assets/clubs/no-club-logo.png" data-fallback-alt="" data-fallback-class="msbl-club-logo-fallback"/>
               </span>
-            </div>
-            <div class="msbl-club-meta">
-              <span class="msbl-club-meta-item msbl-club-tag-meta">
-                #text "DEMO"
+            </button>
+            <span class="lb-player msbl-club-name" aria-hidden="true">
+              #text "Demo United"
+            </span>
+            <span class="msbl-club-stats">
+              <span class="msbl-club-stat msbl-club-tag">
+                <span class="msbl-club-stat-text">
+                  #text "DEMO"
+                </span>
               </span>
-              <span class="msbl-club-meta-item msbl-club-status is-invite-only">
+              <span class="msbl-club-stat msbl-club-status is-invite-only">
                 <img class="msbl-club-status-icon" src="/assets/clubs/invite-only.png" alt="" aria-hidden="true"/>
                 <span class="msbl-club-status-text">
                   #text "Invite Only"
                 </span>
               </span>
-              <span class="msbl-club-meta-item msbl-club-extra">
-                #text "NA"
+              <span class="msbl-club-stat msbl-club-regions">
+                <span class="msbl-club-stat-text">
+                  #text "NA"
+                </span>
               </span>
-              <span class="msbl-club-meta-item msbl-club-members">
+              <span class="msbl-club-stat msbl-club-members">
                 <img class="msbl-club-members-icon" src="/assets/clubs/members.png" alt="" aria-hidden="true"/>
-                <span class="msbl-club-members-text">
+                <span class="msbl-club-stat-text">
                   #text "1"
                 </span>
               </span>
-            </div>
-          </div>
-        </article>
-        <article class="msbl-club-row" role="listitem" data-club-id="4" tabindex="0" aria-label="Open profile for Placeholder Athletic">
-          <div class="msbl-club-logo-slot">
-            <img class="msbl-club-logo-img" src="/api/clubs/msbl/4/logo" alt="Placeholder Athletic club logo" loading="lazy" referrerpolicy="no-referrer" data-fallback-src="../assets/clubs/no-club-logo.png" data-fallback-alt="" data-fallback-class="msbl-club-logo-fallback"/>
-          </div>
-          <div class="msbl-club-main">
-            <div class="msbl-club-primary">
-              <span class="msbl-club-name">
-                #text "Placeholder Athletic"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
+          </article>
+          <article class="lb-row msbl-club-row" role="listitem">
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <button type="button" class="lb-row-action msbl-club-trigger" data-club-id="4" aria-haspopup="dialog" aria-controls="club-profile-popup" aria-label="Open profile for Placeholder Athletic">
+              <span class="msbl-club-logo">
+                <img class="msbl-club-logo-img" src="/api/clubs/msbl/4/logo" alt="Placeholder Athletic club logo" loading="lazy" referrerpolicy="no-referrer" data-fallback-src="../assets/clubs/no-club-logo.png" data-fallback-alt="" data-fallback-class="msbl-club-logo-fallback"/>
               </span>
-            </div>
-            <div class="msbl-club-meta">
-              <span class="msbl-club-meta-item msbl-club-tag-meta">
-                #text "PLH"
+            </button>
+            <span class="lb-player msbl-club-name" aria-hidden="true">
+              #text "Placeholder Athletic"
+            </span>
+            <span class="msbl-club-stats">
+              <span class="msbl-club-stat msbl-club-tag">
+                <span class="msbl-club-stat-text">
+                  #text "PLH"
+                </span>
               </span>
-              <span class="msbl-club-meta-item msbl-club-status is-invite-only">
+              <span class="msbl-club-stat msbl-club-status is-invite-only">
                 <img class="msbl-club-status-icon" src="/assets/clubs/invite-only.png" alt="" aria-hidden="true"/>
                 <span class="msbl-club-status-text">
                   #text "Invite Only"
                 </span>
               </span>
-              <span class="msbl-club-meta-item msbl-club-extra">
-                #text "EU"
+              <span class="msbl-club-stat msbl-club-regions">
+                <span class="msbl-club-stat-text">
+                  #text "EU"
+                </span>
               </span>
-              <span class="msbl-club-meta-item msbl-club-members">
+              <span class="msbl-club-stat msbl-club-members">
                 <img class="msbl-club-members-icon" src="/assets/clubs/members.png" alt="" aria-hidden="true"/>
-                <span class="msbl-club-members-text">
+                <span class="msbl-club-stat-text">
                   #text "1"
                 </span>
               </span>
-            </div>
-          </div>
-        </article>
-        <article class="msbl-club-row is-inactive" role="listitem" data-club-id="5" tabindex="0" aria-label="Open profile for Mock Mushrooms">
-          <div class="msbl-club-logo-slot">
-            <img class="msbl-club-logo-img" src="/api/clubs/msbl/5/logo" alt="Mock Mushrooms club logo" loading="lazy" referrerpolicy="no-referrer" data-fallback-src="../assets/clubs/no-club-logo.png" data-fallback-alt="" data-fallback-class="msbl-club-logo-fallback"/>
-          </div>
-          <div class="msbl-club-main">
-            <div class="msbl-club-primary">
-              <span class="msbl-club-name">
-                #text "Mock Mushrooms"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
+          </article>
+          <article class="lb-row msbl-club-row is-inactive" role="listitem">
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <button type="button" class="lb-row-action msbl-club-trigger" data-club-id="5" aria-haspopup="dialog" aria-controls="club-profile-popup" aria-label="Open profile for Mock Mushrooms">
+              <span class="msbl-club-logo">
+                <img class="msbl-club-logo-img" src="/api/clubs/msbl/5/logo" alt="Mock Mushrooms club logo" loading="lazy" referrerpolicy="no-referrer" data-fallback-src="../assets/clubs/no-club-logo.png" data-fallback-alt="" data-fallback-class="msbl-club-logo-fallback"/>
               </span>
-            </div>
-            <div class="msbl-club-meta">
-              <span class="msbl-club-meta-item msbl-club-tag-meta">
-                #text "MOCK"
+            </button>
+            <span class="lb-player msbl-club-name" aria-hidden="true">
+              #text "Mock Mushrooms"
+            </span>
+            <span class="msbl-club-stats">
+              <span class="msbl-club-stat msbl-club-tag">
+                <span class="msbl-club-stat-text">
+                  #text "MOCK"
+                </span>
               </span>
-              <span class="msbl-club-meta-item msbl-club-status is-open-to-anyone">
+              <span class="msbl-club-stat msbl-club-status is-open-to-anyone">
                 <span class="msbl-club-status-text">
                   #text "Open to Anyone"
                 </span>
               </span>
-              <span class="msbl-club-meta-item msbl-club-extra">
-                #text "JP"
+              <span class="msbl-club-stat msbl-club-regions">
+                <span class="msbl-club-stat-text">
+                  #text "JP"
+                </span>
               </span>
-              <span class="msbl-club-meta-item msbl-club-members">
+              <span class="msbl-club-stat msbl-club-members">
                 <img class="msbl-club-members-icon" src="/assets/clubs/inactive-members.png" alt="" aria-hidden="true"/>
-                <span class="msbl-club-members-text">
+                <span class="msbl-club-stat-text">
                   #text "4"
                 </span>
               </span>
-            </div>
-          </div>
-        </article>
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
+          </article>
+        </section>
       </section>
     </section>
     #text "\n  "
