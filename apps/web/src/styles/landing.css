@@ -1,5 +1,9 @@
+/* The home page's two boxes, one under the other. The grid's rows keep their content's height (align-content: start),
+   so the space between the boxes does not depend on the window's height; the room the page has to spare stays below
+   them. */
 body[data-page="index"] .page-content {
   display: grid;
+  align-content: start;
   justify-content: center;
   align-items: flex-start;
   row-gap: 0;
@@ -13,8 +17,10 @@ body[data-page="index"] .page-content {
   position: relative;
 }
 
+/* The space between the boxes: 17.7% of a box's width (a percentage margin refers to the grid area's width, which is
+   the box's), 124px at the full 700px, as the owner's screen showed it (mobile.css: none on phones). */
 .landing-club + .landing-club {
-  margin-top: clamp(-3.75rem, -4.8vw, -2.85rem);
+  margin-top: 17.7%;
 }
 
 .landing-club-image {
