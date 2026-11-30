@@ -467,7 +467,7 @@ const FLOWS: Record<string, (page: Page) => Promise<void>> = {
     await page.locator("html[data-player-card='ready']").waitFor();
     const ball = title.locator(".player-title-ball");
     await expect(ball).toHaveAttribute("alt", "MSC");
-    await expect(ball).toHaveAttribute("src", /mscball\.webp$/);
+    await expect(ball).toHaveAttribute("src", /mscball\.webp(\?|$)/);
     expect(
       await ball.evaluate((node) => (node as HTMLImageElement).complete && (node as HTMLImageElement).naturalWidth > 0),
     ).toBe(true);

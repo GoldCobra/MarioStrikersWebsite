@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
-import { gameBallIconUrl, isWorldChampion, titleGameBall, titleLookClass } from "./profile-data.ts";
+import { GAME_BALL_TAG, gameBallIconUrl, isWorldChampion, titleGameBall, titleLookClass } from "./profile-data.ts";
 
 test("a profile is a world champion's once any accolade is an MSL World Championship win", () => {
   assert.equal(isWorldChampion([{ is_winner: true }, { is_world_champion: true }]), true);
@@ -36,8 +36,8 @@ test("a title's look is one class per group, plain when unknown or empty", () =>
 
 test("a title's game ball is the accolades' ball of that game, and none for a title without a game", () => {
   assert.deepEqual(titleGameBall("MSBL"), {
-    src: "../assets/nav-buttons/sub/msblball.webp",
-    fallback: "../assets/nav-buttons/sub/msblball.png",
+    src: `../assets/nav-buttons/sub/msblball.webp${GAME_BALL_TAG}`,
+    fallback: `../assets/nav-buttons/sub/msblball.png${GAME_BALL_TAG}`,
     alt: "MSBL",
   });
   assert.equal(titleGameBall(" msc ")?.src, gameBallIconUrl("MSC"));
