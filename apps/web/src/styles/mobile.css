@@ -58,6 +58,30 @@
     padding: 0.22rem 0.55rem;
   }
 
+  .global-tabs-shell {
+    --tabs-row: 44px;
+    --tabs-band: 48px;
+    --tabs-tab-width: clamp(112px, 34vw, 128px);
+    --tabs-font-size: 0.74rem;
+    --tabs-gap: 0.28rem;
+    --tabs-edge: 0.75rem;
+  }
+
+  .global-tabs-shell.leaderboard-tabs-shell {
+    --tabs-tab-width: clamp(102px, 30vw, 118px);
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .leaderboard-tab-inner {
+    gap: 0.22rem;
+  }
+
+  .leaderboard-tab-ball {
+    width: 16px;
+    height: 16px;
+  }
+
   .landing-club-text-block {
     width: min(92vw, 340px);
     max-width: calc(100vw - 1.5rem);
@@ -491,8 +515,19 @@
   }
 
   .global-tabs-shell {
+    --tabs-row: 38px;
+    --tabs-band: 40px;
+    --tabs-tab-width: clamp(104px, 31vw, 124px);
+    --tabs-font-size: 0.68rem;
+    --tabs-gap: 0.18rem;
+    --tabs-edge: 0.55rem;
     margin-top: 0.42rem;
     margin-bottom: 0.48rem;
+  }
+
+  .global-tabs-shell.leaderboard-tabs-shell {
+    --tabs-tab-width: clamp(92px, 29vw, 112px);
+    --tabs-edge: 0.34rem;
   }
 
   body[data-page="index"] .page-content {
