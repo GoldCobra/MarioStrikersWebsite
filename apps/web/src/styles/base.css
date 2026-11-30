@@ -181,8 +181,11 @@ textarea {
   font-family: "ITC Grizzly", sans-serif;
 }
 
+/* At least as tall as the screen shows, so a short page's footer sits at the screen's bottom without scrolling. On
+   phones that is the small viewport (100svh: the browser's bars shown, as a page opens); 100vh is the height with
+   them hidden, which put the footer just below the screen. */
 body {
-  min-height: 100vh;
+  min-height: 100svh;
   overflow: clip visible;
   background: transparent;
   position: relative;
