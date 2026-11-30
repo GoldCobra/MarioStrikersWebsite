@@ -53,7 +53,7 @@ export default defineConfig({
     },
     {
       name: "golden",
-      testMatch: /(dom|csp)\.spec\.ts/,
+      testMatch: /(dom|csp|mobile-layout)\.spec\.ts/,
       snapshotPathTemplate: goldenSnapshots,
       use: { browserName: "chromium", baseURL: process.env.CAND_URL },
     },
