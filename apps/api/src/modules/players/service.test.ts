@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { HttpError } from "../../http/errors.ts";
 import type { GuildMemberSnapshot } from "../../integrations/discord/guild-members.ts";
 import { createFakeDatabase } from "../../test-support/fake-database.ts";
-import { getPlayersList } from "./service.ts";
+import { gamesByPlayer, getPlayersList } from "./service.ts";
 
 const NOW = new Date("2026-11-24T12:00:00.000Z");
 
@@ -48,9 +48,57 @@ test("the player list joins every profile with the member list: members only, by
     { now: NOW },
   );
   assert.deepEqual(rows, [
-    { player_id: 2600, name: "mentioned", country: "", activity: null, is_active: false },
-    { player_id: 1632, name: "Virt", country: "gb-eng", activity: "2026-11-20T10:00:00.000Z", is_active: true },
+    { player_id: 2600, name: "mentioned", country: "", activity: null, is_active: false, games: {} },
+    {
+      player_id: 1632,
+      name: "Virt",
+      country: "gb-eng",
+      activity: "2026-11-20T10:00:00.000Z",
+      is_active: true,
+      games: {},
+    },
   ]);
+});
+
+test("a player's games: in the active season or earlier, never played ones left out", async () => {
+  const database = createFakeDatabase(() => ({
+    sets: [
+      [
+        { player_id: 1632, discord_id: "111", country: null, activity: null },
+        { player_id: 225, discord_id: "222", country: null, activity: null },
+        { player_id: 3001, discord_id: "333", country: null, activity: null },
+      ],
+      [],
+      [
+        { player_id: 1632, game_type: 3, this_season: true },
+        { player_id: 1632, game_type: 2, this_season: false },
+        { player_id: 225, game_type: 1, this_season: false },
+        // Another game the database may know (not MSC, SMS or MSBL) has no ball.
+        { player_id: 225, game_type: 4, this_season: true },
+      ],
+    ],
+  }));
+  const rows = await getPlayersList(
+    database,
+    memberList({ "111": { username: "virt" }, "222": { username: "hydron" }, "333": { username: "new" } }),
+    { now: NOW },
+  );
+  assert.deepEqual(
+    rows.map((row) => [row.name, row.games]),
+    [
+      ["hydron", { msc: "earlier" }],
+      ["new", {}],
+      ["virt", { msbl: "season", sms: "earlier" }],
+    ],
+  );
+  assert.deepEqual(
+    gamesByPlayer([
+      { player_id: 7, game_type: 1, this_season: false },
+      { player_id: 7, game_type: 1, this_season: true },
+      { player_id: 7, game_type: 1, this_season: false },
+    ]).get(7),
+    { msc: "season" },
+  );
 });
 
 test("without the member list there is no player list: it could not leave out the players who left", async () => {

@@ -24,7 +24,13 @@ import { toText } from "@ms/shared/text";
 import { UNKNOWN_MEMBER, type GuildMemberLookup } from "../integrations/discord/members.ts";
 import { createPlayerAdmin, type AdminPlayer } from "../modules/players/admin.ts";
 import type { PlayerProfile, RatingBlock, SeasonRewardLevelDto } from "../modules/players/mappers.ts";
-import { buildPlayerList, clubTagList, withListedName } from "../modules/players/server-names.ts";
+import {
+  buildPlayerList,
+  clubTagList,
+  withListedName,
+  type PlayedGame,
+  type PlayerGames,
+} from "../modules/players/server-names.ts";
 import {
   applyPlan,
   createProfileService,
@@ -991,16 +997,30 @@ export function createFixtureDataSource(options: FixtureOptions = {}): DataSourc
     return { count: rows.length, rows };
   })();
 
+  // The games of a fixture player (the player list's balls), from its invented ratings: a game it has played is in
+  // the active season for most, earlier for some and for every player without recent activity; a player never
+  // active has played nothing.
+  function fixtureGames(player: (typeof players)[number], index: number): PlayerGames {
+    if (player.activity === null) return {};
+    const games: Partial<Record<GameCode, PlayedGame>> = {};
+    GAMES.forEach((game, gameIndex) => {
+      if (!ratingsByGame[game][index]?.played) return;
+      games[game] = player.is_active && (index + gameIndex) % 4 !== 1 ? "season" : "earlier";
+    });
+    return games;
+  }
+
   function publicPayload(key: string): unknown {
     if (key === PLAYERS_LIST_KEY) {
       // As the live list: the profiles of the members of the fixture server (below), by server name.
       const rows = buildPlayerList(
-        players.map((player) => ({
+        players.map((player, index) => ({
           playerId: player.player_id,
           discordId: discordIdFor(player) ?? fakeDiscordId(player.player_id),
           country: normalizeCountryCode(player.country),
           activity: player.activity,
           isActive: player.is_active,
+          games: fixtureGames(player, index),
         })),
         memberSnapshot.members,
         clubTagList(clubs.map((club) => club.tag)),

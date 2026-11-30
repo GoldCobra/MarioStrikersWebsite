@@ -16,6 +16,15 @@ export interface MemberNames {
   readonly nick: string;
 }
 
+/**
+ * A game a player has played, as the list shows its ball: "season" with a completed rated match in the active
+ * competitive season, else "earlier". A game never played is not listed.
+ */
+export type PlayedGame = "season" | "earlier";
+
+/** The games a player has played, by game code. */
+export type PlayerGames = Readonly<Partial<Record<"msbl" | "msc" | "sms", PlayedGame>>>;
+
 /** A profile as the player list reads it. */
 export interface ListProfile {
   readonly playerId: number;
@@ -26,6 +35,7 @@ export interface ListProfile {
   /** Player.Activity as an ISO string; null without one. */
   readonly activity: string | null;
   readonly isActive: boolean;
+  readonly games: PlayerGames;
 }
 
 /** One player of GET /api/players. */
@@ -36,6 +46,8 @@ export interface PlayerListRow {
   readonly country: string;
   readonly activity: string | null;
   readonly is_active: boolean;
+  /** The games the player has played: the balls of their row. */
+  readonly games: PlayerGames;
 }
 
 /** The club tags, each once (any case), longest first, so that a longer tag wins over a shorter one. */
@@ -102,6 +114,7 @@ export function buildPlayerList(
         country: profile.country,
         activity: profile.activity,
         is_active: profile.isActive,
+        games: profile.games,
       };
     })
     .sort((a, b) => {

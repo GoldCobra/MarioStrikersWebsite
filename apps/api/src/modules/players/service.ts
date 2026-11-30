@@ -8,17 +8,39 @@ import { isActivityActive, toActivityIso } from "../../lib/dates.ts";
 import { normalizeDiscordId } from "../../lib/discord-id.ts";
 import type { CatalogTitle } from "../titles/availability.ts";
 import { buildPlayerProfileFromRecordsets, type PlayerProfile } from "./mappers.ts";
-import { fetchPlayerIdByDiscordId, fetchPlayerListSource, fetchPlayerProfileRecordsets } from "./repository.ts";
-import { buildPlayerList, clubTagList, type PlayerListRow } from "./server-names.ts";
+import {
+  fetchPlayerIdByDiscordId,
+  fetchPlayerListSource,
+  fetchPlayerProfileRecordsets,
+  type PlayerGameRecord,
+} from "./repository.ts";
+import { buildPlayerList, clubTagList, type PlayedGame, type PlayerGames, type PlayerListRow } from "./server-names.ts";
 
 /** The title catalog (titles/repository.ts, cached); without one, profiles show no title. */
 export type TitleCatalogSource = () => Promise<readonly CatalogTitle[]>;
 
 const NO_TITLES: TitleCatalogSource = () => Promise.resolve([]);
 
+// GameType in the database: 1 = MSC, 2 = SMS, 3 = MSBL.
+const GAME_BY_TYPE: Readonly<Record<number, keyof PlayerGames>> = { 1: "msc", 2: "sms", 3: "msbl" };
+
+/** The games each player has played (fetchPlayerListSource), by player id; "season" wins over "earlier". */
+export function gamesByPlayer(rows: readonly PlayerGameRecord[]): Map<number, PlayerGames> {
+  const byPlayer = new Map<number, Partial<Record<keyof PlayerGames, PlayedGame>>>();
+  for (const row of rows) {
+    const game = GAME_BY_TYPE[row.game_type];
+    if (!game) continue;
+    const games = byPlayer.get(row.player_id) ?? {};
+    if (games[game] !== "season") games[game] = row.this_season ? "season" : "earlier";
+    byPlayer.set(row.player_id, games);
+  }
+  return byPlayer;
+}
+
 /**
- * The player list (docs/adr/0015): every profile whose Discord account is on the server now, by server name. It is
- * never built without the member list: a list that cannot tell who is on the server would show those who left.
+ * The player list (docs/adr/0015): every profile whose Discord account is on the server now, by server name, with
+ * the games each has played. It is never built without the member list: a list that cannot tell who is on the
+ * server would show those who left.
  */
 export async function getPlayersList(
   db: Queries,
@@ -29,6 +51,7 @@ export async function getPlayersList(
   if (!snapshot) {
     throw new HttpError(503, "UPSTREAM_UNAVAILABLE", "The player list is not available right now.");
   }
+  const games = gamesByPlayer(source.games);
   const profiles = source.profiles.map((row) => ({
     playerId: row.player_id,
     // All ids are plain digits today; a mention form ("<@!id>") a bot might write still finds its member.
@@ -36,6 +59,7 @@ export async function getPlayersList(
     country: normalizeCountryCode(row.country),
     activity: toActivityIso(row.activity),
     isActive: isActivityActive(row.activity, options.now, options.activityWindowDays),
+    games: games.get(row.player_id) ?? {},
   }));
   return buildPlayerList(profiles, snapshot.members, clubTagList(source.clubTags));
 }

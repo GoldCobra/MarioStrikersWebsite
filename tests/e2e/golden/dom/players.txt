@@ -58,6 +58,10 @@
             <span class="lb-player" aria-hidden="true">
               #text "Banana Drift"
             </span>
+            <span class="players-balls" aria-hidden="true">
+              <img class="players-ball is-earlier" src="/assets/nav-buttons/sub/msblball.webp" alt="" aria-hidden="true" loading="lazy" data-fallback-src="../assets/nav-buttons/sub/msblball.png?v=20261130-msc-ball"/>
+              <img class="players-ball" src="/assets/nav-buttons/sub/smsball.webp" alt="" aria-hidden="true" loading="lazy" data-fallback-src="../assets/nav-buttons/sub/smsball.png?v=20261130-msc-ball"/>
+            </span>
             <span class="lb-select" aria-hidden="true">
               <span/>
             </span>
@@ -72,6 +76,10 @@
             </button>
             <span class="lb-player" aria-hidden="true">
               #text "Classroom Kid"
+            </span>
+            <span class="players-balls" aria-hidden="true">
+              <img class="players-ball is-earlier" src="/assets/nav-buttons/sub/msblball.webp" alt="" aria-hidden="true" loading="lazy" data-fallback-src="../assets/nav-buttons/sub/msblball.png?v=20261130-msc-ball"/>
+              <img class="players-ball" src="/assets/nav-buttons/sub/smsball.webp" alt="" aria-hidden="true" loading="lazy" data-fallback-src="../assets/nav-buttons/sub/smsball.png?v=20261130-msc-ball"/>
             </span>
             <span class="lb-select" aria-hidden="true">
               <span/>
@@ -88,6 +96,10 @@
             <span class="lb-player" aria-hidden="true">
               #text "Cloud Keeper"
             </span>
+            <span class="players-balls" aria-hidden="true">
+              <img class="players-ball" src="/assets/nav-buttons/sub/msblball.webp" alt="" aria-hidden="true" loading="lazy" data-fallback-src="../assets/nav-buttons/sub/msblball.png?v=20261130-msc-ball"/>
+              <img class="players-ball is-earlier" src="/assets/nav-buttons/sub/smsball.webp" alt="" aria-hidden="true" loading="lazy" data-fallback-src="../assets/nav-buttons/sub/smsball.png?v=20261130-msc-ball"/>
+            </span>
             <span class="lb-select" aria-hidden="true">
               <span/>
             </span>
@@ -102,6 +114,10 @@
             </button>
             <span class="lb-player" aria-hidden="true">
               #text "dotted.sample"
+            </span>
+            <span class="players-balls" aria-hidden="true">
+              <img class="players-ball" src="/assets/nav-buttons/sub/msblball.webp" alt="" aria-hidden="true" loading="lazy" data-fallback-src="../assets/nav-buttons/sub/msblball.png?v=20261130-msc-ball"/>
+              <img class="players-ball" src="/assets/nav-buttons/sub/smsball.webp" alt="" aria-hidden="true" loading="lazy" data-fallback-src="../assets/nav-buttons/sub/smsball.png?v=20261130-msc-ball"/>
             </span>
             <span class="lb-select" aria-hidden="true">
               <span/>
@@ -118,6 +134,10 @@
             <span class="lb-player" aria-hidden="true">
               #text "Hyper Volley"
             </span>
+            <span class="players-balls" aria-hidden="true">
+              <img class="players-ball" src="/assets/nav-buttons/sub/msblball.webp" alt="" aria-hidden="true" loading="lazy" data-fallback-src="../assets/nav-buttons/sub/msblball.png?v=20261130-msc-ball"/>
+              <img class="players-ball" src="/assets/nav-buttons/sub/smsball.webp" alt="" aria-hidden="true" loading="lazy" data-fallback-src="../assets/nav-buttons/sub/smsball.png?v=20261130-msc-ball"/>
+            </span>
             <span class="lb-select" aria-hidden="true">
               <span/>
             </span>
@@ -132,6 +152,11 @@
             </button>
             <span class="lb-player" aria-hidden="true">
               #text "Pixel Piranha"
+            </span>
+            <span class="players-balls" aria-hidden="true">
+              <img class="players-ball" src="/assets/nav-buttons/sub/msblball.webp" alt="" aria-hidden="true" loading="lazy" data-fallback-src="../assets/nav-buttons/sub/msblball.png?v=20261130-msc-ball"/>
+              <img class="players-ball" src="/assets/nav-buttons/sub/mscball.webp" alt="" aria-hidden="true" loading="lazy" data-fallback-src="../assets/nav-buttons/sub/mscball.png?v=20261130-msc-ball"/>
+              <img class="players-ball is-earlier" src="/assets/nav-buttons/sub/smsball.webp" alt="" aria-hidden="true" loading="lazy" data-fallback-src="../assets/nav-buttons/sub/smsball.png?v=20261130-msc-ball"/>
             </span>
             <span class="lb-select" aria-hidden="true">
               <span/>
@@ -148,6 +173,10 @@
             <span class="lb-player" aria-hidden="true">
               #text "Practice Partner"
             </span>
+            <span class="players-balls" aria-hidden="true">
+              <img class="players-ball is-earlier" src="/assets/nav-buttons/sub/msblball.webp" alt="" aria-hidden="true" loading="lazy" data-fallback-src="../assets/nav-buttons/sub/msblball.png?v=20261130-msc-ball"/>
+              <img class="players-ball" src="/assets/nav-buttons/sub/mscball.webp" alt="" aria-hidden="true" loading="lazy" data-fallback-src="../assets/nav-buttons/sub/mscball.png?v=20261130-msc-ball"/>
+            </span>
             <span class="lb-select" aria-hidden="true">
               <span/>
             </span>
@@ -162,6 +191,10 @@
             </button>
             <span class="lb-player" aria-hidden="true">
               #text "Rocket Toad (@rocket_toad)"
+            </span>
+            <span class="players-balls" aria-hidden="true">
+              <img class="players-ball is-earlier" src="/assets/nav-buttons/sub/msblball.webp" alt="" aria-hidden="true" loading="lazy" data-fallback-src="../assets/nav-buttons/sub/msblball.png?v=20261130-msc-ball"/>
+              <img class="players-ball" src="/assets/nav-buttons/sub/smsball.webp" alt="" aria-hidden="true" loading="lazy" data-fallback-src="../assets/nav-buttons/sub/smsball.png?v=20261130-msc-ball"/>
             </span>
             <span class="lb-select" aria-hidden="true">
               <span/>
@@ -178,6 +211,10 @@
             <span class="lb-player" aria-hidden="true">
               #text "Rocket Toad (@sand_tomb_sam)"
             </span>
+            <span class="players-balls" aria-hidden="true">
+              <img class="players-ball" src="/assets/nav-buttons/sub/msblball.webp" alt="" aria-hidden="true" loading="lazy" data-fallback-src="../assets/nav-buttons/sub/msblball.png?v=20261130-msc-ball"/>
+              <img class="players-ball is-earlier" src="/assets/nav-buttons/sub/smsball.webp" alt="" aria-hidden="true" loading="lazy" data-fallback-src="../assets/nav-buttons/sub/smsball.png?v=20261130-msc-ball"/>
+            </span>
             <span class="lb-select" aria-hidden="true">
               <span/>
             </span>
@@ -192,6 +229,11 @@
             </button>
             <span class="lb-player" aria-hidden="true">
               #text "Sample Player"
+            </span>
+            <span class="players-balls" aria-hidden="true">
+              <img class="players-ball" src="/assets/nav-buttons/sub/msblball.webp" alt="" aria-hidden="true" loading="lazy" data-fallback-src="../assets/nav-buttons/sub/msblball.png?v=20261130-msc-ball"/>
+              <img class="players-ball is-earlier" src="/assets/nav-buttons/sub/mscball.webp" alt="" aria-hidden="true" loading="lazy" data-fallback-src="../assets/nav-buttons/sub/mscball.png?v=20261130-msc-ball"/>
+              <img class="players-ball" src="/assets/nav-buttons/sub/smsball.webp" alt="" aria-hidden="true" loading="lazy" data-fallback-src="../assets/nav-buttons/sub/smsball.png?v=20261130-msc-ball"/>
             </span>
             <span class="lb-select" aria-hidden="true">
               <span/>
@@ -208,6 +250,10 @@
             <span class="lb-player" aria-hidden="true">
               #text "Training Rookie"
             </span>
+            <span class="players-balls" aria-hidden="true">
+              <img class="players-ball" src="/assets/nav-buttons/sub/msblball.webp" alt="" aria-hidden="true" loading="lazy" data-fallback-src="../assets/nav-buttons/sub/msblball.png?v=20261130-msc-ball"/>
+              <img class="players-ball" src="/assets/nav-buttons/sub/smsball.webp" alt="" aria-hidden="true" loading="lazy" data-fallback-src="../assets/nav-buttons/sub/smsball.png?v=20261130-msc-ball"/>
+            </span>
             <span class="lb-select" aria-hidden="true">
               <span/>
             </span>
@@ -223,6 +269,10 @@
             <span class="lb-player" aria-hidden="true">
               #text "Turbo Shell"
             </span>
+            <span class="players-balls" aria-hidden="true">
+              <img class="players-ball" src="/assets/nav-buttons/sub/msblball.webp" alt="" aria-hidden="true" loading="lazy" data-fallback-src="../assets/nav-buttons/sub/msblball.png?v=20261130-msc-ball"/>
+              <img class="players-ball is-earlier" src="/assets/nav-buttons/sub/mscball.webp" alt="" aria-hidden="true" loading="lazy" data-fallback-src="../assets/nav-buttons/sub/mscball.png?v=20261130-msc-ball"/>
+            </span>
             <span class="lb-select" aria-hidden="true">
               <span/>
             </span>
@@ -237,6 +287,10 @@
             </button>
             <span class="lb-player" aria-hidden="true">
               #text "Vice Versa"
+            </span>
+            <span class="players-balls" aria-hidden="true">
+              <img class="players-ball" src="/assets/nav-buttons/sub/msblball.webp" alt="" aria-hidden="true" loading="lazy" data-fallback-src="../assets/nav-buttons/sub/msblball.png?v=20261130-msc-ball"/>
+              <img class="players-ball" src="/assets/nav-buttons/sub/smsball.webp" alt="" aria-hidden="true" loading="lazy" data-fallback-src="../assets/nav-buttons/sub/smsball.png?v=20261130-msc-ball"/>
             </span>
             <span class="lb-select" aria-hidden="true">
               <span/>
@@ -268,6 +322,10 @@
             <span class="lb-player" aria-hidden="true">
               #text "Credits Carl"
             </span>
+            <span class="players-balls" aria-hidden="true">
+              <img class="players-ball is-earlier" src="/assets/nav-buttons/sub/msblball.webp" alt="" aria-hidden="true" loading="lazy" data-fallback-src="../assets/nav-buttons/sub/msblball.png?v=20261130-msc-ball"/>
+              <img class="players-ball is-earlier" src="/assets/nav-buttons/sub/smsball.webp" alt="" aria-hidden="true" loading="lazy" data-fallback-src="../assets/nav-buttons/sub/smsball.png?v=20261130-msc-ball"/>
+            </span>
             <span class="lb-select" aria-hidden="true">
               <span/>
             </span>
@@ -282,6 +340,10 @@
             </button>
             <span class="lb-player" aria-hidden="true">
               #text "Extra Time Eve"
+            </span>
+            <span class="players-balls" aria-hidden="true">
+              <img class="players-ball is-earlier" src="/assets/nav-buttons/sub/msblball.webp" alt="" aria-hidden="true" loading="lazy" data-fallback-src="../assets/nav-buttons/sub/msblball.png?v=20261130-msc-ball"/>
+              <img class="players-ball is-earlier" src="/assets/nav-buttons/sub/smsball.webp" alt="" aria-hidden="true" loading="lazy" data-fallback-src="../assets/nav-buttons/sub/smsball.png?v=20261130-msc-ball"/>
             </span>
             <span class="lb-select" aria-hidden="true">
               <span/>
@@ -298,6 +360,10 @@
             <span class="lb-player" aria-hidden="true">
               #text "Header Hank"
             </span>
+            <span class="players-balls" aria-hidden="true">
+              <img class="players-ball is-earlier" src="/assets/nav-buttons/sub/msblball.webp" alt="" aria-hidden="true" loading="lazy" data-fallback-src="../assets/nav-buttons/sub/msblball.png?v=20261130-msc-ball"/>
+              <img class="players-ball is-earlier" src="/assets/nav-buttons/sub/smsball.webp" alt="" aria-hidden="true" loading="lazy" data-fallback-src="../assets/nav-buttons/sub/smsball.png?v=20261130-msc-ball"/>
+            </span>
             <span class="lb-select" aria-hidden="true">
               <span/>
             </span>
@@ -313,6 +379,10 @@
             <span class="lb-player" aria-hidden="true">
               #text "Last Minute Lin"
             </span>
+            <span class="players-balls" aria-hidden="true">
+              <img class="players-ball is-earlier" src="/assets/nav-buttons/sub/msblball.webp" alt="" aria-hidden="true" loading="lazy" data-fallback-src="../assets/nav-buttons/sub/msblball.png?v=20261130-msc-ball"/>
+              <img class="players-ball is-earlier" src="/assets/nav-buttons/sub/smsball.webp" alt="" aria-hidden="true" loading="lazy" data-fallback-src="../assets/nav-buttons/sub/smsball.png?v=20261130-msc-ball"/>
+            </span>
             <span class="lb-select" aria-hidden="true">
               <span/>
             </span>
@@ -327,6 +397,10 @@
             </button>
             <span class="lb-player" aria-hidden="true">
               #text "Nutmeg Nora"
+            </span>
+            <span class="players-balls" aria-hidden="true">
+              <img class="players-ball is-earlier" src="/assets/nav-buttons/sub/msblball.webp" alt="" aria-hidden="true" loading="lazy" data-fallback-src="../assets/nav-buttons/sub/msblball.png?v=20261130-msc-ball"/>
+              <img class="players-ball is-earlier" src="/assets/nav-buttons/sub/smsball.webp" alt="" aria-hidden="true" loading="lazy" data-fallback-src="../assets/nav-buttons/sub/smsball.png?v=20261130-msc-ball"/>
             </span>
             <span class="lb-select" aria-hidden="true">
               <span/>

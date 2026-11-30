@@ -26,7 +26,8 @@ const UNLINKED_SAMPLE_ACCOUNT = "900000000000000002";
 const PLAYER_PROFILE_PATH = /^\/api\/players\/\d+\/profile$/;
 
 // 2026-11-24 (docs/adr/0015): the player list holds the members of the Discord server only, by server name, with
-// "(@username)" when two share one (rows: player_id, name, country, activity, is_active). Its body is new as a whole.
+// "(@username)" when two share one (rows: player_id, name, country, activity, is_active; since 2026-11-30 also games,
+// the games each has played). Its body is new as a whole.
 // The popup goes by the list's name: fixture players 18 and 24 share theirs.
 const PLAYERS_LIST_PATH = "/api/players";
 const SHARED_NAME_PROFILE_PATHS = new Set(["/api/players/18/profile", "/api/players/24/profile"]);
