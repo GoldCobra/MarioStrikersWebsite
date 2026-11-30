@@ -16,9 +16,9 @@
 /* The club rows: Battle League's club ranking rows (layout Button_ClubRanking, update 1.3.2) on the players list's row
    (leaderboards.css, features/leaderboards/row.ts), without the rank field. The club's logo box takes the rank
    field's place at the left end, the name sits in the box's upper band and the club's stats in the lower one. Every
-   length is in game units (--u); the box is 80u high and, like the players list's, 835u long, its left part where
-   the game puts it and its right end anchored to the right. The game's box has no drop shadow and no end band; its
-   thickness is the black outline's bottom (7.84u). */
+   length is in game units (--u); the box is 80u high and 935u long (the players list's 835u plus 50u at each end, for
+   more room: owner), centred in the list, its left part where the game puts it and its right end anchored to the
+   right. The game's box has no drop shadow and no end band; its thickness is the black outline's bottom (7.84u). */
 .lb-row.msbl-club-row {
   /* The game's two tones: the box's tint (90.20, 7.08, 2.47, linear) times its texture's grey (203) above and white
      below, written as sRGB; the logo box in the rank field's tint (62.93, 2.47, 0.03), as the game fills it with
@@ -41,6 +41,7 @@
     calc(100% - 6.54 * var(--u)) calc(70.91 * var(--u)),
     calc(29.2 * var(--u)) calc(70.91 * var(--u))
   );
+  width: min(100%, calc(935 * var(--u)));
   height: calc(80 * var(--u));
 }
 
@@ -53,7 +54,8 @@
   background: linear-gradient(var(--club-face-top) var(--club-tone-edge), var(--club-face-bottom) var(--club-tone-edge));
 }
 
-/* The game's "MyClub" state (animation OffMyClub): box and logo box cyan (0.01, 193.62, 217.07), all text black. */
+/* The game's "MyClub" state (animation OffMyClub): box and logo box cyan (0.01, 193.62, 217.07), all text black and
+   without a shadow (owner). */
 .lb-row.msbl-club-row.lb-row-me {
   --club-face-top: #00b3bd;
   --club-face-bottom: #00e2ee;
@@ -63,6 +65,10 @@
 
 .lb-row.msbl-club-row.lb-row-me .msbl-club-status {
   color: #000;
+}
+
+.lb-row.msbl-club-row.lb-row-me :is(.lb-player, .msbl-club-stat) {
+  text-shadow: none;
 }
 
 /* A club without activity for 90 days: box, logo and stats in grey; the visitor's own club stays cyan. */
@@ -126,19 +132,21 @@
 }
 
 /* The name: the players list's name (BIZ UDPGothic by cap height, the owner's 92 %) at the game's club name size
-   (cap height 19.68u, the player name's 21.74u x 0.7873 / 0.8696), 162u from the left end, centred on the upper
-   band; it may run on to where the stats end (21u from the right end). */
+   (cap height 19.68u, the player name's 21.74u x 0.7873 / 0.8696), centred on the upper band, 174u from the left
+   end: 12u further from the logo box's slant than in the game (owner), so it starts 30u after the slant on its
+   middle like the players list's name. It may run on to where the stats end (33u from the right end). */
 .lb-row.msbl-club-row .lb-player {
   top: calc((3.34 + 38.31) / 2 * var(--u));
-  left: calc(162 * var(--u));
-  max-width: calc(100% - (162 + 21) * var(--u) + 2 * var(--lb-name-ink));
+  left: calc(174 * var(--u));
+  max-width: calc(100% - (174 + 33) * var(--u) + 2 * var(--lb-name-ink));
   font-size: calc(var(--lb-name-scale) * 19.68 / 0.7 * var(--u));
 }
 
 /* The stats: the game's type (Reporter, REPORTEB in the game) at its size (cap height 14.4u), grey with its black
    shadow, centred on the lower band. Tag under the name, join condition and regions centred at 35.5 % and 66.5 % of
-   the line, members against its right end where the game's members end; at the narrowest row (700u) the longest
-   values still keep 20u apart. The line covers the whole row, so the grey of an inactive club keeps it in place. */
+   the line, the members' icon in a column of its own with the count right beside it; at the narrowest row (700u)
+   the longest values still keep 40u apart. The line covers the whole row, so the grey of an inactive club keeps it
+   in place. */
 .msbl-club-stats {
   position: absolute;
   inset: 0;
@@ -176,7 +184,7 @@
 }
 
 .msbl-club-tag {
-  left: calc(162 * var(--u));
+  left: calc(174 * var(--u));
 }
 
 .msbl-club-status,
@@ -192,8 +200,12 @@
   left: calc(162 * var(--u) + 0.665 * (100% - 183 * var(--u)));
 }
 
+/* The members (owner): the icon left-aligned in a column that holds the icon and "999" (9.91u + 36.16u) and ends 33u
+   from the right end, 12u before the game's members end; the count right beside the icon. */
 .msbl-club-members {
-  right: calc(21 * var(--u));
+  right: calc(33 * var(--u));
+  width: calc((9.91 + 36.16) * var(--u));
+  gap: 0;
 }
 
 @supports not (text-box: trim-both cap alphabetic) {
