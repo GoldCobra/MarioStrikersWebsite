@@ -194,18 +194,6 @@ body[data-subnav="off"] .page-content {
   );
 }
 
-.global-tab:first-child::after,
-.global-tab:only-child::after {
-  clip-path: polygon(
-    -1px -1px,
-    calc(100% + 1px) -1px,
-    calc(100% + 1px) calc(2 * var(--tu)),
-    calc(20.5 * var(--tu)) calc(2 * var(--tu)),
-    calc(3.85 * var(--tu)) 100%,
-    -1px 100%
-  );
-}
-
 .global-tab:last-child {
   margin-right: auto;
   margin-left: calc(-1.24 * var(--tu));
@@ -230,7 +218,21 @@ body[data-subnav="off"] .page-content {
   );
 }
 
-/* A strip of one tab: both ends lean (that tab is always the active one). */
+/* After the last tab's outline, so that a single tab, which is both, takes the first tab's. */
+.global-tab:first-child::after,
+.global-tab:only-child::after {
+  clip-path: polygon(
+    -1px -1px,
+    calc(100% + 1px) -1px,
+    calc(100% + 1px) calc(2 * var(--tu)),
+    calc(20.5 * var(--tu)) calc(2 * var(--tu)),
+    calc(3.85 * var(--tu)) 100%,
+    -1px 100%
+  );
+}
+
+/* A strip of one tab: both ends lean. Inactive, on its section's own page (/msl, /competitive-tournaments), it has
+   the first tab's outline along its left end and none along its right end. */
 .global-tab:only-child {
   margin-inline: auto;
   padding-inline: calc(var(--tabs-label-pad) + 18 * var(--tu));
