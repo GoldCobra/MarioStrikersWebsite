@@ -25,10 +25,12 @@ async function createLoginApp({
   member = true,
   ensure = () => Promise.resolve({ playerId: 42, created: true }),
   findPlayerId = () => Promise.resolve(42),
+  findClubIds = () => Promise.resolve([]),
 }: {
   member?: boolean;
   ensure?: ProfileService["ensurePlayer"];
   findPlayerId?: ProfileService["findPlayerId"];
+  findClubIds?: ProfileService["findClubIds"];
 } = {}): Promise<LoginApp> {
   let sessions: SessionManager | undefined;
   const ensured: LoginApp["ensured"] = [];
@@ -44,6 +46,7 @@ async function createLoginApp({
             return ensure(identity, source);
           },
           findPlayerId,
+          findClubIds,
           getEditableProfile: () => Promise.resolve(null),
           saveEditableProfile: () => Promise.reject(new Error("unused")),
           ensureDiscordUser: () => Promise.reject(new Error("unused")),
@@ -111,6 +114,23 @@ test("/api/auth/me names the member's own player, and nothing when it has none o
     const me = await app.inject({ url: "/api/auth/me", headers: { cookie: cookiePair(session ?? "") } });
     assert.equal(me.statusCode, 200);
     assert.equal(me.json<Record<string, unknown>>().player_id, expected);
+    assert.deepEqual((await app.inject("/api/auth/me")).json(), { authenticated: false, login_available: true });
+  }
+});
+
+test("/api/auth/me names the member's clubs, and nothing when there are none or it cannot tell", async () => {
+  for (const [findClubIds, expected] of [
+    [() => Promise.resolve([7, 9]), [7, 9]],
+    [() => Promise.resolve([]), undefined],
+    [() => Promise.reject(new Error("database unavailable")), undefined],
+  ] as const) {
+    const { app } = await createLoginApp({ findClubIds: () => findClubIds().then((ids) => [...ids]) });
+    const { state, stateCookie } = await startLogin(app);
+    const response = await callback(app, state, stateCookie);
+    const session = setCookies(response.headers["set-cookie"]).find((value) => value.startsWith("msc_session="));
+    const me = await app.inject({ url: "/api/auth/me", headers: { cookie: cookiePair(session ?? "") } });
+    assert.equal(me.statusCode, 200);
+    assert.deepEqual(me.json<Record<string, unknown>>().club_ids, expected);
     assert.deepEqual((await app.inject("/api/auth/me")).json(), { authenticated: false, login_available: true });
   }
 });

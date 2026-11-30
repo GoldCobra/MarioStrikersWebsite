@@ -35,6 +35,7 @@ async function createProfileApp({
             return ensure(identity, source);
           },
           findPlayerId: () => Promise.resolve(null),
+          findClubIds: () => Promise.resolve([]),
           getEditableProfile: () => Promise.resolve(null),
           saveEditableProfile: () => Promise.reject(new Error("unused")),
           ensureDiscordUser: () => Promise.reject(new Error("unused")),

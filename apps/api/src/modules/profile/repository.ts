@@ -10,7 +10,7 @@ import { normalizeText } from "@ms/shared/text";
 import type { Database, Queries, Row } from "../../db/database.ts";
 import { sql, t, type Statement } from "../../db/sql.ts";
 import { isUniqueViolation } from "../../lib/sql-errors.ts";
-import { fetchPlayerIdByDiscordId } from "../players/repository.ts";
+import { fetchClubIdsByDiscordId, fetchPlayerIdByDiscordId } from "../players/repository.ts";
 import { changesRechargedTitle } from "../recharged/service.ts";
 import { availableTitles, selectedTitle, toTitleOption, type CatalogTitle } from "../titles/availability.ts";
 import type { TitleCatalog } from "../titles/repository.ts";
@@ -221,6 +221,10 @@ export function createSqlProfileStore(database: Database, titles: Pick<TitleCata
 
     findPlayerId(discordId) {
       return fetchPlayerIdByDiscordId(database, discordId);
+    },
+
+    findClubIds(discordId) {
+      return fetchClubIdsByDiscordId(database, discordId);
     },
 
     async readProfile(playerId) {

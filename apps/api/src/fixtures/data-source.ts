@@ -883,6 +883,11 @@ export function createFixtureDataSource(options: FixtureOptions = {}): DataSourc
     },
     findPlayerId: (discordId) =>
       Promise.resolve(discordId === linkedUser.id ? 1 : (createdPlayers.get(discordId)?.player_id ?? null)),
+    findClubIds: (discordId) => {
+      const playerId = discordId === linkedUser.id ? 1 : (createdPlayers.get(discordId)?.player_id ?? null);
+      const clubId = playerId === null ? null : clubStore.memberClub(playerId);
+      return Promise.resolve(clubId === null ? [] : [clubId]);
+    },
     readProfile: (playerId) => {
       const profile = storedProfileOf(playerId);
       return profile ? Promise.resolve(profile) : Promise.reject(new Error(`Player ${playerId} not found.`));

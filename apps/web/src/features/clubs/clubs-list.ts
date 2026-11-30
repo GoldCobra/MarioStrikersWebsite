@@ -1,9 +1,10 @@
 // The MSBL clubs page: clubs with members, active ones first, then by size and name. A row opens the
-// club popup (click, Enter or Space).
+// club popup (click, Enter or Space). A signed-in visitor's own club shows in the game's "MyClub" colours.
 
 import { toPositiveInt, toText } from "@ms/shared/text";
 import { escapeHtml } from "@ms/shared/html";
 import { fetchJson } from "../../lib/api.ts";
+import { ownClubIds } from "../../lib/auth.ts";
 import { scaleFitText } from "../../lib/fit-text.ts";
 import {
   NO_CLUB_LOGO_URL,
@@ -172,6 +173,13 @@ function compareClubs(a: Club, b: Club): number {
   return tagA < tagB ? -1 : 1;
 }
 
+/** Marks the signed-in visitor's own clubs once the sign-in state is known; the list never waits for it. */
+function markOwnClubsWhenKnown(mount: HTMLElement): void {
+  void ownClubIds().then((ids) => {
+    for (const id of ids) mount.querySelector(`.msbl-club-row[data-club-id="${id}"]`)?.classList.add("is-own-club");
+  });
+}
+
 function rowOf(event: Event): HTMLElement | null {
   return event.target instanceof Element ? event.target.closest<HTMLElement>(".msbl-club-row[data-club-id]") : null;
 }
@@ -189,6 +197,7 @@ export async function initClubsList(mount: HTMLElement): Promise<void> {
     }
     mount.innerHTML = `<section class="msbl-clubs-list" role="list" aria-label="MSBL clubs list">${clubs.map(rowHtml).join("")}</section>`;
     watchLayout(mount);
+    markOwnClubsWhenKnown(mount);
 
     mount.addEventListener("click", (event) => {
       const row = rowOf(event);

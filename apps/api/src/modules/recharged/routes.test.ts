@@ -406,6 +406,7 @@ async function createLoginApp(
       return Promise.resolve({ playerId: 2600, created: true });
     },
     findPlayerId: () => Promise.resolve(null),
+    findClubIds: () => Promise.resolve([]),
     getEditableProfile: () => Promise.resolve(null),
     saveEditableProfile: () => Promise.reject(new Error("unused")),
   };

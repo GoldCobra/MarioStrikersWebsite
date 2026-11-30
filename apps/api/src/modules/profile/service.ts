@@ -99,6 +99,8 @@ export interface ProfileStore {
   /** The player of this Discord id; dbo.EnsurePlayer creates one with this name when there is none. */
   ensurePlayer(discordId: string, name: string, source: PlayerSource): Promise<EnsuredPlayer>;
   findPlayerId(discordId: string): Promise<number | null>;
+  /** The clubs whose roster has this Discord id's player (dbo.ClubRoster), by id. */
+  findClubIds(discordId: string): Promise<number[]>;
   readProfile(playerId: number): Promise<StoredProfile>;
   /** dbo.Enumeration's countries, code in lower case, every row. */
   countries(): Promise<readonly CountryOption[]>;
@@ -156,6 +158,8 @@ export interface ProfileService {
   ): Promise<EnsuredPlayer>;
   /** The player of a Discord account (one exact lookup); null when the id is malformed or has no profile yet. */
   findPlayerId(discordId: string): Promise<number | null>;
+  /** The clubs a Discord account's player is a member of, by id (the own club in the Striker Clubs list). */
+  findClubIds(discordId: string): Promise<number[]>;
   /** null when the account has no player profile yet. */
   getEditableProfile(identity: DiscordIdentity): Promise<EditableProfile | null>;
   saveEditableProfile(identity: DiscordIdentity, body: unknown): Promise<SaveOutcome>;
@@ -425,6 +429,11 @@ export function createProfileService({ store, memberList, members, onChange }: P
     async findPlayerId(discordIdRaw) {
       const discordId = normalizeDiscordId(discordIdRaw);
       return discordId ? store.findPlayerId(discordId) : null;
+    },
+
+    async findClubIds(discordIdRaw) {
+      const discordId = normalizeDiscordId(discordIdRaw);
+      return discordId ? store.findClubIds(discordId) : [];
     },
 
     async getEditableProfile(identity) {

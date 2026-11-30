@@ -117,6 +117,27 @@
   filter: grayscale(1);
 }
 
+/* A signed-in visitor's own club: the game's "MyClub" state (Button_ClubRanking, animation OffMyClub). The game
+   tints the row's two-tone texture cyan instead of red (vertex colour 0.01, 193.62, 217.07 instead of 90.20, 7.08,
+   2.47, linear): #00B4BF above, #00E2EE below; club-list-own.png is club-list.png in those colours. Name and stats
+   turn black. It stays cyan when the club is inactive. */
+.msbl-club-row.is-own-club {
+  background-image: url("../assets/clubs/club-list-own.png");
+  filter: none;
+}
+
+.msbl-club-row.is-own-club .msbl-club-logo-img:not(.msbl-club-logo-fallback) {
+  filter: none;
+}
+
+.msbl-club-row.is-own-club :is(.msbl-club-name, .msbl-club-meta-item) {
+  color: #000;
+}
+
+.msbl-club-row.is-own-club :is(.msbl-club-status-icon, .msbl-club-members-icon) {
+  filter: brightness(0);
+}
+
 .msbl-club-logo-fallback {
   opacity: 0.075;
 }
