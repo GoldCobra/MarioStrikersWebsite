@@ -18,11 +18,11 @@
 }
 
 /* The balls of the games a player has played (players-list.ts), packed to where the leaderboards' points end: from
-   the right SMS, MSC, MSBL. As tall as the ELO tabs' rank icons and centred on the face; a game without a rated
-   match in the active season is faint. A name runs on to 12u before the first ball. */
+   the right SMS, MSC, MSBL. 32u, a little smaller than the ELO tabs' rank icons (owner), centred on the face; a game
+   without a rated match in the active season is faint. A name runs on to 12u before the first ball. */
 .players-balls {
   position: absolute;
-  top: calc(9.915 * var(--u));
+  top: calc(11.915 * var(--u));
   right: calc(37 * var(--u));
   z-index: 4;
   display: flex;
@@ -31,8 +31,8 @@
 
 .players-ball {
   display: block;
-  width: calc(36 * var(--u));
-  height: calc(36 * var(--u));
+  width: calc(32 * var(--u));
+  height: calc(32 * var(--u));
   object-fit: contain;
 }
 
@@ -53,7 +53,7 @@
 }
 
 .players-list .players-row:has(> .players-balls) .lb-player {
-  max-width: calc(100% - (181 + 37 + 4 + 44 * var(--players-balls)) * var(--u) + 2 * var(--lb-name-ink));
+  max-width: calc(100% - (181 + 37 + 4 + 40 * var(--players-balls)) * var(--u) + 2 * var(--lb-name-ink));
 }
 
 /* A player without activity for 90 days: the box in grey; the visitor's own row stays cyan. */
