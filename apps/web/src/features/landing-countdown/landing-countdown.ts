@@ -7,6 +7,7 @@ import {
   competitiveSeasonPhase,
   countdownSegmentsHtml,
   localSeasonPhase,
+  seasonImageMayBeBehind,
   timeMs,
   type CompetitiveSeason,
   type CountdownPhase,
@@ -38,20 +39,24 @@ export function initLandingCountdown(): void {
   let imageSeasonId: string | null = null;
 
   let status: SeasonStatus | null = null;
+  let statusGeneratedAtMs = 0;
   let serverOffsetMs = 0;
   let requestInFlight = false;
   let refreshAfterTarget = false;
 
   /** The image comes from the API, which redirects to the artwork of the season it serves, so the first answer
-   * only names the season the image already shows: setting it again would repaint it and delay the largest
-   * contentful paint. A new season while the page stays open, or an image that fell back to the bare panel,
-   * loads the season's image again (under its own URL, so the browser does not reuse the image it has). */
+   * normally only names the season the image already shows: setting it again would repaint it and delay the
+   * largest contentful paint. It loads the season's image again (under its own URL, so the browser does not reuse
+   * the image it has) for a new season while the page stays open, for an image that fell back to the bare panel,
+   * and when the first answer's cached data may be newer than the image's (a cache refresh between the two). */
   const applySeasonImage = (season: CompetitiveSeason): void => {
     if (!seasonImage) return;
     const seasonId = typeof season.id === "number" || typeof season.id === "string" ? String(season.id) : "";
     if (seasonId === imageSeasonId) return;
     const fellBack = imageFallback !== null && !seasonImage.hasAttribute("data-fallback-src");
-    const reload = imageSeasonId !== null || fellBack;
+    const pageStartMs = Date.now() - performance.now() - serverOffsetMs;
+    const behind = imageSeasonId === null && seasonImageMayBeBehind(statusGeneratedAtMs, pageStartMs);
+    const reload = imageSeasonId !== null || fellBack || behind;
     imageSeasonId = seasonId;
     const label = competitiveSeasonLabel(season.display_name);
     const shown = label ? competitiveSeasonArtworkLabel(label) : "";
@@ -96,6 +101,7 @@ export function initLandingCountdown(): void {
       const payload = (await response.json()) as SeasonStatus | null;
       const serverNowMs = timeMs(payload?.server_now_utc);
       status = payload;
+      statusGeneratedAtMs = timeMs(response.headers.get("X-Data-Generated-At"));
       serverOffsetMs = serverNowMs ? Date.now() - serverNowMs : 0;
       refreshAfterTarget = false;
       renderAll();

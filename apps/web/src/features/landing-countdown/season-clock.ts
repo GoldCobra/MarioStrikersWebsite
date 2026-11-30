@@ -68,6 +68,13 @@ export function timeMs(value: unknown): number {
   return Number.isFinite(time) ? time : 0;
 }
 
+/** Whether the first season status may name a newer season than the page's image. The image's request went out
+ * after the page started, so a status read from cached data generated before that (both on the server's clock)
+ * read what the image did; data generated since, or of unknown age, may be newer. */
+export function seasonImageMayBeBehind(statusGeneratedAtMs: number, pageStartMs: number): boolean {
+  return statusGeneratedAtMs === 0 || statusGeneratedAtMs >= pageStartMs;
+}
+
 /** The competitive countdown, plus the moment it runs out (0 when the season has no dates). */
 export function competitiveSeasonPhase(
   season: CompetitiveSeason,
