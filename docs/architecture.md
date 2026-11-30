@@ -197,6 +197,12 @@ and read again at start. Club logos given as a link are cached under
 runtime data, not source data. Account/profile responses use `no-store`. Season
 responses also use `no-store`: season data remains cached internally, but
 `server_now_utc` is generated at response time for countdown synchronization.
+The home page's season image (`/api/competitive-season/current/image`) redirects
+to the artwork of the season the countdown shows, so the first paint follows a
+season change without a release. `packages/shared/src/competitive-seasons.ts`
+names the artwork files in `assets/landing/` (a test keeps its list in step with
+them); the season banners there are also the covers of the Discord season events
+that Robotic Nightmare creates.
 
 Discord OAuth requests `identify` and `guilds.members.read` and sets a signed
 HTTP-only session cookie. Every Discord account may log in
@@ -415,6 +421,7 @@ All endpoints below use the same origin as the website.
 | GET | `/api/players` | Player list: the server's members by server name ([ADR 0015](adr/0015-player-list-by-server-membership.md)) |
 | GET | `/api/players/:playerId/profile` | Player profile (a listed player under the list's name) |
 | GET | `/api/competitive-season/current` | Current competitive season |
+| GET | `/api/competitive-season/current/image` | Redirect to the current season's home page image |
 | GET | `/api/events/community` | Community events |
 | GET | `/api/wiimmfi/msc-charged` | Online MSC players |
 | GET | `/api/auth/discord/start?returnTo=/profile` | Begin login |

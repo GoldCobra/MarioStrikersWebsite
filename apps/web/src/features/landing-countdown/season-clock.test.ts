@@ -3,12 +3,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  competitiveSeasonImageName,
-  competitiveSeasonPhase,
-  countdownSegmentsHtml,
-  localSeasonPhase,
-} from "./season-clock.ts";
+import { competitiveSeasonPhase, countdownSegmentsHtml, localSeasonPhase } from "./season-clock.ts";
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -64,13 +59,6 @@ test("the competitive season counts to its start, then its end, then shows it en
     remainingMs: 0,
     targetMs: 0,
   });
-});
-
-test("the season artwork is chosen by the first word of the season name", () => {
-  assert.equal(competitiveSeasonImageName("Rise 2026"), "rise");
-  assert.equal(competitiveSeasonImageName("  CHILL"), "chill");
-  assert.equal(competitiveSeasonImageName("Winter 2026"), "");
-  assert.equal(competitiveSeasonImageName(null), "");
 });
 
 test("countdowns show days, hours and minutes, and under a day hours, minutes and seconds", () => {

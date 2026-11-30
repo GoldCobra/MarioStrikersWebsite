@@ -1,3 +1,9 @@
+import {
+  competitiveSeasonArtworkLabel,
+  competitiveSeasonImagePath,
+  competitiveSeasonLabel,
+  competitiveSeasonLabelAt,
+} from "@ms/shared/competitive-seasons";
 import type { FastifyInstance } from "fastify";
 import { COMPETITIVE_SEASON_KEY } from "../../cache/public-data-keys.ts";
 import { NO_STORE } from "../../http/cache-control.ts";
@@ -31,5 +37,19 @@ export function registerSeasonRoutes(app: FastifyInstance, { data }: RouteContex
         server_now_utc: new Date(data.now()).toISOString(),
         season: seasonJson((cached.payload as Partial<SeasonStatus> | null)?.season),
       });
+  });
+
+  // The home page's season image: a redirect to the artwork of the season the countdown shows, so the first paint
+  // already shows that season. Without season data the yearly cycle picks the label; a label without artwork
+  // shows the nearest earlier season's.
+  app.get("/api/competitive-season/current/image", async (_request, reply) => {
+    const season = await data.publicData.get(COMPETITIVE_SEASON_KEY).then(
+      (cached) => (cached.payload as Partial<SeasonStatus> | null)?.season,
+      () => null,
+    );
+    const label = competitiveSeasonLabel(season?.displayName) ?? competitiveSeasonLabelAt(data.now());
+    return reply
+      .header("Cache-Control", NO_STORE)
+      .redirect(competitiveSeasonImagePath(competitiveSeasonArtworkLabel(label)), 302);
   });
 }

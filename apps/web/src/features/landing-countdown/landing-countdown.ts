@@ -1,9 +1,9 @@
 // The home page countdowns: the local season (computed in the browser) and the competitive season
 // (from /api/competitive-season/current, on the server's clock). Both tick every second; the competitive
-// season is reloaded every minute and shortly after its countdown runs out.
+// season is reloaded every minute and shortly after its countdown runs out, and a new season loads its image.
 
+import { competitiveSeasonArtworkLabel, competitiveSeasonLabel } from "@ms/shared/competitive-seasons";
 import {
-  competitiveSeasonImageName,
   competitiveSeasonPhase,
   countdownSegmentsHtml,
   localSeasonPhase,
@@ -18,7 +18,7 @@ interface SeasonStatus {
 }
 
 const SEASON_API_URL = "/api/competitive-season/current";
-const SEASON_IMAGE_BASE = "/assets/landing/comp-season-";
+const SEASON_IMAGE_URL = "/api/competitive-season/current/image";
 
 function renderCountdown(node: HTMLElement, phase: CountdownPhase, segmentsHtml: string): void {
   const headline = node.closest(".landing-club")?.querySelector(".landing-club-headline");
@@ -33,34 +33,35 @@ export function initLandingCountdown(): void {
   const competitiveNodes = Array.from(document.querySelectorAll<HTMLElement>("[data-competitive-season-countdown]"));
   if (!localNodes.length && !competitiveNodes.length) return;
   const seasonImage = document.querySelector<HTMLImageElement>(".landing-club--competitive-season .landing-club-image");
-  const failedImages = new Set<string>();
+  // The bare panel the image falls back to while the API cannot be reached (lib/image-fallbacks.ts uses it once).
+  const imageFallback = seasonImage?.getAttribute("data-fallback-src") ?? null;
+  let imageSeasonId: string | null = null;
 
   let status: SeasonStatus | null = null;
   let serverOffsetMs = 0;
   let requestInFlight = false;
   let refreshAfterTarget = false;
 
-  /** Shows the season's artwork; an image that fails to load restores the previous one for good. The
-   * page ships the current season's image, which stays untouched: setting it again would repaint it and
-   * delay the largest contentful paint. */
+  /** The image comes from the API, which redirects to the artwork of the season it serves, so the first answer
+   * only names the season the image already shows: setting it again would repaint it and delay the largest
+   * contentful paint. A new season while the page stays open, or an image that fell back to the bare panel,
+   * loads the season's image again (under its own URL, so the browser does not reuse the image it has). */
   const applySeasonImage = (season: CompetitiveSeason): void => {
     if (!seasonImage) return;
-    const name = competitiveSeasonImageName(season.display_name);
-    if (!name || failedImages.has(name)) return;
-    const nextSrc = `${SEASON_IMAGE_BASE}${name}.webp`;
-    if (seasonImage.src === new URL(nextSrc, document.baseURI).href) return;
-    const previousSrc = seasonImage.getAttribute("src");
-    const previousAlt = seasonImage.getAttribute("alt");
-    seasonImage.onerror = () => {
-      seasonImage.onerror = null;
-      failedImages.add(name);
-      if (previousSrc) {
-        seasonImage.setAttribute("src", previousSrc);
-        seasonImage.setAttribute("alt", previousAlt ?? "");
-      }
-    };
-    seasonImage.setAttribute("src", nextSrc);
-    seasonImage.setAttribute("alt", `Competitive Season ${name.charAt(0).toUpperCase()}${name.slice(1)}`);
+    const seasonId = typeof season.id === "number" || typeof season.id === "string" ? String(season.id) : "";
+    if (seasonId === imageSeasonId) return;
+    const fellBack = imageFallback !== null && !seasonImage.hasAttribute("data-fallback-src");
+    const reload = imageSeasonId !== null || fellBack;
+    imageSeasonId = seasonId;
+    const label = competitiveSeasonLabel(season.display_name);
+    const shown = label ? competitiveSeasonArtworkLabel(label) : "";
+    seasonImage.setAttribute(
+      "alt",
+      `Competitive Season${shown ? ` ${shown.charAt(0).toUpperCase()}${shown.slice(1)}` : ""}`,
+    );
+    if (!reload) return;
+    if (imageFallback !== null) seasonImage.setAttribute("data-fallback-src", imageFallback);
+    seasonImage.setAttribute("src", `${SEASON_IMAGE_URL}?season=${encodeURIComponent(seasonId)}`);
   };
 
   const renderCompetitive = (nowMs: number): void => {
