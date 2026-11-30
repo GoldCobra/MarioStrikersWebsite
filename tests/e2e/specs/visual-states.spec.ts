@@ -167,7 +167,8 @@ const STATES: VisualState[] = [
   {
     name: "club-popup",
     path: "/msbl-striker-clubs",
-    act: (page) => clickAndSettle(page, ".msbl-club-row[data-club-id]"),
+    // A reference commit from before the club rows' rebuild opens the popup from the row itself.
+    act: (page) => clickAndSettle(page, ".msbl-club-trigger[data-club-id], .msbl-club-row[data-club-id]"),
   },
   {
     // Signed in, the login button shows the avatar and opens the account menu (a reference commit from before

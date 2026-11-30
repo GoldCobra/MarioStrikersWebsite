@@ -112,6 +112,13 @@ packed to where the points end, from the right SMS, MSC, MSBL: full for a game
 with a completed rated match in the active competitive season, faint for one
 played only before it.
 
+The Striker Clubs list uses the same row in the shape of the game's club
+ranking (`styles/clubs.css`, layout `Button_ClubRanking`): an 80-unit box in the
+game's two tones, the club's logo box where the rank field would be, the name in
+the upper band and tag, join condition, regions and members in the lower one, in
+Reporter, the game's REPORTEB. The game's rank box is left out. A member's own
+club has the game's cyan "MyClub" look (`club_ids` of `/api/auth/me`).
+
 **No inline code.** Markup carries no inline scripts or event handlers, so the
 Content Security Policy can forbid them: an image states its fallback as
 `data-fallback-src` or `data-on-error="remove|hide"`, handled by

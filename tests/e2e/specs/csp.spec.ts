@@ -65,7 +65,7 @@ const FLOWS: Record<string, (page: Page) => Promise<void>> = {
   },
   "club popup": async (page) => {
     await open(page, "/msbl-striker-clubs");
-    await page.locator(".msbl-club-row[data-club-id]").first().click();
+    await page.locator(".msbl-club-trigger[data-club-id]").first().click();
     await settle(page, { eagerImages: true });
   },
   "leaderboard popup": async (page) => {
