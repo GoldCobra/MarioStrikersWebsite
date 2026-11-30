@@ -86,6 +86,23 @@ test("a legacy procedure's parallel insert of the same Discord id is answered wi
   assert.equal(database.statements[1]?.text, database.statements[0]?.text);
 });
 
+test("the clubs of a Discord id's player come from the club rosters, by id", async () => {
+  const database = createFakeDatabase(() => [{ club_id: 337 }, { club_id: 12 }]);
+  assert.deepEqual(await createSqlProfileStore(database, NO_TITLES).findClubIds(DISCORD_ID), [337, 12]);
+  assert.equal(
+    flat(database.statements[0]?.text),
+    "SELECT DISTINCT cr.Club AS club_id FROM dbo.ClubRoster cr INNER JOIN dbo.Player p ON p.ID = cr.Player WHERE p.DiscordID = @p0;",
+  );
+  assert.deepEqual(database.statements[0]?.values, [DISCORD_ID]);
+  assert.deepEqual(
+    await createSqlProfileStore(
+      createFakeDatabase(() => []),
+      NO_TITLES,
+    ).findClubIds(DISCORD_ID),
+    [],
+  );
+});
+
 test("the profile of a Discord id is found by one exact lookup", async () => {
   const database = createFakeDatabase(() => [{ player_id: 223 }]);
   assert.equal(await createSqlProfileStore(database, NO_TITLES).findPlayerId(DISCORD_ID), 223);

@@ -151,9 +151,10 @@ const STATES: VisualState[] = [
   },
   { name: "whr-popup", path: "/msc-whr", act: (page) => clickAndSettle(page, ".lb-player-trigger[data-player-id]") },
   // Signed in, the sample member's own row (first in MSBL ELO 1v1) has the game's cyan own-rank look, in the
-  // players list too.
+  // players list too, and their club (the first fixture club) the game's cyan own-club look.
   { name: "leaderboard-own-row", path: "/msbl-elo1v1", login: "linked" },
   { name: "players-own-row", path: "/players", login: "linked" },
+  { name: "clubs-own-club", path: "/msbl-striker-clubs", login: "linked" },
   {
     // A row under the pointer shows the game's selection brackets at both ends.
     name: "leaderboard-row-hover",

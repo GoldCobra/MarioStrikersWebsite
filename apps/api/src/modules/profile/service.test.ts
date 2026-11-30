@@ -101,6 +101,7 @@ function harness({
       return Promise.resolve({ playerId: 223, created: false });
     },
     findPlayerId: () => Promise.resolve(223),
+    findClubIds: () => Promise.resolve([]),
     readProfile() {
       return Promise.resolve(store.saved);
     },

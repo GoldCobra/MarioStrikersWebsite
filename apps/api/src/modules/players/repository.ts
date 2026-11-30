@@ -261,6 +261,21 @@ export async function fetchPlayerIdByDiscordId(db: Queries, discordId: string): 
   return record?.player_id ?? null;
 }
 
+interface ClubIdRecord extends Row {
+  club_id: number;
+}
+
+/** The clubs whose roster (dbo.ClubRoster) has the player of a Discord account, by id; none without a profile. */
+export async function fetchClubIdsByDiscordId(db: Queries, discordId: string): Promise<number[]> {
+  const rows = await db.rows<ClubIdRecord>(sql`
+    SELECT DISTINCT cr.Club AS club_id
+    FROM dbo.ClubRoster cr
+    INNER JOIN dbo.Player p ON p.ID = cr.Player
+    WHERE p.DiscordID = ${t.nvarchar(discordId, 25)};
+  `);
+  return rows.map((row) => row.club_id);
+}
+
 const toAdminPlayer = (row: AdminPlayerRecord): AdminPlayer => ({
   playerId: row.player_id,
   name: row.name,

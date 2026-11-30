@@ -14,9 +14,10 @@ const OAUTH_STATE_COOKIE = "msc_oauth_state=";
 const SNAKE_CASED_PATHS = new Set(["/api/competitive-season/current", "/api/wiimmfi/msc-charged"]);
 
 // Discord login: /api/auth/me also says whether the login is available (login_available), whether My Club
-// is open for the member (my_club, docs/adr/0012) and which player is the member's own (player_id, for their row
-// in the leaderboards and the players list), and an account without a player profile, on the server or not
-// (docs/adr/0017), gets one at login instead of the "not linked" answer of /api/profile/me.
+// is open for the member (my_club, docs/adr/0012), which player is the member's own (player_id, for their row
+// in the leaderboards and the players list) and which clubs are theirs (club_ids, for the Striker Clubs list),
+// and an account without a player profile, on the server or not (docs/adr/0017), gets one at login instead of
+// the "not linked" answer of /api/profile/me.
 const AUTH_ME_PATH = "/api/auth/me";
 const UNLINKED_SAMPLE_ACCOUNT = "900000000000000002";
 
@@ -100,6 +101,7 @@ export function normalizeContract(record: ContractRecord): ContractRecord {
     delete rest.login_available;
     delete rest.my_club;
     delete rest.player_id;
+    delete rest.club_ids;
     body = rest;
   }
 
