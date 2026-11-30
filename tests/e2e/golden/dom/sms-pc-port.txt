@@ -69,7 +69,6 @@
           <a class="global-tab" href="/sms-setup-guide" aria-label="Setup Guide">
             #text "SETUP GUIDE"
           </a>
-          <svg class="global-tabs-line-overlay"/>
         </div>
       </section>
     </div>

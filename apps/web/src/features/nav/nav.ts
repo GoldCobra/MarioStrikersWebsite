@@ -5,7 +5,7 @@
 import { escapeHtml } from "@ms/shared/html";
 import { isAccountPage } from "@ms/shared/site/page-state";
 import { authStatus, type AuthUser } from "../../lib/auth.ts";
-import { initTabsGroup } from "../tabs/tabs-engine.ts";
+import { initTabStrip } from "../tabs/tab-strip.ts";
 
 const LEGACY_SUBMENU_ROUTES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   games: { msbl: "msbl", msc: "msc", sms: "sms" },
@@ -301,11 +301,7 @@ function initAccount(link: HTMLAnchorElement | null): void {
 }
 
 function initContentTabs(root: HTMLElement | null): void {
-  if (!root) return;
-  const shell = root.querySelector<HTMLElement>(".global-tabs-shell");
-  const list = root.querySelector<HTMLElement>(".global-tabs-list");
-  if (!shell || !list) return;
-  initTabsGroup({ shell, tabsRoot: list, tabSelector: ".global-tab", activeSelector: ".global-tab.is-active" });
+  initTabStrip(root?.querySelector<HTMLElement>(".global-tabs-shell") ?? null);
 }
 
 /** Centres the active second-level link when the strip overflows on narrow screens. */

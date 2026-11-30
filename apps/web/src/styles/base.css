@@ -65,7 +65,6 @@ body {
     url("../assets/nav-buttons/sub/tabs.webp") type("image/webp"),
     url("../assets/nav-buttons/sub/tabs.png") type("image/png")
   );
-  --global-tabs-bg-height: 92px;
   --full-bleed-width: 100vw;
   --shell-inline-pad: clamp(0.35rem, 1.3vw, 0.8rem);
   --content-inline-pad: clamp(0.55rem, 1.8vw, 1.1rem);
@@ -76,10 +75,6 @@ body {
   --space-5: clamp(1.1rem, 2.2vw, 1.8rem);
   --nav-shell-height: clamp(84px, 7.3vw, 100px);
   --nav-main-offset-y: clamp(-0.48rem, -0.7vw, -0.32rem);
-  --tabs-head-height-fluid: clamp(38px, 3.2vw, 42px);
-  --tabs-panel-height-fluid: clamp(44px, 4.2vw, 54px);
-  --tabs-tab-width-fluid: clamp(136px, 11.4vw, 152px);
-  --tabs-tab-font-size-fluid: clamp(0.84rem, 0.95vw, 1rem);
   --profile-rank-icon-height: 21px;
   --profile-rating-reward-icon-height: 23px;
   --profile-rating-reward-glow-gutter: 0.46rem;

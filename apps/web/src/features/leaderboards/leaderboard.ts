@@ -6,7 +6,7 @@ import { toPositiveInt, toText } from "@ms/shared/text";
 import { escapeHtml } from "@ms/shared/html";
 import { COMPETITIVE_RANK_ICON_BY_NUMBER, RANK_ICON_ASSET_VERSION } from "@ms/shared/ranks";
 import { fetchJson } from "../../lib/api.ts";
-import { initTabsGroup } from "../tabs/tabs-engine.ts";
+import { initTabStrip } from "../tabs/tab-strip.ts";
 import { markOwnRowWhenKnown, rowMarkup } from "./row.ts";
 import { ASSET_PREFIX, LEADERBOARD_TABS } from "./tabs.ts";
 
@@ -282,13 +282,12 @@ function pageKey(): string {
 export function initLeaderboard(): void {
   const mount = document.getElementById("leaderboards-root");
   const shell = mount?.querySelector<HTMLElement>(".global-tabs-shell");
-  const tabsRoot = mount?.querySelector<HTMLElement>(".global-tabs-list");
   const tabs = Array.from(mount?.querySelectorAll<HTMLAnchorElement>("[data-lb-tab]") ?? []);
-  if (!shell || !tabsRoot || !tabs.length) return;
+  if (!shell || !tabs.length) return;
 
   const current = pageKey();
   void preloadRowAssets();
-  const strip = initTabsGroup({ shell, tabsRoot, tabSelector: ".global-tab", activeSelector: ".global-tab.is-active" });
+  const strip = initTabStrip(shell);
 
   const setActiveTab = (tabKey: string): void => {
     for (const tab of tabs) {
@@ -298,10 +297,7 @@ export function initLeaderboard(): void {
       else tab.removeAttribute("aria-current");
       tab.tabIndex = active ? 0 : -1;
     }
-    if (strip) {
-      strip.sync();
-      strip.revealActiveTab();
-    }
+    strip?.update();
     void renderRows(tabKey);
   };
 

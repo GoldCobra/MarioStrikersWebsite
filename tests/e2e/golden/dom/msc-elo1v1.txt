@@ -123,7 +123,6 @@
               </span>
             </span>
           </a>
-          <svg class="global-tabs-line-overlay"/>
         </nav>
       </section>
       <section class="leaderboard-block" aria-label="Leaderboard rows">

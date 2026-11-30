@@ -10,12 +10,6 @@
   #\32 {
     --nav-top-width-max: clamp(100px, 12.8vw, 172px);
   }
-
-  .global-tabs-shell {
-    --tabs-tab-height: 40px;
-    --tabs-tab-width: 142px;
-    --tabs-panel-height: 50px;
-  }
 }
 
 @media (max-width: 600px) {
@@ -44,22 +38,6 @@
     min-height: 27px;
     padding: 0.14rem 0.46rem;
     font-size: clamp(0.5rem, 2vw, 0.66rem);
-  }
-
-  .global-tabs-list {
-    gap: 0.3rem;
-    padding: 0 0.2rem;
-  }
-
-  .global-tabs-shell {
-    --tabs-panel-height: 44px;
-    --tabs-tab-height: 38px;
-    --tabs-tab-width: 136px;
-    --tabs-tab-font-size: calc(0.76rem - 2px);
-  }
-
-  .clubs-page .global-tabs-shell {
-    --tabs-suppress-panel: 1;
   }
 
   .landing-club {

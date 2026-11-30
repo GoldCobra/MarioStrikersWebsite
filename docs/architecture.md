@@ -119,6 +119,17 @@ the upper band and tag, join condition, regions and members in the lower one, in
 Reporter, the game's REPORTEB. The game's rank box is left out. A member's own
 club has the game's cyan "MyClub" look (`club_ids` of `/api/auth/me`).
 
+**Tab strips.** The page tabs and the leaderboard tabs are one strip
+(`styles/tabs.css`), Battle League's tab banner (`TopBanner_2Tabs` to `_4Tabs`)
+without its dark bar and L/R buttons: dark tabs in the game's outline, the
+active one open to the orange band under the strip, a line in the game's
+colours, leaning ends. Lengths are tab units (a tab is 64 high; a unit is a
+1600th of the strip's width, 0.42–0.66px), the same on every page; a strip that
+does not fit is swiped. Everything is CSS, so zoom cannot break it;
+`features/tabs/tab-strip.ts` only gives the active tab its place in the strip
+(`--active-left`, so its texture and line meet the band's) and centres it in a
+swiped strip.
+
 **No inline code.** Markup carries no inline scripts or event handlers, so the
 Content Security Policy can forbid them: an image states its fallback as
 `data-fallback-src` or `data-on-error="remove|hide"`, handled by

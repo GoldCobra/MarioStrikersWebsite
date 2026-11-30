@@ -72,7 +72,6 @@
           <a class="global-tab is-active" href="/msc-save-editor" aria-label="Save Editor" aria-current="page">
             #text "SAVE EDITOR"
           </a>
-          <svg class="global-tabs-line-overlay"/>
         </div>
       </section>
     </div>
