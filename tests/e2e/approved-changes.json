@@ -126,6 +126,10 @@
     {
       "screenshots": ["states/profile-unlinked-*"],
       "reason": "Owner 2026-11-29: the player's name and flag in the profile banner are centred on its height in every view, nothing nudged by hand (10px above and below, the name trimmed to its capitals, a 20px flag centred on them, the row at least a flag tall), so the banner is 40px instead of 40.2px: the profile page without a flag is 1px shorter and everything below the banner moves up by that fraction. The banner's change on the Discord card and the other profile states, the shorter rows (835 units, centred in the list) and the names' wider clip box fall under the approvals above. Every other page and state is unchanged."
+    },
+    {
+      "screenshots": ["states/error-home-*"],
+      "reason": "Owner 2026-11-30: the home page's season image comes from the API (/api/competitive-season/current/image, a redirect to the shown season's artwork), so the first paint follows a season change without a release. With the API down (this state) the page cannot know the season and shows the bare panel (assets/landing/comp-season-panel.webp, the PSD's panel layer) instead of the Dusk image it had built in. With the API up the home page is unchanged (the fixture season is Dusk). Every other page and state is unchanged."
     }
   ]
 }

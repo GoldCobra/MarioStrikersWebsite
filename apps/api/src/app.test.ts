@@ -72,6 +72,39 @@ test("season responses keep cached data but send a fresh clock without mutating 
   assert.equal(payload.serverNowUtc, oldTime);
 });
 
+test("the season image redirects to the shown season's artwork, never cached", async () => {
+  const cases: [payload: unknown, location: string][] = [
+    [{ season: { displayName: "Chill Season 2026" } }, "/assets/landing/comp-season-chill.webp"],
+    [{ season: { displayName: "Dusk Season 2027" } }, "/assets/landing/comp-season-dusk.webp"],
+    // Rise has no artwork yet: the nearest earlier season's shows.
+    [{ season: { displayName: "Rise Season 2027" } }, "/assets/landing/comp-season-chill.webp"],
+    // No season, or an unknown name: the yearly cycle decides by the month (September = Dusk).
+    [{ season: null }, "/assets/landing/comp-season-dusk.webp"],
+    [{ season: { displayName: "Sample Season" } }, "/assets/landing/comp-season-dusk.webp"],
+  ];
+  for (const [payload, location] of cases) {
+    const { app } = await createTestApp({
+      data: {
+        now: () => Date.parse("2026-09-13T12:00:00.000Z"),
+        publicData: { get: () => Promise.resolve({ payload, generatedAt: "", cacheStatus: "hit" }) },
+      },
+    });
+    const response = await app.inject("/api/competitive-season/current/image");
+    assert.equal(response.statusCode, 302, JSON.stringify(payload));
+    assert.equal(response.headers.location, location, JSON.stringify(payload));
+    assert.equal(response.headers["cache-control"], "no-store");
+  }
+  const { app } = await createTestApp({
+    data: {
+      now: () => Date.parse("2026-12-24T12:00:00.000Z"),
+      publicData: { get: () => Promise.reject(new Error("Database unavailable.")) },
+    },
+  });
+  const unavailable = await app.inject("/api/competitive-season/current/image");
+  assert.equal(unavailable.statusCode, 302);
+  assert.equal(unavailable.headers.location, "/assets/landing/comp-season-chill.webp");
+});
+
 test("the API serves only /api routes, never pages or repository files", async () => {
   const { app } = await createTestApp();
   for (const url of [

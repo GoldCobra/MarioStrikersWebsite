@@ -46,7 +46,7 @@
     #text "\n    "
     <section class="landing-club landing-club--competitive-season" aria-label="Competitive Season">
       #text "\n      "
-      <img class="landing-club-image" src="/assets/landing/comp-season-dusk.webp" alt="Competitive Season Dusk" width="840" height="407" decoding="async" fetchpriority="high"/>
+      <img class="landing-club-image" src="/api/competitive-season/current/image?season=3" alt="Competitive Season Dusk" width="840" height="407" decoding="async" fetchpriority="high" data-fallback-src="/assets/landing/comp-season-panel.webp"/>
       #text "\n      "
       <p class="landing-club-label">
         #text "COMPETITIVE SEASON"

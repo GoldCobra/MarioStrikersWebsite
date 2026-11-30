@@ -1,4 +1,6 @@
-// The competitive season shown on the home page countdown: the active one, else the next to start.
+// The competitive season shown on the home page countdown: the active one until its end time, else the one running
+// by its dates, else the next to start. At its end time a season gives way to the next one at once, also before futbot
+// marks it as ending (its tick runs once a minute, and not at all while futbot is down).
 
 import { normalizeText } from "@ms/shared/text";
 import type { Queries, Row } from "../../db/database.ts";
@@ -50,13 +52,13 @@ const SEASON_STATUS_QUERY = sql`
     FROM rocci121_toby.CompetitiveSeason
     WHERE IsCompleted = 0
       AND (
-        IsActive = 1
+        (IsActive = 1 AND (EndDateUtc IS NULL OR @now < EndDateUtc))
         OR (@now >= StartDateUtc AND @now < EndDateUtc)
         OR StartDateUtc > @now
       )
     ORDER BY
       CASE
-        WHEN IsActive = 1 THEN 0
+        WHEN IsActive = 1 AND (EndDateUtc IS NULL OR @now < EndDateUtc) THEN 0
         WHEN @now >= StartDateUtc AND @now < EndDateUtc THEN 1
         WHEN StartDateUtc > @now THEN 2
         ELSE 3

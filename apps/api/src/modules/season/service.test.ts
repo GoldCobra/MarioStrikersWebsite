@@ -6,6 +6,8 @@ import { getCompetitiveSeasonStatus, mapSeasonRow, toBoolean } from "./service.t
 test("the season status reads the server's clock and the candidate season in one statement", async () => {
   const database = createFakeDatabase(({ text }) => {
     assert.match(text, /FROM rocci121_toby\.CompetitiveSeason/);
+    // An active season counts only until its end time; then the next season is the candidate.
+    assert.equal(text.match(/IsActive = 1 AND \(EndDateUtc IS NULL OR @now < EndDateUtc\)/g)?.length, 2);
     return [
       {
         ServerNowUtc: new Date("2026-11-22T12:00:00.000Z"),

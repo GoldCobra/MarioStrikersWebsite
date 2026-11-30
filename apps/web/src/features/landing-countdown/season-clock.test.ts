@@ -1,13 +1,13 @@
 // The home page season clocks: the Berlin wall-clock cycle (also across daylight saving time), the
-// competitive season phases and the countdown digits.
+// competitive season phases, when the season image is loaded again, and the countdown digits.
 
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  competitiveSeasonImageName,
   competitiveSeasonPhase,
   countdownSegmentsHtml,
   localSeasonPhase,
+  seasonImageMayBeBehind,
 } from "./season-clock.ts";
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -66,11 +66,14 @@ test("the competitive season counts to its start, then its end, then shows it en
   });
 });
 
-test("the season artwork is chosen by the first word of the season name", () => {
-  assert.equal(competitiveSeasonImageName("Rise 2026"), "rise");
-  assert.equal(competitiveSeasonImageName("  CHILL"), "chill");
-  assert.equal(competitiveSeasonImageName("Winter 2026"), "");
-  assert.equal(competitiveSeasonImageName(null), "");
+test("the first season status reloads the image only when its cached data may be newer than the image's", () => {
+  // The page started at 08:00:30; the image's request went out after that.
+  const pageStart = at("2026-12-02T08:00:30.000Z");
+  // Data cached before the page started: the image read the same data.
+  assert.equal(seasonImageMayBeBehind(at("2026-12-02T07:59:50.000Z"), pageStart), false);
+  // Data cached since (a refresh between the image and the status) or of unknown age: reload.
+  assert.equal(seasonImageMayBeBehind(at("2026-12-02T08:00:30.200Z"), pageStart), true);
+  assert.equal(seasonImageMayBeBehind(0, pageStart), true);
 });
 
 test("countdowns show days, hours and minutes, and under a day hours, minutes and seconds", () => {
