@@ -1,8 +1,9 @@
 /* Footer */
 
+/* The screen's width, like every part of the page (base.css). */
 #global-footer {
   position: relative;
-  width: 100%;
+  width: 100vw;
   height: 58px;
   background-color: #28010c;
   background-image: var(--global-nav-footer-image);

@@ -49,7 +49,6 @@ html,
 body {
   margin: 0;
   min-height: 100%;
-  overflow-x: hidden;
   font-family: "ITC Grizzly", sans-serif;
   background-color: #000;
 }
@@ -67,7 +66,16 @@ body {
   );
   --full-bleed-width: 100vw;
   --shell-inline-pad: clamp(0.35rem, 1.3vw, 0.8rem);
-  --content-inline-pad: clamp(0.55rem, 1.8vw, 1.1rem);
+  /* A classic scrollbar's width on this device, set by layouts/scrollbar-room.ts (0 where scrollbars overlay the
+     page). A long page's scrollbar lies over the page's right edge (see html), so content keeps that much and up
+     to half a rem more away from the screen's edges: the content's inline padding grows where the margin beside
+     the centred content box (at most 1200px) leaves less. */
+  --scrollbar-room: 0px;
+  --scrollbar-clearance: calc(var(--scrollbar-room) + min(var(--scrollbar-room), 0.5rem));
+  --content-inline-pad: max(
+    clamp(0.55rem, 1.8vw, 1.1rem),
+    calc(var(--scrollbar-clearance) - max(0px, 50vw - 600px))
+  );
   --space-1: clamp(0.2rem, 0.45vw, 0.38rem);
   --space-2: clamp(0.36rem, 0.72vw, 0.62rem);
   --space-3: clamp(0.55rem, 1vw, 0.9rem);
@@ -152,9 +160,16 @@ body {
   --player-title-letter-spacing: calc(var(--reporter-letter-spacing) * 0.45);
 }
 
+/* The page is laid out on the screen's width (100vw), not on the viewport's, which loses the scrollbar's width on
+   a long page: so nothing moves between short and long pages, and a long page's scrollbar lies over the page's
+   right edge, like an overlay scrollbar. html scrolls the page; the body clips what lies under the scrollbar
+   (overflow-x: clip, not a scroll container), so the page can never be scrolled sideways. Its parts span the
+   screen from its left edge: the header and footer at 100vw, the content centred on 50vw (tabs.css), the fixed
+   background at 100vw. */
 html {
   height: 100%;
   background-color: #000;
+  overflow-x: hidden;
   overflow-y: auto;
   scrollbar-width: auto;
 }
@@ -168,9 +183,7 @@ textarea {
 
 body {
   min-height: 100vh;
-  overflow-y: auto;
-  scrollbar-width: auto;
-  -ms-overflow-style: auto;
+  overflow: clip visible;
   background: transparent;
   position: relative;
   isolation: isolate;
@@ -181,8 +194,9 @@ body {
 body::before {
   content: "";
   position: fixed;
-  inset: 0;
+  inset: 0 auto 0 0;
   z-index: -1;
+  width: 100vw;
   background-color: #000;
   background-image: var(--global-landing-bg-image);
   background-position: center center;

@@ -1,6 +1,9 @@
+/* The screen's whole width (100vw, from its left edge), like every part of the site's pages, so a long page's
+   scrollbar lies over the builder's edge instead of moving it. */
 .gear-builder-page {
-  width: 100%;
+  width: 100vw;
   max-width: none;
+  margin-inline: 0;
   padding-inline: 0;
   padding-top: 0;
 }

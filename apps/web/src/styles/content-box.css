@@ -1,6 +1,5 @@
+/* <main>: its width and centring are .page-content's (on the screen, tabs.css). */
 .partners-page {
-  width: min(1200px, 100%);
-  margin-inline: auto;
   margin-top: clamp(-0.6rem, -1vw, -0.35rem);
   padding-bottom: clamp(1.45rem, 3.8vw, 2.9rem);
 }

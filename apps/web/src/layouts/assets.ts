@@ -3,7 +3,7 @@
 
 export const STYLESHEETS = {
   gearBuilder: "/assets/gear-builder/styles.css?v=20260428-cleanup-v1",
-  gearBuilderHost: "/assets/gear-builder/host.css?v=20260527-shadow-layer-v1",
+  gearBuilderHost: "/assets/gear-builder/host.css?v=20261130-screen-width",
 } as const;
 
 export type StylesheetName = keyof typeof STYLESHEETS;

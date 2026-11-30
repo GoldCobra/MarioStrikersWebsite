@@ -10,6 +10,7 @@ import { canonicalUrl, findDocumentPage, findPage } from "@ms/shared/site/pages"
 import { SITE_NAME, SITE_ORIGIN } from "@ms/shared/site/site";
 import { GLOBAL_CSS_PATH } from "../styles/global.ts";
 import { STYLESHEETS, type StylesheetName } from "./assets.ts";
+import { SCROLLBAR_ROOM_PATH } from "./scrollbar-room.ts";
 import { renderContentTabs, renderFaviconLinks, renderFooter, renderMainNav, renderSubNav } from "./site-shell.ts";
 
 interface Props {
@@ -83,6 +84,7 @@ const bodyEnd = "\n\n\n" + renderFooter();
   )}
   <link rel="stylesheet" href={GLOBAL_CSS_PATH}>
   {stylesheets.map((name) => <link rel="stylesheet" href={STYLESHEETS[name]}>)}
+  <script is:inline src={SCROLLBAR_ROOM_PATH}></script>
 </head>
 <body data-page={slug} data-subnav={subNav ? "on" : "off"}>
   <div id="1">
