@@ -72,7 +72,6 @@
           <a class="global-tab is-active" href="/community-tournaments" aria-label="Tournaments" aria-current="page">
             #text "TOURNAMENTS"
           </a>
-          <svg class="global-tabs-line-overlay"/>
         </div>
       </section>
     </div>

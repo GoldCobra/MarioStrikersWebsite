@@ -72,7 +72,6 @@
           <a class="global-tab" href="/msbl-save-editor" aria-label="Save Editor">
             #text "SAVE EDITOR"
           </a>
-          <svg class="global-tabs-line-overlay"/>
         </div>
       </section>
     </div>

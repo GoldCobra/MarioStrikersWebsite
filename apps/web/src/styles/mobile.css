@@ -7,10 +7,6 @@
     --nav-shell-height: 92px;
     --nav-main-offset-y: -6px;
     --subnav-reserve-height: 42px;
-    --tabs-head-height-fluid: 44px;
-    --tabs-panel-height-fluid: 48px;
-    --tabs-tab-width-fluid: clamp(112px, 34vw, 128px);
-    --tabs-tab-font-size-fluid: 0.78rem;
     --reporter-font-size: 16px;
     --reporter-font-size-sm: 14px;
     --reporter-font-size-xs: 12px;
@@ -51,8 +47,7 @@
     scrollbar-width: none;
   }
 
-  .sub-nav::-webkit-scrollbar,
-.global-tabs-list::-webkit-scrollbar {
+  .sub-nav::-webkit-scrollbar {
     width: 0;
     height: 0;
     display: none;
@@ -61,39 +56,6 @@
   .sub-link-text {
     min-height: 34px;
     padding: 0.22rem 0.55rem;
-  }
-
-  .global-tabs-shell {
-    --tabs-tab-height: 44px;
-    --tabs-tab-width: clamp(112px, 34vw, 128px);
-    --tabs-tab-font-size: 0.74rem;
-    --tabs-panel-height: 48px;
-  }
-
-  .global-tabs-list {
-    justify-content: center;
-    gap: 0.28rem;
-    padding-inline: 0.75rem;
-    scroll-padding-inline: 0.75rem;
-    scrollbar-width: none;
-  }
-
-  .global-tab {
-    min-height: 44px;
-  }
-
-  .leaderboard-tabs-shell {
-    --tabs-tab-width: clamp(102px, 30vw, 118px);
-    width: 100%;
-    margin-left: 0;
-  }
-
-  .leaderboard-tab-inner {
-    gap: 0.22rem;
-  }
-
-  .leaderboard-tab-ball {
-    width: 16px;
   }
 
   .landing-club-text-block {
@@ -465,10 +427,6 @@
   :root {
     --nav-shell-height: 68px;
     --nav-main-offset-y: -10px;
-    --tabs-head-height-fluid: 38px;
-    --tabs-panel-height-fluid: 40px;
-    --tabs-tab-width-fluid: clamp(104px, 31vw, 124px);
-    --tabs-tab-font-size-fluid: 0.68rem;
     --reporter-font-size: 14px;
     --reporter-font-size-sm: 13px;
     --reporter-font-size-xs: 11px;
@@ -533,37 +491,8 @@
   }
 
   .global-tabs-shell {
-    --tabs-tab-height: 38px;
-    --tabs-tab-width: clamp(104px, 31vw, 124px);
-    --tabs-tab-font-size: 0.68rem;
-    --tabs-panel-height: 40px;
     margin-top: 0.42rem;
     margin-bottom: 0.48rem;
-  }
-
-  .global-tabs-list {
-    justify-content: center;
-    gap: 0.18rem;
-    padding-inline: 0.55rem;
-    scroll-padding-inline: 0.55rem;
-    scroll-snap-type: x proximity;
-  }
-
-  .global-tab {
-    min-height: 38px;
-    scroll-snap-align: center;
-  }
-
-  .leaderboard-tabs-shell {
-    --tabs-tab-width: clamp(92px, 29vw, 112px);
-    margin-left: 0;
-  }
-
-  .leaderboard-tabs-shell .global-tabs-list,
-.leaderboard-tabs-shell .global-tabs-list.is-overflowing {
-    justify-content: flex-start;
-    padding-inline: 0.34rem;
-    scroll-padding-inline: 0.34rem;
   }
 
   body[data-page="index"] .page-content {

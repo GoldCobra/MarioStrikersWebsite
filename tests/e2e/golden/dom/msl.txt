@@ -76,7 +76,6 @@
           <a class="global-tab" href="/msl-schedule" aria-label="Schedule">
             #text "SCHEDULE"
           </a>
-          <svg class="global-tabs-line-overlay"/>
         </div>
       </section>
     </div>

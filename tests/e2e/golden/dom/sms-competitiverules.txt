@@ -82,7 +82,6 @@
           <a class="global-tab is-active" href="/sms-competitiverules" aria-label="SMS" aria-current="page">
             #text "SMS"
           </a>
-          <svg class="global-tabs-line-overlay"/>
         </div>
       </section>
     </div>
