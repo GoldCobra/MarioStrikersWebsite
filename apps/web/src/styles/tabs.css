@@ -1,10 +1,11 @@
 /* Shared layout and tabs */
 
+/* Centred on the screen (50vw), not in the viewport, which a long page's scrollbar narrows (base.css). */
 .page-content {
   display: block;
   flex: 1;
-  width: min(1200px, 100%);
-  margin-inline: auto;
+  width: min(1200px, 100vw);
+  margin-inline: max(0px, calc(50vw - 600px)) 0;
   padding-inline: var(--content-inline-pad);
 }
 
@@ -93,9 +94,10 @@ body[data-subnav="off"] .page-content {
   pointer-events: none;
 }
 
-/* The tabs, centred; a strip wider than the window scrolls sideways. The list reaches 2px into the band, so the active
-   tab's texture covers the pixel row where it meets the band and the line under it cannot show through at zoom levels
-   that put that edge between two pixels (owner); inactive tabs end at the row as before. */
+/* The tabs, centred; a strip wider than the window scrolls sideways, its ends clear of a long page's scrollbar. The
+   list reaches 2px into the band, so the active tab's texture covers the pixel row where it meets the band and the
+   line under it cannot show through at zoom levels that put that edge between two pixels (owner); inactive tabs end
+   at the row as before. */
 .global-tabs-list {
   position: relative;
   z-index: 1;
@@ -103,7 +105,7 @@ body[data-subnav="off"] .page-content {
   gap: var(--tabs-gap);
   height: calc(var(--tabs-row) + 2px);
   margin-bottom: calc(var(--tabs-band) - 2px);
-  padding-inline: var(--tabs-edge);
+  padding-inline: max(var(--tabs-edge), var(--scrollbar-clearance));
   overflow: auto hidden;
   overscroll-behavior-x: contain;
   scrollbar-width: none;

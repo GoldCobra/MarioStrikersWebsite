@@ -27,6 +27,17 @@ internal link and the full text. Link previews (Open Graph, Twitter) use
 former hand-written pages exactly, because text between inline elements takes
 space; the DOM goldens check it.
 
+**Page width.** Pages are laid out on the screen's width (`100vw`), not the
+viewport's, which a long page's scrollbar narrows: the header and footer span
+the screen, the content is centred on it (`.page-content`), and the body clips
+what lies under the scrollbar without becoming scrollable sideways (`base.css`).
+So nothing moves between short and long pages, or when content loads; a long
+page's scrollbar lies over the page's edge. `src/layouts/scrollbar-room.ts`, a
+classic script in `<head>`, measures the device's scrollbar before the first
+paint (`--scrollbar-room`, 0 where scrollbars overlay the page), and content
+keeps clear of it. A part of a page that is sized to `100%` of the body moves
+with the scrollbar, so new page-level parts take `100vw` too.
+
 **Behaviour.** `src/entries/site.ts`, loaded on every page, runs the navigation
 (`src/features/nav/`): the account widget, the tab strip (`src/features/tabs/`),
 centring of overflowing navigation, link prefetching and redirects of old

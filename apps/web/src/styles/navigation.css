@@ -1,10 +1,11 @@
 /* Navigation */
 
+/* The header spans the screen from its left edge, like every part of the page (base.css). */
 #\31 {
   display: block;
   padding: 0;
   width: 100vw;
-  margin-left: calc(50% - 50vw);
+  margin-left: 0;
   overflow-x: hidden;
 }
 

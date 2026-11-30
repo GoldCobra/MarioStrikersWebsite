@@ -3,7 +3,7 @@
 @media (max-width: 600px) {
   :root {
     --shell-inline-pad: 0.45rem;
-    --content-inline-pad: clamp(0.45rem, 2vw, 0.65rem);
+    --content-inline-pad: max(clamp(0.45rem, 2vw, 0.65rem), var(--scrollbar-clearance));
     --nav-shell-height: 92px;
     --nav-main-offset-y: -6px;
     --subnav-reserve-height: 42px;
@@ -152,6 +152,11 @@
     max-width: 100%;
     min-width: 0;
     overflow-wrap: anywhere;
+  }
+
+  /* The page's <main> keeps the screen's width, like every part of the page (base.css). */
+  .page-content.competitive-rules-page {
+    max-width: 100vw;
   }
 
   .competitive-rules-header {
