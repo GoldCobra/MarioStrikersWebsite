@@ -35,6 +35,13 @@ interface ClubTagRecord extends Row {
   tag: string;
 }
 
+/** A game a player has played (the player list's balls): its GameType, and whether it was in the active season. */
+export interface PlayerGameRecord extends Row {
+  player_id: number;
+  game_type: number;
+  this_season: boolean;
+}
+
 interface PlayerIdRecord extends Row {
   player_id: number;
 }
@@ -240,14 +247,47 @@ export function fetchPlayerProfileRecordsets(db: Queries, playerId: number): Pro
  * Every profile with what the player list needs, and every club tag, in one round trip. Which profiles are listed,
  * and by which name, the server's member list decides (server-names.ts): the stored name is not read.
  */
+// The games each player has played, for the player list's balls: every game with a recorded match (1v1 and team
+// reports of every path, rated matches) or a legacy record, marked when it has a completed rated match in the active
+// competitive season. No active season (between two), no game is marked.
+const PLAYER_GAMES = sql`
+  DECLARE @season INT = (SELECT TOP 1 s.Id FROM rocci121_toby.CompetitiveSeason s
+    WHERE s.IsActive = 1 AND s.LifecycleStatus = 'active' ORDER BY s.Id DESC);
+  WITH played AS (
+    SELECT p.PlayerId, m.GameType FROM dbo.Match m
+      CROSS APPLY (VALUES (m.Player1), (m.Player2)) p (PlayerId)
+      WHERE m.FutureMatch = 0
+    UNION SELECT p.PlayerId, mm.GameType FROM dbo.MultiMatch mm
+      CROSS APPLY (VALUES (mm.Player1), (mm.Player2), (mm.Player3), (mm.Player4),
+        (mm.Player5), (mm.Player6), (mm.Player7), (mm.Player8)) p (PlayerId)
+      WHERE mm.FutureMatch = 0
+    UNION SELECT ps.Player, ps.GameType FROM dbo.PlayerStats ps
+      WHERE ISNULL(ps.MatchWins, 0) + ISNULL(ps.MatchLosses, 0) + ISNULL(ps.Wins, 0) + ISNULL(ps.Losses, 0)
+        + ISNULL(ps.Wins2v2, 0) + ISNULL(ps.Losses2v2, 0) > 0
+    UNION SELECT mp.PlayerId, m.GameId FROM rocci121_toby.RatedMatchParticipant mp
+      INNER JOIN rocci121_toby.RatedMatch m ON m.Id = mp.RatedMatchId
+      WHERE m.Status = 'completed'
+  ), season AS (
+    SELECT DISTINCT mp.PlayerId, m.GameId AS GameType FROM rocci121_toby.RatedMatchParticipant mp
+    INNER JOIN rocci121_toby.RatedMatch m ON m.Id = mp.RatedMatchId
+    WHERE m.Status = 'completed' AND m.SeasonId = @season
+  )
+  SELECT played.PlayerId AS player_id, played.GameType AS game_type,
+    CAST(CASE WHEN season.PlayerId IS NULL THEN 0 ELSE 1 END AS BIT) AS this_season
+  FROM played
+  LEFT JOIN season ON season.PlayerId = played.PlayerId AND season.GameType = played.GameType
+  WHERE played.PlayerId > 0 AND played.GameType IN (1, 2, 3);
+`;
+
 export async function fetchPlayerListSource(
   db: Queries,
-): Promise<{ profiles: ListProfileRecord[]; clubTags: string[] }> {
-  const [profiles = [], tags = []] = (await db.sets(sql`
+): Promise<{ profiles: ListProfileRecord[]; clubTags: string[]; games: PlayerGameRecord[] }> {
+  const [profiles = [], tags = [], games = []] = (await db.sets(sql`
     SELECT p.ID AS player_id, p.DiscordID AS discord_id, p.Country AS country, p.Activity AS activity FROM dbo.Player p;
     SELECT DISTINCT LTRIM(RTRIM(c.ClanTag)) AS tag FROM dbo.Club c WHERE LTRIM(RTRIM(ISNULL(c.ClanTag, N''))) <> N'';
-  `)) as [ListProfileRecord[]?, ClubTagRecord[]?];
-  return { profiles, clubTags: tags.map((row) => row.tag) };
+    ${PLAYER_GAMES}
+  `)) as [ListProfileRecord[]?, ClubTagRecord[]?, PlayerGameRecord[]?];
+  return { profiles, clubTags: tags.map((row) => row.tag), games };
 }
 
 /**

@@ -20,7 +20,7 @@ const TAGS = clubTagList(["KFC", "kfc", "]IB[", "H.O.F", "K", " ", "CRUZ"]);
 const member = (names: Partial<MemberNames>): MemberNames => ({ username: "", globalName: "", nick: "", ...names });
 
 function profile(playerId: number, discordId: string, extra: Partial<ListProfile> = {}): ListProfile {
-  return { playerId, discordId, country: "", activity: null, isActive: false, ...extra };
+  return { playerId, discordId, country: "", activity: null, isActive: false, games: {}, ...extra };
 }
 
 test("club tags are taken once in any case, longest first", () => {
@@ -60,7 +60,12 @@ test("the list holds exactly the profiles whose Discord account is on the server
   ]);
   const rows = buildPlayerList(
     [
-      profile(1632, "111", { country: "gb-eng", activity: "2026-11-20T10:00:00.000Z", isActive: true }),
+      profile(1632, "111", {
+        country: "gb-eng",
+        activity: "2026-11-20T10:00:00.000Z",
+        isActive: true,
+        games: { msbl: "season", sms: "earlier" },
+      }),
       profile(2527, "222", { country: "es" }),
       profile(225, "333"), // left the server: stays in the database, never listed
     ],
@@ -68,8 +73,15 @@ test("the list holds exactly the profiles whose Discord account is on the server
     TAGS,
   );
   assert.deepEqual(rows, [
-    { player_id: 2527, name: "Hydron_8", country: "es", activity: null, is_active: false },
-    { player_id: 1632, name: "Virt", country: "gb-eng", activity: "2026-11-20T10:00:00.000Z", is_active: true },
+    { player_id: 2527, name: "Hydron_8", country: "es", activity: null, is_active: false, games: {} },
+    {
+      player_id: 1632,
+      name: "Virt",
+      country: "gb-eng",
+      activity: "2026-11-20T10:00:00.000Z",
+      is_active: true,
+      games: { msbl: "season", sms: "earlier" },
+    },
   ]);
   assert.deepEqual(buildPlayerList([profile(1, "111")], new Map(), TAGS), []);
 });

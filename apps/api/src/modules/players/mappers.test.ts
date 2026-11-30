@@ -817,7 +817,7 @@ test("only first place counts as a tournament winner", () => {
   );
 });
 
-test("the player list reads every profile and the club tags in one round trip, never the stored name", async () => {
+test("the player list reads every profile, the club tags and the games in one round trip, never the stored name", async () => {
   const database = createFakeDatabase(() => ({
     sets: [
       [{ player_id: 7, discord_id: "123456789012345678", country: "england", activity: null }],
@@ -831,10 +831,17 @@ test("the player list reads every profile and the club tags in one round trip, n
   assert.match(batch, /SELECT p\.ID AS player_id, p\.DiscordID AS discord_id, p\.Country AS country, p\.Activity/);
   assert.doesNotMatch(statementWith(batch, "dbo.Player p"), /\bWHERE\b|\bJOIN\b|p\.Name/);
   assert.match(statementWith(batch, "dbo.Club c"), /ClanTag/);
+  // The games: every match path and the legacy records; the active season's only from its completed rated matches.
+  for (const table of ["dbo.Match m", "dbo.MultiMatch mm", "dbo.PlayerStats ps", "rocci121_toby.RatedMatch m"]) {
+    assert.ok(batch.includes(table), table);
+  }
+  assert.match(batch, /s\.IsActive = 1 AND s\.LifecycleStatus = 'active'/);
+  assert.match(batch, /m\.Status = 'completed' AND m\.SeasonId = @season/);
   assert.deepEqual(database.statements[0]?.values, []);
   assert.deepEqual(source, {
     profiles: [{ player_id: 7, discord_id: "123456789012345678", country: "england", activity: null }],
     clubTags: ["KFC", "]IB["],
+    games: [],
   });
 });
 

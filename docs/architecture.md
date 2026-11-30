@@ -106,7 +106,11 @@ keyboard focus show the game's brackets. A signed-in visitor's own row in the
 leaderboards and the players list has the game's cyan look: `/api/auth/me`
 names their player (`player_id`), and `src/lib/auth.ts` asks it once per page
 for the rows and the navigation. Flags are one 3:2 set
-(`public/assets/flags/*.svg`, country-flag-icons, MIT).
+(`public/assets/flags/*.svg`, country-flag-icons, MIT). A players list row ends
+in the balls of the games its player has played (`games` of `/api/players`),
+packed to where the points end, from the right SMS, MSC, MSBL: full for a game
+with a completed rated match in the active competitive season, faint for one
+played only before it.
 
 **No inline code.** Markup carries no inline scripts or event handlers, so the
 Content Security Policy can forbid them: an image states its fallback as
@@ -418,7 +422,7 @@ All endpoints below use the same origin as the website.
 | GET | `/api/clubs/msbl` (alias `/api/clubs`) | Club list |
 | GET | `/api/clubs/msbl/:clubId/profile` | Club details and roster |
 | GET | `/api/clubs/msbl/:clubId/logo` | Club image: the uploaded logo (immutable under `?v=<hash>`), else the cached link image |
-| GET | `/api/players` | Player list: the server's members by server name ([ADR 0015](adr/0015-player-list-by-server-membership.md)) |
+| GET | `/api/players` | Player list: the server's members by server name ([ADR 0015](adr/0015-player-list-by-server-membership.md)), with the games each has played |
 | GET | `/api/players/:playerId/profile` | Player profile (a listed player under the list's name) |
 | GET | `/api/competitive-season/current` | Current competitive season |
 | GET | `/api/competitive-season/current/image` | Redirect to the current season's home page image |
