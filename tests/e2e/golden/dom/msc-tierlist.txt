@@ -74,13 +74,19 @@
       <section class="global-tabs-shell" aria-label="Tier Lists tabs">
         <div class="global-tabs-list">
           <a class="global-tab" href="/msbl-tierlist" aria-label="MSBL">
-            #text "MSBL"
+            <span class="global-tab-label">
+              #text "MSBL"
+            </span>
           </a>
           <a class="global-tab is-active" href="/msc-tierlist" aria-label="MSC" aria-current="page">
-            #text "MSC"
+            <span class="global-tab-label">
+              #text "MSC"
+            </span>
           </a>
           <a class="global-tab" href="/sms-tierlist" aria-label="SMS">
-            #text "SMS"
+            <span class="global-tab-label">
+              #text "SMS"
+            </span>
           </a>
         </div>
       </section>

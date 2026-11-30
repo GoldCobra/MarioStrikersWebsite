@@ -121,9 +121,12 @@ club has the game's cyan "MyClub" look (`club_ids` of `/api/auth/me`).
 
 **Tab strips.** The page tabs and the leaderboard tabs are one strip
 (`styles/tabs.css`), Battle League's tab banner (`TopBanner_2Tabs` to `_4Tabs`)
-without its dark bar and L/R buttons: dark tabs in the game's outline, the
-active one open to the orange band under the strip, a line in the game's
-colours, leaning ends. It keeps the former tabs' sizes (row, tab width, label,
+without its dark bar and L/R buttons, its shapes taken from the game's layouts
+and their animations: dark tabs whose outline shows only on top and on the left
+(on the first tab along its leaning end), the active one open to the orange band
+under the strip with the game's line along its top and a leaning end, its label
+drawn larger (`transform`, so the tab keeps its width), a line in the game's
+colours under the strip. It keeps the former tabs' sizes (row, tab width, label,
 gap and band, set per window width in `tabs.css`, `tablet.css` and
 `mobile.css`); the game's shapes scale with the row (a tab unit is a 71st of
 it: 64 for the tab, 7 for the line). A strip that does not fit is swiped.

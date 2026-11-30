@@ -43,7 +43,7 @@ test("content tabs list visible leaves and skip leaderboards", () => {
   assert.match(tabs, /aria-label="MSC tabs"/);
   assert.match(
     tabs,
-    /<a class="global-tab is-active" href="\/msc-setup-guide" aria-label="Setup Guide" aria-current="page">SETUP GUIDE<\/a>/,
+    /<a class="global-tab is-active" href="\/msc-setup-guide" aria-label="Setup Guide" aria-current="page"><span class="global-tab-label">SETUP GUIDE<\/span><\/a>/,
   );
   // The Wiimmfi page exists but has no tab.
   assert.doesNotMatch(tabs, /wiimmfi/);

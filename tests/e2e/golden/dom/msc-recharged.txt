@@ -64,13 +64,19 @@
       <section class="global-tabs-shell" aria-label="MSC tabs">
         <div class="global-tabs-list">
           <a class="global-tab is-active" href="/msc-recharged" aria-label="Recharged" aria-current="page">
-            #text "RECHARGED"
+            <span class="global-tab-label">
+              #text "RECHARGED"
+            </span>
           </a>
           <a class="global-tab" href="/msc-setup-guide" aria-label="Setup Guide">
-            #text "SETUP GUIDE"
+            <span class="global-tab-label">
+              #text "SETUP GUIDE"
+            </span>
           </a>
           <a class="global-tab" href="/msc-save-editor" aria-label="Save Editor">
-            #text "SAVE EDITOR"
+            <span class="global-tab-label">
+              #text "SAVE EDITOR"
+            </span>
           </a>
         </div>
       </section>
