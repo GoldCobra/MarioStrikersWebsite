@@ -54,8 +54,8 @@
   background: linear-gradient(var(--club-face-top) var(--club-tone-edge), var(--club-face-bottom) var(--club-tone-edge));
 }
 
-/* The game's "MyClub" state (animation OffMyClub): box and logo box cyan (0.01, 193.62, 217.07), all text black and
-   without a shadow (owner). */
+/* The game's "MyClub" state (animation OffMyClub): box and logo box cyan (0.01, 193.62, 217.07), all text black; the
+   stats without their shadow, the name with its own (owner). */
 .lb-row.msbl-club-row.lb-row-me {
   --club-face-top: #00b3bd;
   --club-face-bottom: #00e2ee;
@@ -67,7 +67,7 @@
   color: #000;
 }
 
-.lb-row.msbl-club-row.lb-row-me :is(.lb-player, .msbl-club-stat) {
+.lb-row.msbl-club-row.lb-row-me .msbl-club-stat {
   text-shadow: none;
 }
 
@@ -200,12 +200,11 @@
   left: calc(162 * var(--u) + 0.665 * (100% - 183 * var(--u)));
 }
 
-/* The members (owner): the icon left-aligned in a column that holds the icon and "999" (9.91u + 36.16u) and ends 33u
-   from the right end, 12u before the game's members end; the count right beside the icon. */
+/* The members (owner): the icon left-aligned in a column that holds the icon, the lock's gap and "999"
+   (9.91u + 6u + 36.16u) and ends 33u from the right end, 12u before the game's members end. */
 .msbl-club-members {
   right: calc(33 * var(--u));
-  width: calc((9.91 + 36.16) * var(--u));
-  gap: 0;
+  width: calc((9.91 + 6 + 36.16) * var(--u));
 }
 
 @supports not (text-box: trim-both cap alphabetic) {
