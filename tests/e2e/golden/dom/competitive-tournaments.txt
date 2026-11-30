@@ -74,7 +74,9 @@
       <section class="global-tabs-shell" aria-label="Events tabs">
         <div class="global-tabs-list">
           <a class="global-tab" href="/community-tournaments" aria-label="Tournaments">
-            #text "TOURNAMENTS"
+            <span class="global-tab-label">
+              #text "TOURNAMENTS"
+            </span>
           </a>
         </div>
       </section>

@@ -64,10 +64,14 @@
       <section class="global-tabs-shell" aria-label="SMS tabs">
         <div class="global-tabs-list">
           <a class="global-tab is-active" href="/sms-pc-port" aria-label="Strikers (PC Port)" aria-current="page">
-            #text "STRIKERS (PC PORT)"
+            <span class="global-tab-label">
+              #text "STRIKERS (PC PORT)"
+            </span>
           </a>
           <a class="global-tab" href="/sms-setup-guide" aria-label="Setup Guide">
-            #text "SETUP GUIDE"
+            <span class="global-tab-label">
+              #text "SETUP GUIDE"
+            </span>
           </a>
         </div>
       </section>

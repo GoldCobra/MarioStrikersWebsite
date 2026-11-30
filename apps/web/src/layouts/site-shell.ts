@@ -101,7 +101,7 @@ function contentTab(child: NavLeaf, state: PageState): string {
   return [
     `<a class="global-tab${current ? " is-active" : ""}" href="${pagePath(child.slug)}" aria-label="${escapeHtml(child.label)}"`,
     current ? ' aria-current="page"' : "",
-    `>${escapeHtml(tabLabel(child.label))}</a>`,
+    `><span class="global-tab-label">${escapeHtml(tabLabel(child.label))}</span></a>`,
   ].join("");
 }
 

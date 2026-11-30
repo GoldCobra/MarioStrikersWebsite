@@ -64,13 +64,19 @@
       <section class="global-tabs-shell" aria-label="MSBL tabs">
         <div class="global-tabs-list">
           <a class="global-tab" href="/msbl-striker-clubs" aria-label="Striker Clubs">
-            #text "STRIKER CLUBS"
+            <span class="global-tab-label">
+              #text "STRIKER CLUBS"
+            </span>
           </a>
           <a class="global-tab" href="/msbl-gear-builder" aria-label="Gear Builder">
-            #text "GEAR BUILDER"
+            <span class="global-tab-label">
+              #text "GEAR BUILDER"
+            </span>
           </a>
           <a class="global-tab" href="/msbl-save-editor" aria-label="Save Editor">
-            #text "SAVE EDITOR"
+            <span class="global-tab-label">
+              #text "SAVE EDITOR"
+            </span>
           </a>
         </div>
       </section>

@@ -74,7 +74,9 @@
       <section class="global-tabs-shell" aria-label="MSL tabs">
         <div class="global-tabs-list">
           <a class="global-tab" href="/msl-schedule" aria-label="Schedule">
-            #text "SCHEDULE"
+            <span class="global-tab-label">
+              #text "SCHEDULE"
+            </span>
           </a>
         </div>
       </section>
