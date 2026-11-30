@@ -54,6 +54,23 @@
   color: #ff7a1a;
 }
 
+/* The community's channels as their brand icons, one group with small gaps, in the links' colour. */
+.global-footer-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75em;
+}
+
+.global-footer-icon-link {
+  display: inline-flex;
+}
+
+.global-footer-icon {
+  width: 1.25em;
+  height: 1.25em;
+  fill: currentColor;
+}
+
 .global-footer-sep {
   display: inline-flex;
   align-items: center;

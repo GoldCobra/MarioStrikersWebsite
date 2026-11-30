@@ -14,6 +14,7 @@ import {
 } from "@ms/shared/site/navigation";
 import { childMatchesPage, isAccountPage, sectionFor, type PageState } from "@ms/shared/site/page-state";
 import { pagePath } from "@ms/shared/site/pages";
+import { brandIconSvg } from "./brand-icons.ts";
 
 // Asset URLs are relative to the page, as the runtime script wrote them; every page URL is one level deep.
 const ASSET_PREFIX = ".";
@@ -121,20 +122,21 @@ export function renderContentTabs(state: PageState): string {
   ].join("");
 }
 
-/** The footer at the end of <body>, in the attribute order the runtime script's DOM calls produced. */
+/** The footer at the end of <body>: the community's channels as their brand icons in one group, then the
+ * legal pages (their links in the attribute order the runtime script's DOM calls produced). */
 export function renderFooter(): string {
-  const links = [
-    ...EXTERNAL_LINKS.map((link) => ({ label: link.label.toUpperCase(), href: link.href, external: true })),
-    { label: "ABOUT US", href: pagePath("about-us"), external: false },
-    { label: "PRIVACY POLICY", href: pagePath("privacy-policy"), external: false },
-  ]
-    .map(
-      (link) =>
-        `<a href="${escapeHtml(link.href)}" class="global-footer-link"` +
-        (link.external ? ' target="_blank" rel="noopener noreferrer"' : "") +
-        `>${escapeHtml(link.label)}</a>`,
-    )
-    .join('<span class="global-footer-sep">–</span>');
+  const icons = EXTERNAL_LINKS.map(
+    (link) =>
+      `<a href="${escapeHtml(link.href)}" class="global-footer-link global-footer-icon-link" target="_blank"` +
+      ` rel="noopener noreferrer" aria-label="${escapeHtml(link.label)}">${brandIconSvg(link.label)}</a>`,
+  ).join("");
+  const pages = [
+    { label: "ABOUT US", href: pagePath("about-us") },
+    { label: "PRIVACY POLICY", href: pagePath("privacy-policy") },
+  ].map((link) => `<a href="${escapeHtml(link.href)}" class="global-footer-link">${escapeHtml(link.label)}</a>`);
+  const links = [`<span class="global-footer-icons">${icons}</span>`, ...pages].join(
+    '<span class="global-footer-sep">–</span>',
+  );
   return [
     '<footer id="global-footer">',
     '<p class="global-footer-disclaimer">This website is not affiliated with Nintendo. All product names, logos, and brands are property of their respective owners.</p>',

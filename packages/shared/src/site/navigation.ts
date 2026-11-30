@@ -67,6 +67,14 @@ export const EXTERNAL_LINKS: readonly ExternalLink[] = [
     label: "Twitch",
     href: "https://twitch.tv/MarioStrikersGG",
   },
+  {
+    label: "Instagram",
+    href: "https://www.instagram.com/mariostrikersgg",
+  },
+  {
+    label: "TikTok",
+    href: "https://www.tiktok.com/@mariostrikers",
+  },
 ];
 
 export const TOP_NAV_ITEMS: readonly TopNavItem[] = [

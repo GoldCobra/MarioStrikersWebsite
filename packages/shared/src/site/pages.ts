@@ -1,7 +1,11 @@
 // The single list of public pages. Head metadata, the sitemap, nginx routes and the checks all read it.
 // The first entries were extracted from the hand-written page files; keep one entry per page file.
 
+import { EXTERNAL_LINKS } from "./navigation.ts";
 import { SITE_ORIGIN } from "./site.ts";
+
+/** The community's own channels (the footer's links), for the Organization's sameAs. */
+const SOCIAL_PROFILES: readonly string[] = EXTERNAL_LINKS.map((link) => link.href);
 
 export type Robots = "noindex, follow" | "noindex, nofollow";
 export type JsonLd = Readonly<Record<string, unknown>>;
@@ -47,12 +51,7 @@ export const PAGES: readonly PageDefinition[] = [
             url: "https://mariostrikers.gg/",
             description:
               "A fan-run Mario Strikers community for matches, events, tournaments, and Mario Strikers League competition.",
-            sameAs: [
-              "https://discord.gg/de2YaWg",
-              "https://x.com/MarioStrikersGG",
-              "https://www.youtube.com/@MarioStrikersGG",
-              "https://twitch.tv/MarioStrikersGG",
-            ],
+            sameAs: SOCIAL_PROFILES,
           },
         ],
       },
@@ -74,12 +73,7 @@ export const PAGES: readonly PageDefinition[] = [
         url: "https://mariostrikers.gg/",
         description:
           "A fan-run Mario Strikers community for matches, events, tournaments, and Mario Strikers League competition.",
-        sameAs: [
-          "https://discord.gg/de2YaWg",
-          "https://x.com/MarioStrikersGG",
-          "https://www.youtube.com/@MarioStrikersGG",
-          "https://twitch.tv/MarioStrikersGG",
-        ],
+        sameAs: SOCIAL_PROFILES,
       },
     ],
   },

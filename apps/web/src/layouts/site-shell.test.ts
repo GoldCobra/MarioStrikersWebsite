@@ -64,13 +64,32 @@ test("the login is the last button, active on the profile page only", () => {
   assert.equal(profile.match(/is-active/g)?.length, 1);
 });
 
-test("the footer links the community channels and the legal pages", () => {
+test("the footer shows the community channels as brand icons in one group, then the legal pages", () => {
   const footer = renderFooter();
-  assert.equal(footer.match(/class="global-footer-link"/g)?.length, 6);
-  assert.equal(footer.match(/class="global-footer-sep"/g)?.length, 5);
+  const channels = [
+    ["Discord", "https://discord.gg/de2YaWg"],
+    ["X", "https://x.com/MarioStrikersGG"],
+    ["YouTube", "https://www.youtube.com/@MarioStrikersGG"],
+    ["Twitch", "https://twitch.tv/MarioStrikersGG"],
+    ["Instagram", "https://www.instagram.com/mariostrikersgg"],
+    ["TikTok", "https://www.tiktok.com/@mariostrikers"],
+  ];
+  const group =
+    /<p class="global-footer-links"><span class="global-footer-icons">(.*?)<\/span><span class="global-footer-sep">/.exec(
+      footer,
+    )?.[1] ?? "";
+  const icons = group.split("</a>").filter(Boolean);
+  assert.equal(icons.length, channels.length);
+  channels.forEach(([label = "", href = ""], index) => {
+    const opening =
+      `<a href="${href}" class="global-footer-link global-footer-icon-link" target="_blank" rel="noopener noreferrer" aria-label="${label}">` +
+      '<svg class="global-footer-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="';
+    assert.ok(icons[index]?.startsWith(opening), label);
+    assert.ok(icons[index]?.endsWith('"/></svg>'), label);
+  });
+  assert.equal(footer.match(/class="global-footer-sep"/g)?.length, 2);
   assert.match(
     footer,
-    /<a href="https:\/\/discord\.gg\/de2YaWg" class="global-footer-link" target="_blank" rel="noopener noreferrer">DISCORD<\/a>/,
+    /<\/span><span class="global-footer-sep">–<\/span><a href="\/about-us" class="global-footer-link">ABOUT US<\/a><span class="global-footer-sep">–<\/span><a href="\/privacy-policy" class="global-footer-link">PRIVACY POLICY<\/a><\/p><\/footer>$/,
   );
-  assert.match(footer, /<a href="\/privacy-policy" class="global-footer-link">PRIVACY POLICY<\/a><\/p><\/footer>$/);
 });
