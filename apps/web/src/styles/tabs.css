@@ -28,20 +28,28 @@ body[data-subnav="off"] .page-content {
 }
 
 /* Tab strips: Battle League's tab banner (layouts TopBanner_2Tabs to TopBanner_4Tabs, read from the game data and
-   measured in a screenshot of its gear menu), without its dark bar and the L/R buttons. The active tab and the band
-   under the strip show the site's orange texture instead of the game's light gradient (owner, 2026-11-30).
+   measured in a screenshot of its gear menu), without its dark bar and the L/R buttons, at the size of the site's
+   former tabs (owner, 2026-11-30). The active tab and the band under the strip show the site's orange texture instead
+   of the game's light gradient.
 
-   Every length is in tab units (--tu): a tab is 64tu high like the game's, and a unit is a sixteen-hundredth of the
-   strip's width (the game's screen is 1600 units wide), between 0.42px and 0.66px, the same on every page. A strip
-   that does not fit at the smallest size is swiped, without a scrollbar. Shapes, lines and the band are CSS, so zoom
-   and resizing cannot put them out of step; features/tabs/tab-strip.ts only tells the active tab where it stands
-   (--active-left), so its share of the texture and of the line's colours meets the rest. */
+   The former tabs' sizes stay: the row's height (a tab and its line), the tabs' width, the label's size, the gap, the
+   strip's edges and the band (tablet.css and mobile.css set them for narrower windows). The game's shapes scale with
+   the row: a tab unit (--tu) is a 71st of it, 64 for the tab and 7 for the line, as in the game. A strip wider than the
+   window is swiped, without a scrollbar. Shapes, lines and the band are CSS, so zoom and resizing cannot put them out
+   of step; features/tabs/tab-strip.ts only tells the active tab where it stands (--active-left), so its share of the
+   texture and of the line's colours meets the rest. */
 .global-tabs-shell {
-  --tu: clamp(0.42px, 100cqw / 1600, 0.66px);
+  --tabs-row: clamp(38px, 3.2vw, 42px);
+  --tabs-band: clamp(44px, 4.2vw, 54px);
+  --tabs-tab-width: clamp(136px, 11.4vw, 152px);
+  --tabs-font-size: calc(clamp(0.84rem, 0.95vw, 1rem) + 2px);
+  --tabs-gap: 0.42rem;
+  --tabs-edge: 0.45rem;
+  --tu: calc(var(--tabs-row) / 71);
   /* The line under the tabs: the game's orange-red (173, 12, 0, linear) to yellow-orange (239, 109, 0) at three
      quarters of the width and back, mixed in linear light like the game's vertex colours. */
   --tabs-line: linear-gradient(to right in srgb-linear, #d63d00, #f9b700 75%, #d63d00);
-  --tabs-texture-height: calc(151 * var(--tu));
+  --tabs-texture-height: calc(var(--tabs-row) + var(--tabs-band));
   container-type: inline-size;
   display: flow-root;
   position: relative;
@@ -49,16 +57,16 @@ body[data-subnav="off"] .page-content {
   margin: 0.6rem 0 var(--tab-content-start-gap);
 }
 
-/* The band: the texture's part below the strip (from 71tu, the tabs and their line), 80tu high. */
+/* The band: the texture's part below the strip (from the row's bottom, under the tabs and their line). */
 .global-tabs-shell::before {
   content: "";
   position: absolute;
-  top: calc(71 * var(--tu));
+  top: var(--tabs-row);
   right: 0;
   left: 0;
   z-index: 0;
-  height: calc(80 * var(--tu));
-  background: var(--global-tabs-bg-image) 0 calc(-71 * var(--tu)) / auto var(--tabs-texture-height) repeat-x;
+  height: var(--tabs-band);
+  background: var(--global-tabs-bg-image) 0 calc(-1 * var(--tabs-row)) / auto var(--tabs-texture-height) repeat-x;
   pointer-events: none;
 }
 
@@ -75,15 +83,17 @@ body[data-subnav="off"] .page-content {
   pointer-events: none;
 }
 
-/* The tabs, 20tu apart and centred; a strip wider than the window scrolls sideways. */
+/* The tabs, centred; a strip wider than the window scrolls sideways. The list reaches 2px into the band, so the active
+   tab's texture covers the pixel row where it meets the band and the line under it cannot show through at zoom levels
+   that put that edge between two pixels (owner); inactive tabs end at the row as before. */
 .global-tabs-list {
   position: relative;
   z-index: 1;
   display: flex;
-  gap: calc(20 * var(--tu));
-  height: calc(71 * var(--tu));
-  margin-bottom: calc(80 * var(--tu));
-  padding-inline: calc(24 * var(--tu));
+  gap: var(--tabs-gap);
+  height: calc(var(--tabs-row) + 2px);
+  margin-bottom: calc(var(--tabs-band) - 2px);
+  padding-inline: var(--tabs-edge);
   overflow: auto hidden;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
@@ -93,9 +103,9 @@ body[data-subnav="off"] .page-content {
   display: none;
 }
 
-/* An inactive tab: 350tu wide (a longer label widens it), its 64tu body dark (black to 6, 0, 0 linear) inside the
-   game's outline (173, 12, 0 linear): 2tu on top, 3tu at the sides; its label orange (231, 45, 0 linear), cap height
-   25tu, centred on the tab and its line. The first tab's left end and the last tab's right end lean like the game's
+/* An inactive tab: the former tabs' width (a longer label widens it), its 64tu body dark (black to 6, 0, 0 linear)
+   inside the game's outline (173, 12, 0 linear): 2tu on top, 3tu at the sides; its label orange (231, 45, 0 linear),
+   centred on the tab and its line. The first tab's left end and the last tab's right end lean like the game's
    (Tab_Angle: 14tu across every 60tu of height), without an outline. */
 .global-tab {
   box-sizing: border-box;
@@ -104,17 +114,17 @@ body[data-subnav="off"] .page-content {
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  min-width: calc(350 * var(--tu));
+  min-width: var(--tabs-tab-width);
   height: 100%;
   margin: 0;
-  padding: 0 calc(20 * var(--tu));
+  padding: 0 0.6em 2px;
   border: solid #d63d00;
   border-width: calc(2 * var(--tu)) calc(3 * var(--tu)) 0;
   background: linear-gradient(in srgb-linear, #000, #2a0000) 0 0 / 100% calc(62 * var(--tu)) no-repeat padding-box;
   clip-path: polygon(0 0, 100% 0, 100% calc(64 * var(--tu)), 0 calc(64 * var(--tu)));
   color: #f47500;
   font-family: "ITC Grizzly", sans-serif;
-  font-size: calc(25 / 0.69 * var(--tu));
+  font-size: var(--tabs-font-size);
   font-weight: 400;
   line-height: 1;
   letter-spacing: 0;
@@ -154,13 +164,13 @@ body[data-subnav="off"] .page-content {
   );
 }
 
-/* The active tab: open to the band (71tu, over the line), the texture where it stands in the strip, a black label,
-   and the game's frame in the line's colours: 5tu on top, 7tu along a leaning end. No outline, so its padding takes
-   the inactive outline's place and the tab keeps its width and its label's height. */
+/* The active tab: open to the band (the whole row, over the line), the texture where it stands in the strip, a black
+   label, and the game's frame in the line's colours: 5tu on top, 7tu along a leaning end. No outline, so its padding
+   takes the inactive outline's place and the tab keeps its width and its label's height. */
 .global-tab.is-active {
   z-index: 2;
   padding-top: calc(2 * var(--tu));
-  padding-inline: calc(23 * var(--tu));
+  padding-inline: calc(0.6em + 3 * var(--tu));
   border-width: 0;
   background: var(--global-tabs-bg-image) calc(-1 * var(--active-left, 0px)) 0 / auto var(--tabs-texture-height)
     repeat-x;
@@ -168,24 +178,34 @@ body[data-subnav="off"] .page-content {
   color: #000;
 }
 
+/* A leaning end leans down to the row's bottom (71tu); the 2px below it go straight down into the band. */
 .global-tab.is-active:first-child {
-  padding-left: calc(20 * var(--tu));
-  clip-path: polygon(calc(16.57 * var(--tu)) 0, 100% 0, 100% 100%, 0 100%);
+  padding-left: 0.6em;
+  clip-path: polygon(calc(16.57 * var(--tu)) 0, 100% 0, 100% 100%, 0 100%, 0 calc(71 * var(--tu)));
 }
 
 .global-tab.is-active:last-child {
-  padding-right: calc(20 * var(--tu));
-  clip-path: polygon(0 0, calc(100% - 16.57 * var(--tu)) 0, 100% 100%, 0 100%);
+  padding-right: 0.6em;
+  clip-path: polygon(0 0, calc(100% - 16.57 * var(--tu)) 0, 100% calc(71 * var(--tu)), 100% 100%, 0 100%);
 }
 
 .global-tab.is-active:only-child {
-  clip-path: polygon(calc(16.57 * var(--tu)) 0, calc(100% - 16.57 * var(--tu)) 0, 100% 100%, 0 100%);
+  clip-path: polygon(
+    calc(16.57 * var(--tu)) 0,
+    calc(100% - 16.57 * var(--tu)) 0,
+    100% calc(71 * var(--tu)),
+    100% 100%,
+    0 100%,
+    0 calc(71 * var(--tu))
+  );
 }
 
+/* The frame stays within the row. */
 .global-tab.is-active::before {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: 0 0 auto;
+  height: calc(71 * var(--tu));
   background: var(--tabs-line) calc(-1 * var(--active-left, 0px)) 0 / 100cqw 100% no-repeat;
   clip-path: polygon(0 0, 100% 0, 100% calc(5 * var(--tu)), 0 calc(5 * var(--tu)));
   pointer-events: none;
@@ -231,29 +251,26 @@ body[data-subnav="off"] .page-content {
   outline-offset: -4px;
 }
 
-/* The leaderboards' tabs: the game's ball before the label, in tabs of 230tu, so all six fit where the others do. */
-.leaderboard-tabs-shell {
+/* The leaderboards' tabs: the game's ball before the label, in the former narrower tabs, so all six fit. */
+.global-tabs-shell.leaderboard-tabs-shell {
+  --tabs-tab-width: 116px;
   width: var(--full-bleed-width);
   margin-left: calc(50% - (var(--full-bleed-width) / 2));
-}
-
-.leaderboard-tabs-shell .global-tab {
-  min-width: calc(230 * var(--tu));
 }
 
 .leaderboard-tab-inner {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: calc(10 * var(--tu));
+  gap: 0.32rem;
   min-width: 0;
 }
 
 .leaderboard-tab-ball {
   display: block;
   flex: 0 0 auto;
-  width: calc(32 * var(--tu));
-  height: calc(32 * var(--tu));
+  width: 18px;
+  height: 18px;
   object-fit: contain;
 }
 

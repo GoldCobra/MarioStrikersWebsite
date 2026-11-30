@@ -10,6 +10,12 @@
   #\32 {
     --nav-top-width-max: clamp(100px, 12.8vw, 172px);
   }
+
+  .global-tabs-shell {
+    --tabs-row: 40px;
+    --tabs-tab-width: 142px;
+    --tabs-band: 50px;
+  }
 }
 
 @media (max-width: 600px) {

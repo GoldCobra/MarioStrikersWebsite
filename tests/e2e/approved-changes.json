@@ -377,7 +377,7 @@
         "pages/msl-schedule-1280-*",
         "pages/msl-schedule-1440-*"
       ],
-      "reason": "Owner 2026-11-30: the tab strips are rebuilt from scratch in the look of Battle League's tab banner (TopBanner_2Tabs to _4Tabs, read from the game data): dark tabs inside the game's orange outline, the active tab open to the orange band, a line in the game's colours under the strip, leaning ends, the game's text size. Lengths are tab units (a tab 64 units high, a unit 1/1600 of the width, 0.42-0.66px), the same on every page, and everything is CSS, so browser zoom no longer breaks the strip. Every listed screenshot shows a tab strip and differs there. The strip is a few pixels taller on wide screens (4-5px, 9px at 1024) and 14-15px lower on phones and at 768, so the content below moves by that much; checked by hand: below the strip each is the same picture moved by the strip's change (no difference left where the content is opaque, e.g. msc-setup-guide), the rest is the fixed page background, which does not move under the moved content."
+      "reason": "Owner 2026-11-30: the tab strips are rebuilt from scratch in the look of Battle League's tab banner (TopBanner_2Tabs to _4Tabs, read from the game data): dark tabs inside the game's orange outline, the active tab open to the orange band, a line in the game's colours under the strip, leaning ends; at the former tabs' size (owner: row height, tab width, label size, gap and band as before), the game's shapes scaled with the row. Everything is CSS, so browser zoom no longer breaks the strip. Every listed screenshot shows a tab strip and differs only there: the strip keeps its former height, so nothing below it moves (checked by hand)."
     }
   ]
 }
