@@ -186,9 +186,10 @@ for (const slug of PAGE_SLUGS) {
   });
 }
 
-// The home page's two boxes stack directly at every size, phones to the owner's 2048px screen: the second box's picture
-// starts where the first one's ends, so the space between the frames is the second picture's logo area, without a gap
-// or an overlap that depends on the window.
+// The home page's two boxes keep one fixed space at every size, phones to the owner's 2048px screen: on wider screens
+// the second box's picture starts where the first one's ends, so the space between the frames is its logo area; up to
+// 600px (mobile.css) there are 10px more, so the ball stands clear of the box above. Never a gap or an overlap that
+// depends on the window.
 const HOME_SIZES = [
   ...PHONES,
   { width: 768, height: 1024 },
@@ -199,7 +200,7 @@ const HOME_SIZES = [
   { width: 2048, height: 1152 },
 ] as const;
 
-test("home page boxes stack directly", async ({ page }) => {
+test("home page boxes keep their fixed space", async ({ page }) => {
   await preparePage(page);
   for (const size of HOME_SIZES) {
     await page.setViewportSize(size);
@@ -211,6 +212,7 @@ test("home page boxes stack directly", async ({ page }) => {
       );
       return (pictures[1]?.top ?? Number.NaN) - (pictures[0]?.bottom ?? Number.NaN);
     });
-    expect(Math.abs(gap), `index at ${String(size.width)}x${String(size.height)}`).toBeLessThan(1);
+    const expected = size.width <= 600 ? 10 : 0;
+    expect(Math.abs(gap - expected), `index at ${String(size.width)}x${String(size.height)}`).toBeLessThan(1);
   }
 });

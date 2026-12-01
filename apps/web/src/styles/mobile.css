@@ -82,6 +82,12 @@
     height: 16px;
   }
 
+  /* A little room between the home page's boxes, so the ball and its label stand clear of the box above (owner);
+     on wider screens the boxes stack directly (landing.css). */
+  body[data-page="index"] .page-content {
+    gap: 10px;
+  }
+
   .landing-club-text-block {
     width: min(92vw, 340px);
     max-width: calc(100vw - 1.5rem);
