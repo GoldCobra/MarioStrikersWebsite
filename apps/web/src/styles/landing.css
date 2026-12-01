@@ -1,26 +1,19 @@
-/* The home page's two boxes, one under the other. The grid's rows keep their content's height (align-content: start),
-   so the space between the boxes does not depend on the window's height; the room the page has to spare stays below
-   them. */
+/* The home page: two boxes in a column that starts at the top, each a label over a picture of its frame with its logo
+   (the competitive season's, the Strikers Club's ball). A picture's upper 142 of its 407 rows hold the logo and the
+   label, above the frame, so the second picture starts right where the first one ends: the space between the frames
+   is what the ball needs, the same share of a box at every size, and no logo reaches into the box above. The room the
+   page has to spare stays below the boxes. */
 body[data-page="index"] .page-content {
-  display: grid;
-  align-content: start;
-  justify-content: center;
-  align-items: flex-start;
-  row-gap: 0;
-  margin-top: clamp(-1.45rem, -2vw, -0.85rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: calc(clamp(-1.45rem, -2vw, -0.85rem) - 0.3rem);
   padding: clamp(0rem, 0.6vw, 0.45rem) var(--content-inline-pad) var(--space-5);
 }
 
 .landing-club {
-  width: min(700px, 78vw);
-  margin: -0.3rem auto 0;
   position: relative;
-}
-
-/* The space between the boxes: 17.7% of a box's width (a percentage margin refers to the grid area's width, which is
-   the box's), 124px at the full 700px, as the owner's screen showed it (mobile.css: none on phones). */
-.landing-club + .landing-club {
-  margin-top: 17.7%;
+  width: min(700px, 78vw);
 }
 
 .landing-club-image {
