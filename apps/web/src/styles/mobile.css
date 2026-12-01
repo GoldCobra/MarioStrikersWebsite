@@ -89,11 +89,6 @@
     transform: translate(clamp(-14px, -2vw, -8px), clamp(-12px, -1.8vw, -8px));
   }
 
-  /* The second box right under the first, as the owner's phone showed it (landing.css). */
-  .landing-club + .landing-club {
-    margin-top: 0;
-  }
-
   .landing-club-headline {
     font-size: calc(clamp(0.74rem, 1.12vw, 1.12rem) + 6px);
   }
@@ -537,13 +532,12 @@
   }
 
   body[data-page="index"] .page-content {
-    margin-top: -0.35rem;
+    margin-top: -0.17rem;
     padding-top: 0;
   }
 
   .landing-club {
     width: min(92vw, 382px);
-    margin-top: 0.18rem;
   }
 
   .landing-club-label {

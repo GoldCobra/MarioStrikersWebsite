@@ -185,3 +185,32 @@ for (const slug of PAGE_SLUGS) {
     }
   });
 }
+
+// The home page's two boxes stack directly at every size, phones to the owner's 2048px screen: the second box's picture
+// starts where the first one's ends, so the space between the frames is the second picture's logo area, without a gap
+// or an overlap that depends on the window.
+const HOME_SIZES = [
+  ...PHONES,
+  { width: 768, height: 1024 },
+  { width: 1024, height: 768 },
+  { width: 1280, height: 800 },
+  { width: 1366, height: 768 },
+  { width: 1920, height: 1080 },
+  { width: 2048, height: 1152 },
+] as const;
+
+test("home page boxes stack directly", async ({ page }) => {
+  await preparePage(page);
+  for (const size of HOME_SIZES) {
+    await page.setViewportSize(size);
+    await page.goto(pagePath("index"));
+    await settle(page, { eagerImages: true });
+    const gap = await page.evaluate(() => {
+      const pictures = [...document.querySelectorAll(".landing-club-image")].map((image) =>
+        image.getBoundingClientRect(),
+      );
+      return (pictures[1]?.top ?? Number.NaN) - (pictures[0]?.bottom ?? Number.NaN);
+    });
+    expect(Math.abs(gap), `index at ${String(size.width)}x${String(size.height)}`).toBeLessThan(1);
+  }
+});
