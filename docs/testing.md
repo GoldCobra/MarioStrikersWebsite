@@ -17,7 +17,7 @@ the CI `containers` job and locally on Windows, macOS and Linux:
 npm ci
 npx playwright install chromium
 npm run test:visual     # screenshots: reference commit vs working tree
-npm run test:dom        # rendered markup and head vs committed goldens, plus the CSP check
+npm run test:dom        # rendered markup and head vs committed goldens, plus the CSP and phone checks
 npm run test:contract   # every API response and the save tools: reference commit vs working tree
 node tests/e2e/run.ts routes   # status and Location of all URL shapes (needs ROUTES_URL)
 ```
@@ -47,6 +47,11 @@ node tests/e2e/run.ts routes   # status and Location of all URL shapes (needs RO
   candidate's screenshot of an approved change is attached to the report for
   review.
 - **Intended API changes** are listed in `tests/e2e/specs/contract.deltas.ts`.
+- **Phones.** `specs/mobile-layout.spec.ts` (run with the DOM check) opens every
+  page as a touch phone at 320, 375, 393 and 430 px in portrait and 844 px in
+  landscape, and fails if the page scrolls sideways, anything reaches past the
+  screen outside a sideways scroller, text runs into other text, or text is cut
+  off by a box that clips it (an ellipsis is a deliberate cut).
 - **Content Security Policy.** `specs/csp.spec.ts` (run with the DOM check)
   opens every page and the interactive flows (popups, sign-in, Gear Builder
   panes and card picture, all save editors) under the policy of
