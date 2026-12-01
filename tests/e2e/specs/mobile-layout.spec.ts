@@ -154,7 +154,11 @@ function layoutProblems(): string[] {
   }
   for (const [i, a] of runs.entries()) {
     for (const b of runs.slice(i + 1)) {
-      if (a.el === b.el || a.el.contains(b.el) || b.el.contains(a.el)) continue;
+      // Text and the text of an element inside it share their line. Lines of the same text are compared too, but not
+      // the pieces of one line (a cut line and its ellipsis).
+      if (a.el !== b.el && (a.el.contains(b.el) || b.el.contains(a.el))) continue;
+      if (a.el === b.el && Math.abs(a.rect.top - b.rect.top) < 1 && Math.abs(a.rect.bottom - b.rect.bottom) < 1)
+        continue;
       const across = Math.min(a.rect.right, b.rect.right) - Math.max(a.rect.left, b.rect.left);
       const down = Math.min(a.rect.bottom, b.rect.bottom) - Math.max(a.rect.top, b.rect.top);
       const lower = Math.min(a.rect.bottom - a.rect.top, b.rect.bottom - b.rect.top);
