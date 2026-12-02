@@ -24,10 +24,13 @@ player's awards as SEASON REWARDS (1v1 only).
 
 - **A second-level page**, `/season-rewards`, after LEADERBOARDS in the
   Competitive bar, without tabs. Its band is a page tab strip with one tab: the
-  season picker, the shared dropdown (ADR 0010) in the active tab's look, each
-  season with its banner and name. The newest completed season is chosen at
-  first; another one stands in the address (`?season=<number>`), with history
-  entries for back and forward.
+  season picker, the shared dropdown (ADR 0010) in the active tab's look, the
+  seasons by name (not a native select: its field is the tab, and its list keeps
+  the site's look). The newest completed season is chosen at first; another one
+  stands in the address (`?season=<number>`), with history entries for back and
+  forward. A button under the season's small banner and dates copies the
+  season's own link, which always names its number, so it keeps opening that
+  season once a newer one is finished (owner, 2026-12-02).
 - **Only completed seasons** (`LifecycleStatus = 'completed'`): the awards are
   final only then. The list never holds a running or ending season, and
   `GET /api/season-rewards/:season` answers 404 for one, as for any number it
@@ -35,8 +38,14 @@ player's awards as SEASON REWARDS (1v1 only).
 - **Per game, 1v1 as on profiles:** the Top 10 in the leaderboards' rows with
   the final rank icon (from the snapshot) and ELO; the other awards in the
   profile's order (`modules/players/season-awards.ts`), all tied winners
-  named; the players who reached Strikers Titan in any mode, the season title's
-  rule. A game without rewards says so.
+  named, the values in the player titles' type and ELO without decimals; the
+  players who reached Strikers Titan in any mode, the season title's rule. A
+  game without rewards says so.
+- **Fixed lines side by side** (owner, 2026-12-02): every game lists all seven
+  1v1 awards (one nobody won keeps its line with a dash), the top 10 keeps the
+  room of ten places, and the three columns share their rows (CSS subgrid), so
+  each award stands on the same line in every column, also when a tie's names
+  wrap. Stacked on phones, a short top 10 is followed by its awards at once.
 - **Privacy as on the leaderboards:** a player who hides their stats
   (`dbo.Player.HideStats`) keeps the place but is shown as "Hidden player",
   without id, name or profile link. Names are the stored player names, like the

@@ -10,7 +10,6 @@
    tab opens the list; it shows the season's name as the tab's label, drawn at the active label's size like
    .global-tab.is-active .global-tab-label, with the dropdown's caret after it. */
 .season-rewards-tab.dropdown {
-  min-width: max(var(--tabs-tab-width), 17.5rem);
   padding: 0;
 }
 
@@ -38,10 +37,6 @@
   transform: scale(calc(1 / 0.94));
 }
 
-.season-rewards-tab .dropdown-field .season-rewards-option-banner {
-  display: none;
-}
-
 .season-rewards-tab .dropdown-field .dropdown-text {
   margin-inline: 0;
   padding-inline: 0;
@@ -53,7 +48,7 @@
   border-top-width: 0.38em;
 }
 
-/* The season list, as wide as the tab: each season's banner, then its name in the tabs' face. */
+/* The season list, as wide as the tab: the seasons' names in the tabs' face. */
 .season-rewards-tab .dropdown-list {
   font-family: "ITC Grizzly", sans-serif;
   font-size: 0.95rem;
@@ -61,18 +56,7 @@
   text-transform: uppercase;
 }
 
-.season-rewards-tab .dropdown-option {
-  gap: 0.6rem;
-}
-
-.season-rewards-option-banner {
-  flex: 0 0 auto;
-  width: 66px;
-  height: 28px;
-  object-fit: contain;
-}
-
-/* The chosen season: its banner over its dates. */
+/* The chosen season: its banner, small, over its dates and the button that copies its link. */
 .season-rewards-head {
   display: flex;
   flex-direction: column;
@@ -82,7 +66,7 @@
 
 .season-rewards-banner {
   display: block;
-  width: min(400px, 80vw);
+  width: min(260px, 62vw);
   height: auto;
 }
 
@@ -101,6 +85,35 @@
   font-size: clamp(0.85rem, 1.1vw, 1rem);
   letter-spacing: 0.05em;
   text-transform: uppercase;
+}
+
+/* Copies the season's own link (?season=<number>), which keeps opening this season once a newer one is finished. In
+   the second-level links' colours. */
+.season-rewards-copy {
+  margin-top: 0.55rem;
+  padding: 0.32rem 0.85rem;
+  border: 2px solid var(--color-amber);
+  background: var(--color-maroon);
+  color: var(--color-gold);
+  font-family: "ITC Grizzly", sans-serif;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.season-rewards-copy:is(:hover, :focus-visible) {
+  background: var(--color-amber);
+  color: var(--color-maroon);
+}
+
+/* The hidden text field the copy fallback selects (season-rewards.ts). */
+.season-rewards-copy-field {
+  position: fixed;
+  top: 0;
+  left: -9999px;
+  opacity: 0;
 }
 
 /* The games: side by side in the site's order, stacked below 1000px. */
@@ -169,6 +182,11 @@
   --lb-points-size: calc(27.9 * var(--u));
 }
 
+/* Places nobody reached keep their room, so the awards start at the same height in every game. */
+.season-rewards-filler {
+  visibility: hidden;
+}
+
 /* An award: its name and value over its winners, in a field's dark box with the site's amber edge. */
 .season-rewards-awards {
   display: grid;
@@ -200,11 +218,16 @@
   letter-spacing: 0.05em;
 }
 
+/* The value in the player titles' type (player-popup.css), like the season rewards on profiles. */
 .season-rewards-award-value {
   flex: 0 0 auto;
   color: #d7d8de;
-  font-size: 0.8rem;
   white-space: nowrap;
+}
+
+/* An award nobody won keeps its line, with a dash for its winner. */
+.season-rewards-award.is-unawarded .season-rewards-award-winners {
+  color: rgba(255, 255, 255, 0.45);
 }
 
 .season-rewards-award-winners,
@@ -266,9 +289,43 @@
   text-align: center;
 }
 
+/* Side by side, the games' parts share their rows (subgrid): every award stands on the same line in all three columns,
+   also when a tie's names take two lines, and the Strikers Titans line up too. season-rewards.ts sets the number of
+   award lines (--season-award-rows) and the rows that follow from it. */
+@supports (grid-template-rows: subgrid) {
+  @media (min-width: 1000px) {
+    .season-rewards-games {
+      row-gap: 0;
+    }
+
+    .season-rewards-game {
+      display: grid;
+      grid-row: span var(--season-game-rows, 11);
+      grid-template-rows: subgrid;
+      align-content: start;
+    }
+
+    .season-rewards-awards-section {
+      display: grid;
+      grid-row: span var(--season-award-block-rows, 8);
+      grid-template-rows: subgrid;
+    }
+
+    .season-rewards-awards {
+      grid-row: span var(--season-award-rows, 7);
+      grid-template-rows: subgrid;
+    }
+  }
+}
+
+/* Stacked, the games have nothing to line up with: a short top 10 is followed by its awards at once. */
 @media (max-width: 999px) {
   .season-rewards-games {
     grid-template-columns: minmax(0, 1fr);
     max-width: 640px;
+  }
+
+  .season-rewards-filler {
+    display: none;
   }
 }

@@ -22,6 +22,19 @@ export const SEASON_AWARD_DISPLAY_ORDER: readonly string[] = [
   "DUO_OF_THE_SEASON",
 ];
 
+// futbot's award names (SEASON_AWARD_DEFINITIONS), for an award nobody won: the database names only the awarded ones.
+export const SEASON_AWARD_NAMES: Readonly<Record<string, string>> = {
+  TOP_10: "Top 10",
+  MOST_WINS: "Most Wins",
+  SWEEP_SPECIALIST: "Sweep Specialist",
+  BIGGEST_UPSET: "Biggest Upset",
+  CLUTCH_PLAYER: "Clutch Player",
+  COMEBACK_KING: "Comeback King",
+  IRON_PLAYER: "Iron Player",
+  MOST_ACTIVE: "Most Active",
+  DUO_OF_THE_SEASON: "Duo of the Season",
+};
+
 // Games are shown MSBL -> MSC -> SMS, which is deliberately NOT GameId order
 // (1 = MSC, 2 = SMS, 3 = MSBL). Unknown ids sort last.
 export const SEASON_AWARD_GAME_ORDER: readonly number[] = [3, 1, 2];

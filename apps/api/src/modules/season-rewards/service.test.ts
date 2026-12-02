@@ -127,7 +127,19 @@ test("each game lists its top 10 by place, its awards in the profile's order and
     msbl?.top_ten.map((entry) => entry.player.player_id),
     [31],
   );
-  assert.deepEqual(msbl.awards, []);
+  // Every game lists all seven 1v1 awards, so each keeps its line; one nobody won has no winners and no value.
+  assert.deepEqual(
+    msbl.awards.map(({ code, name, metric_label, winners }) => [code, name, metric_label, winners.length]),
+    [
+      ["MOST_WINS", "Most Wins", "", 0],
+      ["SWEEP_SPECIALIST", "Sweep Specialist", "", 0],
+      ["BIGGEST_UPSET", "Biggest Upset", "", 0],
+      ["CLUTCH_PLAYER", "Clutch Player", "", 0],
+      ["COMEBACK_KING", "Comeback King", "", 0],
+      ["IRON_PLAYER", "Iron Player", "", 0],
+      ["MOST_ACTIVE", "Most Active", "", 0],
+    ],
+  );
   assert.deepEqual(sms?.top_ten, []);
   assert.deepEqual(sms.titans, [{ player_id: 13, name: "Other game", hidden: false }]);
   assert.deepEqual(msc?.top_ten, [
@@ -140,7 +152,11 @@ test("each game lists its top 10 by place, its awards in the profile's order and
     msc.awards.map(({ code, metric_label, winners }) => [code, metric_label, winners.map((w) => w.player_id)]),
     [
       ["MOST_WINS", "61 wins", [5]],
+      ["SWEEP_SPECIALIST", "", []],
+      ["BIGGEST_UPSET", "", []],
       ["CLUTCH_PLAYER", "9 clutch wins", [6, null]],
+      ["COMEBACK_KING", "", []],
+      ["IRON_PLAYER", "", []],
       ["MOST_ACTIVE", "90 matches", [4]],
       // An award the profile's order does not know yet still shows, last.
       ["NEW_AWARD", "3 things", [9]],

@@ -159,18 +159,14 @@ function gameTitle(game: string): string {
   return item?.subnavLabel ?? game.toUpperCase();
 }
 
-/** A season as the dropdown shows it: its banner, then its name; the season tab shows the name only (CSS). */
+/** The seasons as the dropdown lists them: by name. */
 export function seasonOptions(seasons: readonly SeasonSummary[]): DropdownOption[] {
-  return seasons.map((season) => ({
-    value: String(season.season_number),
-    label: season.display_name,
-    html: [
-      season.banner
-        ? `<img class="season-rewards-option-banner" src="${escapeHtml(season.banner)}" width="939" height="400" alt="" aria-hidden="true" loading="lazy" data-fallback-src="${escapeHtml(season.banner_fallback)}">`
-        : "",
-      `<span class="dropdown-text">${escapeHtml(season.display_name)}</span>`,
-    ].join(""),
-  }));
+  return seasons.map((season) => ({ value: String(season.season_number), label: season.display_name }));
+}
+
+/** An award's value with whole numbers: "220.26 ELO underdog" → "220 ELO underdog". */
+export function awardValue(label: string): string {
+  return label.replace(/^\d+\.\d+/, (number) => String(Math.round(Number(number))));
 }
 
 /** A winner's name: a button that opens the profile, or "Hidden player". */
@@ -186,10 +182,16 @@ function winnersHtml(players: readonly RewardPlayer[]): string {
   return players.map(winnerHtml).join('<span class="season-rewards-and" aria-hidden="true">,</span> ');
 }
 
-/** The top 10 in the leaderboards' rows: badge or place, name (opens the profile), final rank icon and ELO. */
+const TOP_TEN_PLACES = 10;
+
+/**
+ * The top 10 in the leaderboards' rows: badge or place, name (opens the profile), final rank icon and ELO. Places
+ * nobody reached keep their room (invisible rows), so the awards below stand at the same height in every game.
+ */
 function topTenHtml(game: string, entries: readonly TopTenEntry[]): string {
   const rows = entries
     .filter((entry) => entry.position > 0)
+    .slice(0, TOP_TEN_PLACES)
     .map((entry) => ({
       rank: entry.position,
       player_id: entry.player.hidden ? null : entry.player.player_id,
@@ -198,31 +200,36 @@ function topTenHtml(game: string, entries: readonly TopTenEntry[]): string {
       rank_number: entry.rank_number,
       competitive_rank: "",
     }));
+  const fillers = '<div class="lb-row season-rewards-filler" aria-hidden="true"></div>'.repeat(
+    TOP_TEN_PLACES - rows.length,
+  );
   return [
-    '<section class="season-rewards-section">',
+    '<section class="season-rewards-section season-rewards-top-section">',
     `<h3 class="season-rewards-section-title" id="season-rewards-${game}-top">TOP 10</h3>`,
-    `<div class="leaderboard-list season-rewards-top" role="list" aria-labelledby="season-rewards-${game}-top">${rowsHtml(rows)}</div>`,
+    `<div class="leaderboard-list season-rewards-top" role="list" aria-labelledby="season-rewards-${game}-top">${rowsHtml(rows)}${fillers}</div>`,
     "</section>",
   ].join("");
 }
 
+/** Every award on its own line, the same line in every game; one nobody won shows a dash. */
 function awardsHtml(awards: readonly SeasonAward[]): string {
   const items = awards
-    .filter((award) => award.name && award.winners.length)
+    .filter((award) => award.name)
     .map((award) =>
       [
-        '<li class="season-rewards-award">',
+        `<li class="season-rewards-award${award.winners.length ? "" : " is-unawarded"}">`,
         '<span class="season-rewards-award-head">',
         `<span class="season-rewards-award-name">${escapeHtml(award.name.toUpperCase())}</span>`,
-        award.metric_label ? `<span class="season-rewards-award-value">${escapeHtml(award.metric_label)}</span>` : "",
+        award.winners.length && award.metric_label
+          ? `<span class="season-rewards-award-value">${escapeHtml(awardValue(award.metric_label))}</span>`
+          : "",
         "</span>",
-        `<span class="season-rewards-award-winners">${winnersHtml(award.winners)}</span>`,
+        `<span class="season-rewards-award-winners">${award.winners.length ? winnersHtml(award.winners) : "–"}</span>`,
         "</li>",
       ].join(""),
     );
-  if (!items.length) return "";
   return [
-    '<section class="season-rewards-section">',
+    '<section class="season-rewards-section season-rewards-awards-section">',
     '<h3 class="season-rewards-section-title">AWARDS</h3>',
     `<ul class="season-rewards-awards">${items.join("")}</ul>`,
     "</section>",
@@ -243,14 +250,15 @@ function titansHtml(titans: readonly RewardPlayer[]): string {
   ].join("");
 }
 
+function hasRewards(entry: GameRewards): boolean {
+  return entry.top_ten.length > 0 || entry.titans.length > 0 || entry.awards.some((award) => award.winners.length);
+}
+
 function gameHtml(entry: GameRewards): string {
   const game = escapeHtml(entry.game);
-  const body = [
-    entry.top_ten.length ? topTenHtml(game, entry.top_ten) : "",
-    awardsHtml(entry.awards),
-    titansHtml(entry.titans),
-  ].join("");
-  const content = body || '<p class="season-rewards-empty">No season rewards in this game.</p>';
+  const content = hasRewards(entry)
+    ? [topTenHtml(game, entry.top_ten), awardsHtml(entry.awards), titansHtml(entry.titans)].join("")
+    : '<p class="season-rewards-empty">No season rewards in this game.</p>';
   return [
     `<section class="season-rewards-game" data-game="${game}" aria-labelledby="season-rewards-${game}-title">`,
     `<h2 class="season-rewards-game-title" id="season-rewards-${game}-title">`,
@@ -262,8 +270,36 @@ function gameHtml(entry: GameRewards): string {
   ].join("");
 }
 
-/** The chosen season: its banner and dates, then the games side by side (stacked on narrow screens). */
-export function seasonHtml(season: SeasonRewards): string {
+/**
+ * Every game with the same awards in the same order (the API's, which lists every 1v1 award for each game), so an award
+ * stands on the same line in every column; one a game lacks shows as unawarded there.
+ */
+export function alignedGames(games: readonly GameRewards[]): GameRewards[] {
+  const names = new Map<string, string>();
+  for (const game of games) {
+    for (const award of game.awards) if (!names.has(award.code)) names.set(award.code, award.name);
+  }
+  return games.map((game) => ({
+    ...game,
+    awards: [...names].map(
+      ([code, name]) =>
+        game.awards.find((award) => award.code === code) ?? { code, name, metric_label: "", winners: [] },
+    ),
+  }));
+}
+
+/** The address that always opens this season, also once a newer one is finished. */
+export function seasonLink(origin: string, pathname: string, seasonNumber: number): string {
+  return `${origin}${pathname}?season=${String(seasonNumber)}`;
+}
+
+export const COPY_LINK_LABEL = "Copy link";
+
+/**
+ * The chosen season: its banner and dates with a button that copies the season's link, then the games side by side
+ * (stacked on narrow screens).
+ */
+export function seasonHtml(season: SeasonRewards, link: string): string {
   const dates = seasonDates(season.start_date_utc, season.end_date_utc);
   return [
     '<header class="season-rewards-head">',
@@ -271,8 +307,9 @@ export function seasonHtml(season: SeasonRewards): string {
       ? `<img class="season-rewards-banner" src="${escapeHtml(season.banner)}" width="939" height="400" alt="${escapeHtml(season.display_name)}" data-fallback-src="${escapeHtml(season.banner_fallback)}">`
       : `<p class="season-rewards-season-name">${escapeHtml(season.display_name)}</p>`,
     dates ? `<p class="season-rewards-dates">${escapeHtml(dates)}</p>` : "",
+    `<button type="button" class="season-rewards-copy" data-season-link="${escapeHtml(link)}">${COPY_LINK_LABEL}</button>`,
     "</header>",
-    `<div class="season-rewards-games">${season.games.map(gameHtml).join("")}</div>`,
+    `<div class="season-rewards-games">${alignedGames(season.games).map(gameHtml).join("")}</div>`,
   ].join("");
 }
 

@@ -84,7 +84,8 @@ body.player-popup-open {
    player-profile-view.ts). One definition of its type (--player-title-*: the section titles' face and size,
    a little tighter), its FULL CAPS and its look, so every view shows a title alike.
    The Tourney Accolades and Season Rewards use the same type for their entries (owner, 2026-10-02): the
-   tournament, its date, the season and the reward read like a title, only in their own colours.
+   tournament, its date, the season and the reward read like a title, only in their own colours. So do the award
+   values on the season rewards page (owner, 2026-12-02).
    The look (titles/availability.ts titleLook, titleLookClass in profile-data.ts) is its colour and glow.
    The glows follow the owner's reference images (2026-10-02): the text keeps its colour, a 6px blur of a
    deeper shade fades out about 7px from the letters, at 95% (owner, 2026-10-02: "a little stronger" than the
@@ -94,7 +95,8 @@ body.player-popup-open {
 .player-popup-accolade-name,
 .player-popup-accolade-date,
 .player-popup-season-award-season,
-.player-popup-season-award-name {
+.player-popup-season-award-name,
+.season-rewards-award-value {
   font-family: var(--reporter-font-stack);
   font-weight: var(--reporter-font-weight);
   font-size: var(--player-title-font-size);

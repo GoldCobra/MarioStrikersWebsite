@@ -41,7 +41,11 @@ test("a completed season answers with every game's rewards, any other number is 
   );
   // The fixture player who hides their stats keeps the place, without id or name.
   assert.deepEqual(msc?.top_ten[5]?.player, { player_id: null, name: "", hidden: true });
-  assert.deepEqual([sms?.top_ten, sms?.awards, sms?.titans], [[], [], []]);
+  assert.deepEqual([sms?.top_ten, sms?.titans], [[], []]);
+  assert.deepEqual(
+    sms?.awards.map((award) => award.winners.length),
+    [0, 0, 0, 0, 0, 0, 0],
+  );
 
   for (const url of [
     "/api/season-rewards/2",

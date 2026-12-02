@@ -462,7 +462,7 @@ All endpoints below use the same origin as the website.
 | GET | `/api/competitive-season/current` | Current competitive season |
 | GET | `/api/competitive-season/current/image` | Redirect to the current season's home page image |
 | GET | `/api/season-rewards` | The completed competitive seasons, newest first ([ADR 0018](adr/0018-season-rewards-page.md)) |
-| GET | `/api/season-rewards/:season` | One completed season's rewards per game: top 10, awards, Strikers Titans (404 for any other number) |
+| GET | `/api/season-rewards/:season` | One completed season's rewards per game: top 10, every 1v1 award (also one nobody won), Strikers Titans (404 for any other number) |
 | GET | `/api/events/community` | Community events |
 | GET | `/api/wiimmfi/msc-charged` | Online MSC players |
 | GET | `/api/auth/discord/start?returnTo=/profile` | Begin login |
