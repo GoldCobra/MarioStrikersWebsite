@@ -48,7 +48,7 @@ const SCRIPTS: readonly { src: string; module?: true }[] = [
   { src: "../assets/gear-builder/scripts/hiderows.js" },
   { src: "../assets/gear-builder/scripts/select.js" },
   { src: "../assets/gear-builder/scripts/checklist.js" },
-  { src: "../assets/gear-builder/scripts/sliders.js" },
+  { src: "../assets/gear-builder/scripts/sliders.js?v=20261202-orange" },
   { src: "../assets/gear-builder/scripts/menu.js" },
   { src: "../assets/gear-builder/scripts/presets.js?v=20260508-lazy-v1", module: true },
 ];

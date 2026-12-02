@@ -41,6 +41,9 @@ Paths are relative to the web root `apps/web/public/` unless they start with `do
    - accessibility: `alt` on the stat icons and card pictures, `aria-label` on the stat
      inputs, sliders and the character select (the host turns the template's inline
      `onclick`/`onchange` handlers into listeners, so the enforced CSP allows them)
+   - `scripts/sliders.js` paints each slider's chosen range in the site's orange `#ff8a00` and the
+     rest dark (`#27090b`); upstream paints the range dark on light orange ends (owner, 2026-12-02;
+     the square, orange handles are in `host.css`)
 4. Remove the temporary monolith artifact after chunk generation:
    - delete `assets/gear-builder/builds.json`
 5. Run the checks:

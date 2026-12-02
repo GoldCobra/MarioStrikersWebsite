@@ -94,7 +94,7 @@
 
 #msbl-gear-builder-host #mySelectOptions::-webkit-scrollbar-thumb {
   background: rgba(202, 137, 54, 0.9);
-  border-radius: 8px;
+  border-radius: 0;
   border: 2px solid #27090b;
 }
 
@@ -255,6 +255,33 @@
 
 #msbl-gear-builder-host #tab-b #mySelectOptions label[for="selectall"] {
   color: #fff !important;
+}
+
+/* The Builder's controls in the site's angular style (owner, 2026-12-02): square corners on the character select, its
+   list, the number boxes and the sliders; the select level with the number boxes (its group no longer sits centred,
+   5px lower); the sliders' handles in the numbers' orange, and scripts/sliders.js paints the chosen range in it. */
+#msbl-gear-builder-host #tab-b .form-group {
+  height: auto;
+  margin-block: 0;
+}
+
+#msbl-gear-builder-host #tab-b .form-select,
+#msbl-gear-builder-host #tab-b #mySelectOptions,
+#msbl-gear-builder-host #tab-b .min input,
+#msbl-gear-builder-host #tab-b .max input,
+#msbl-gear-builder-host #tab-b .slider,
+#msbl-gear-builder-host #tab-b .slider .progress {
+  border-radius: 0;
+}
+
+#msbl-gear-builder-host #tab-b input[type="range"]::-webkit-slider-thumb {
+  border-radius: 0;
+  background: #ff8a00;
+}
+
+#msbl-gear-builder-host #tab-b input[type="range"]::-moz-range-thumb {
+  border-radius: 0;
+  background: #ff8a00;
 }
 
 #msbl-gear-builder-host #tab-b .form-select,
@@ -956,7 +983,7 @@
   #msbl-gear-builder-host #tab-b .form-select {
     min-height: 52px;
     padding-inline: 0.85rem 2.25rem;
-    border-radius: 12px;
+    border-radius: 0;
     font-size: 0.95rem;
     letter-spacing: 0.035em;
   }
@@ -1004,7 +1031,7 @@
   #msbl-gear-builder-host #tab-b .max input {
     width: 48px;
     height: 44px;
-    border-radius: 10px;
+    border-radius: 0;
     font-size: 1rem;
   }
 

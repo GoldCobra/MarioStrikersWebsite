@@ -77,18 +77,18 @@ $(document).ready(function() {
 function fillColor(){
     percent1 = ((Math.min(slider1.value,slider2.value) - 1) / 24) * 100;
     percent2 = ((Math.max(slider1.value,slider2.value) - 1) / 24) * 100;
-    slider1.style.background = `linear-gradient(to right, #ea9c4a ${percent1}% , #27090b ${percent1}% , #27090b ${percent2}%, #ea9c4a ${percent2}%)`;
+    slider1.style.background = `linear-gradient(to right, #27090b ${percent1}% , #ff8a00 ${percent1}% , #ff8a00 ${percent2}%, #27090b ${percent2}%)`;
     percent3 = ((Math.min(slider3.value,slider4.value) - 1) / 24) * 100;
     percent4 = ((Math.max(slider3.value,slider4.value) - 1) / 24) * 100;
-    slider3.style.background = `linear-gradient(to right, #ea9c4a ${percent3}% , #27090b ${percent3}% , #27090b ${percent4}%, #ea9c4a ${percent4}%)`;
+    slider3.style.background = `linear-gradient(to right, #27090b ${percent3}% , #ff8a00 ${percent3}% , #ff8a00 ${percent4}%, #27090b ${percent4}%)`;
     percent5 = ((Math.min(slider5.value,slider6.value) - 1) / 24) * 100;
     percent6 = ((Math.max(slider5.value,slider6.value) - 1) / 24) * 100;
-    slider5.style.background = `linear-gradient(to right, #ea9c4a ${percent5}% , #27090b ${percent5}% , #27090b ${percent6}%, #ea9c4a ${percent6}%)`;
+    slider5.style.background = `linear-gradient(to right, #27090b ${percent5}% , #ff8a00 ${percent5}% , #ff8a00 ${percent6}%, #27090b ${percent6}%)`;
     percent7 = ((Math.min(slider7.value,slider8.value) - 1) / 24) * 100;
     percent8 = ((Math.max(slider7.value,slider8.value) - 1) / 24) * 100;
-    slider7.style.background = `linear-gradient(to right, #ea9c4a ${percent7}% , #27090b ${percent7}% , #27090b ${percent8}%, #ea9c4a ${percent8}%)`;
+    slider7.style.background = `linear-gradient(to right, #27090b ${percent7}% , #ff8a00 ${percent7}% , #ff8a00 ${percent8}%, #27090b ${percent8}%)`;
     percent9 = ((Math.min(slider9.value,slider10.value) - 1) / 24) * 100;
     percent10 = ((Math.max(slider9.value,slider10.value) - 1) / 24) * 100;
-    slider9.style.background = `linear-gradient(to right, #ea9c4a ${percent9}% , #27090b ${percent9}% , #27090b ${percent10}%, #ea9c4a ${percent10}%)`;
+    slider9.style.background = `linear-gradient(to right, #27090b ${percent9}% , #ff8a00 ${percent9}% , #ff8a00 ${percent10}%, #27090b ${percent10}%)`;
 }
 
