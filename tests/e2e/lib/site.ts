@@ -46,6 +46,7 @@ export const PAGE_SLUGS = [
   "players-profiles",
   "privacy-policy",
   "profile",
+  "season-rewards",
   "sms",
   "sms-competitiverules",
   "sms-elo1v1",

@@ -18,6 +18,7 @@ import { registerPlayerRoutes } from "./modules/players/routes.ts";
 import { registerProfileRoutes } from "./modules/profile/routes.ts";
 import { registerRechargedRoutes } from "./modules/recharged/routes.ts";
 import { registerSeasonRoutes } from "./modules/season/routes.ts";
+import { registerSeasonRewardsRoutes } from "./modules/season-rewards/routes.ts";
 import { registerWiimmfiRoutes } from "./modules/wiimmfi/routes.ts";
 
 export interface AppOptions {
@@ -76,6 +77,7 @@ export async function buildApp({ config, data, loggerInstance }: AppOptions): Pr
   registerLeaderboardRoutes(app, context);
   registerPlayerRoutes(app, context);
   registerSeasonRoutes(app, context);
+  registerSeasonRewardsRoutes(app, context);
   registerClubRoutes(app, context);
   registerEventRoutes(app, context);
   registerWiimmfiRoutes(app, context);

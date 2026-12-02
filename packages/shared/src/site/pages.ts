@@ -426,6 +426,13 @@ export const PAGES: readonly PageDefinition[] = [
     robots: "noindex, nofollow",
   },
   {
+    slug: "season-rewards",
+    title: "Season Rewards | Mario Strikers Community",
+    description:
+      "Final rewards of every finished competitive season in Mario Strikers: Battle League, Charged and Super Mario Strikers: the top 10, awards and Strikers Titans.",
+    hiddenHeading: "Season Rewards",
+  },
+  {
     slug: "sms",
     title: "SMS | Mario Strikers Community",
     description: "Find Super Mario Strikers resources, rankings, rules, tier lists, and setup guidance.",

@@ -858,12 +858,14 @@ const FLOWS: Record<string, (page: Page) => Promise<void>> = {
   },
   "content tabs sit at the same height on every page that has them": async (page) => {
     await open(page, pagePath("index"));
-    /** The first content tab's top edge and height, or "" on a page without content tabs. */
+    /** The first content tab's top edge and height (the season tab's on /season-rewards), or "" without one. */
     const tabPlace = async (slug: string) => {
       await page.goto(pagePath(slug));
       return page.evaluate(async () => {
         await document.fonts.ready;
-        const tab = document.querySelector("#global-content-tabs .global-tab")?.getBoundingClientRect();
+        const tab = document
+          .querySelector("#global-content-tabs .global-tab, .season-rewards-band .global-tab")
+          ?.getBoundingClientRect();
         return tab ? `top ${tab.top.toFixed(1)}, height ${tab.height.toFixed(1)}` : "";
       });
     };

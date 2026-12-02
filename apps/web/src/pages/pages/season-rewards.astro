@@ -1,0 +1,18 @@
+---
+// The season rewards page (docs/adr/0018): the season tab, which becomes the season picker in the browser, and the
+// chosen season's rewards, loaded from the API.
+import SiteLayout from "../../layouts/SiteLayout.astro";
+---
+<SiteLayout slug="season-rewards" mainClass="season-rewards-page" mainLabel="Season rewards">
+    <section id="season-rewards-root" class="season-rewards" aria-label="Season rewards">
+      <section class="global-tabs-shell season-rewards-band" aria-label="Season">
+        <span id="season-rewards-label" class="visually-hidden">Season</span>
+        <div class="global-tabs-list">
+          <div class="global-tab is-active season-rewards-tab"><span class="global-tab-label">SEASON REWARDS</span></div>
+        </div>
+      </section>
+      <div id="season-rewards-content" class="season-rewards-content" aria-live="polite">
+        <p class="season-rewards-note">Loading...</p>
+      </div>
+    </section>
+  <Fragment slot="scripts"><script src="../../entries/season-rewards-page.ts"></script></Fragment></SiteLayout>

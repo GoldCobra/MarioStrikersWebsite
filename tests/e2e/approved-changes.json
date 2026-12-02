@@ -378,6 +378,42 @@
         "pages/msl-schedule-1440-*"
       ],
       "reason": "Owner 2026-11-30: the tab strips are rebuilt from scratch in the look of Battle League's tab banner (TopBanner_2Tabs to _4Tabs and their animations, read from the game data): dark tabs whose orange outline shows only on top and on the left (on the first tab along its leaning end), the active tab open to the orange band with the game's line along its top and its label larger, a line in the game's colours under the strip, leaning ends; at the former tabs' size (owner: row height, tab width, label size, gap and band as before), the game's shapes scaled with the row. Everything is CSS, so browser zoom no longer breaks the strip. Every listed screenshot shows a tab strip and differs only there: the strip keeps its former height, so nothing below it moves (checked by hand)."
+    },
+    {
+      "screenshots": [
+        "pages/community-tournaments-*",
+        "pages/competitive-*",
+        "pages/competitive-leaderboards-*",
+        "pages/competitive-rules-*",
+        "pages/competitive-tier-lists-*",
+        "pages/competitive-tournaments-*",
+        "pages/msbl-competitiverules-*",
+        "pages/msbl-elo1v1-*",
+        "pages/msbl-elo2v2-*",
+        "pages/msbl-tierlist-*",
+        "pages/msbl-whr-*",
+        "pages/msc-competitiverules-*",
+        "pages/msc-elo1v1-*",
+        "pages/msc-tierlist-*",
+        "pages/msc-whr-*",
+        "pages/msl-*",
+        "pages/msl-leaderboards-*",
+        "pages/msl-league-rules-*",
+        "pages/msl-schedule-*",
+        "pages/season-rewards-*",
+        "pages/sms-competitiverules-*",
+        "pages/sms-elo1v1-*",
+        "pages/sms-tierlist-*",
+        "pages/sms-whr-*",
+        "states/leaderboard-popup-*",
+        "states/whr-popup-*",
+        "states/leaderboard-own-row-*",
+        "states/leaderboard-row-hover-*",
+        "states/error-leaderboard-*",
+        "states/error-events-*",
+        "states/nav-hover-*"
+      ],
+      "reason": "Owner 2026-12-02 (docs/adr/0018): Competitive gains SEASON REWARDS after LEADERBOARDS in its second-level bar, so the bar of every Competitive page, and of the states on those pages, shows one more link (on phones up to about 400px it is swiped, like the Games bar). /season-rewards itself is new: the reference commit does not have it."
     }
   ]
 }

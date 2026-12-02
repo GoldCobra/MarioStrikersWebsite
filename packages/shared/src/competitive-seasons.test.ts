@@ -6,6 +6,7 @@ import {
   COMPETITIVE_SEASON_ARTWORK,
   COMPETITIVE_SEASON_LABELS,
   competitiveSeasonArtworkLabel,
+  competitiveSeasonBannerPath,
   competitiveSeasonImagePath,
   competitiveSeasonLabel,
   competitiveSeasonLabelAt,
@@ -62,6 +63,8 @@ test("a season without artwork shows the nearest earlier season's", () => {
     );
   }
   assert.equal(competitiveSeasonImagePath("dusk"), "/assets/landing/comp-season-dusk.webp");
+  assert.equal(competitiveSeasonBannerPath("dusk"), "/assets/landing/comp-season-dusk-banner.webp");
+  assert.equal(competitiveSeasonBannerPath("dusk", "png"), "/assets/landing/comp-season-dusk-banner.png");
 });
 
 test("every label with artwork has its files, and no season file is left unlisted", () => {
@@ -69,6 +72,7 @@ test("every label with artwork has its files, and no season file is left unliste
     assert.deepEqual(webpSize(join(landing, `comp-season-${label}.webp`)), [840, 407], `${label} webp`);
     assert.deepEqual(pngSize(join(landing, `comp-season-${label}.png`)), [840, 407], `${label} png`);
     assert.deepEqual(pngSize(join(landing, `comp-season-${label}-banner.png`)), [939, 400], `${label} banner`);
+    assert.deepEqual(webpSize(join(landing, `comp-season-${label}-banner.webp`)), [939, 400], `${label} banner webp`);
   }
   assert.ok(existsSync(join(landing, "comp-season-panel.webp")));
   assert.deepEqual(webpSize(join(landing, "comp-season-panel.webp")), [840, 407]);

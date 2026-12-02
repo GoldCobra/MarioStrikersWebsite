@@ -1,0 +1,274 @@
+/* --- Season rewards (docs/adr/0018) -------------------------------------------------------------------------- */
+
+/* The season band: a page tab strip across the screen, as on the leaderboards, with one tab: the season picker. */
+.global-tabs-shell.season-rewards-band {
+  width: var(--full-bleed-width);
+  margin-left: calc(50% - (var(--full-bleed-width) / 2));
+}
+
+/* The season tab: the shared dropdown (lib/dropdown.ts) in the active tab's look. Its field fills the tab, so the whole
+   tab opens the list; it shows the season's name as the tab's label, drawn at the active label's size like
+   .global-tab.is-active .global-tab-label, with the dropdown's caret after it. */
+.season-rewards-tab.dropdown {
+  min-width: max(var(--tabs-tab-width), 17.5rem);
+  padding: 0;
+}
+
+.season-rewards-tab .dropdown-field {
+  box-sizing: border-box;
+  justify-content: center;
+  gap: 0.55em;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: var(--tu) calc(var(--tabs-label-pad) + 18 * var(--tu)) 2px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.season-rewards-tab .dropdown-field:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -4px;
+}
+
+.season-rewards-tab .dropdown-field .dropdown-value {
+  flex: 0 1 auto;
+  transform: scale(calc(1 / 0.94));
+}
+
+.season-rewards-tab .dropdown-field .season-rewards-option-banner {
+  display: none;
+}
+
+.season-rewards-tab .dropdown-field .dropdown-text {
+  margin-inline: 0;
+  padding-inline: 0;
+  text-transform: uppercase;
+}
+
+.season-rewards-tab .dropdown-caret {
+  border-inline-width: 0.32em;
+  border-top-width: 0.38em;
+}
+
+/* The season list, as wide as the tab: each season's banner, then its name in the tabs' face. */
+.season-rewards-tab .dropdown-list {
+  font-family: "ITC Grizzly", sans-serif;
+  font-size: 0.95rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.season-rewards-tab .dropdown-option {
+  gap: 0.6rem;
+}
+
+.season-rewards-option-banner {
+  flex: 0 0 auto;
+  width: 66px;
+  height: 28px;
+  object-fit: contain;
+}
+
+/* The chosen season: its banner over its dates. */
+.season-rewards-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0 auto var(--space-4);
+}
+
+.season-rewards-banner {
+  display: block;
+  width: min(400px, 80vw);
+  height: auto;
+}
+
+.season-rewards-season-name {
+  margin: 0;
+  color: var(--color-gold);
+  font-family: "ITC Grizzly", sans-serif;
+  font-size: clamp(1.3rem, 2vw, 1.8rem);
+  text-transform: uppercase;
+}
+
+.season-rewards-dates {
+  margin: 0.2rem 0 0;
+  color: var(--color-text-light);
+  font-family: "ITC Grizzly", sans-serif;
+  font-size: clamp(0.85rem, 1.1vw, 1rem);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+/* The games: side by side in the site's order, stacked below 1000px. */
+.season-rewards-games {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  max-width: var(--content-box-shell-max-width);
+  margin: 0 auto var(--space-5);
+}
+
+.season-rewards-game {
+  min-width: 0;
+  padding: var(--space-3) 0.6rem var(--space-4);
+  border-top: 3px solid var(--color-amber);
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.season-rewards-game-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0 0 var(--space-3);
+  color: var(--color-gold);
+  font-family: "ITC Grizzly", sans-serif;
+  font-size: clamp(1rem, 1.3vw, 1.2rem);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.season-rewards-game-ball {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+}
+
+.season-rewards-section + .season-rewards-section {
+  margin-top: var(--space-4);
+}
+
+.season-rewards-section-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  margin: 0 0 var(--space-2);
+  color: #d7d8de;
+  font-family: "ITC Grizzly", sans-serif;
+  font-size: 0.95rem;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+}
+
+/* The top 10 in the leaderboards' rows (leaderboards.css), as wide as the column: a game unit is a 760th of it, from
+   the phones' 0.4px up to the leaderboards' full size, and the points keep the leaderboards' share of the row. */
+.season-rewards-top {
+  width: 100%;
+}
+
+.season-rewards-top .lb-row {
+  --u: clamp(0.4px, 100cqw / 760, 0.76px);
+  --lb-points-size: calc(27.9 * var(--u));
+}
+
+/* An award: its name and value over its winners, in a field's dark box with the site's amber edge. */
+.season-rewards-awards {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.season-rewards-award {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.45rem 0.6rem;
+  border-left: 3px solid var(--color-amber);
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.season-rewards-award-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.season-rewards-award-name {
+  color: var(--color-gold);
+  font-family: "ITC Grizzly", sans-serif;
+  font-size: 0.82rem;
+  letter-spacing: 0.05em;
+}
+
+.season-rewards-award-value {
+  flex: 0 0 auto;
+  color: #d7d8de;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.season-rewards-award-winners,
+.season-rewards-titan-list {
+  color: var(--color-text-light);
+  font-family: "BIZ UDPGothic", sans-serif;
+  font-size: 0.95rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.season-rewards-titan-list {
+  margin: 0;
+  text-align: center;
+}
+
+/* A winner's name opens the profile; a player who hides their stats is named "Hidden player". */
+.season-rewards-winner {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+.season-rewards-winner:is(:hover, :focus-visible) {
+  color: var(--color-gold);
+  text-decoration: underline;
+}
+
+.season-rewards-winner.is-hidden {
+  color: rgba(255, 255, 255, 0.62);
+  font-style: italic;
+  cursor: default;
+}
+
+.season-rewards-titan-icon {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+
+.season-rewards-note {
+  margin: var(--space-3) 0 0;
+  color: #fff;
+  text-align: center;
+}
+
+.season-rewards-note.is-error {
+  color: #ffb6b6;
+}
+
+.season-rewards-empty {
+  margin: var(--space-3) 0;
+  color: rgba(255, 255, 255, 0.72);
+  text-align: center;
+}
+
+@media (max-width: 999px) {
+  .season-rewards-games {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 640px;
+  }
+}

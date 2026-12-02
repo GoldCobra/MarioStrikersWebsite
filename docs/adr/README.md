@@ -23,3 +23,4 @@ change a record's status instead of deleting it when it is replaced.
 | [0015](0015-player-list-by-server-membership.md) | The player list shows the server's members by server name |
 | [0016](0016-recharged-api-with-keys.md) | The Recharged API gives the Recharged WFC server MSC rated, behind keys |
 | [0017](0017-everyone-who-logs-in-gets-a-profile.md) | Everyone who logs in gets a profile; one creation procedure; profiles are edited only on the website |
+| [0018](0018-season-rewards-page.md) | The season rewards page shows what futbot froze when a season was completed |

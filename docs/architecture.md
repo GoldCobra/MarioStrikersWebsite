@@ -227,7 +227,7 @@ one pool to the SQL Server container next to the API (`db/database.ts`: rows, a
 batch's result sets, transactions with an optional retry after a deadlock, every
 statement slower than 500 ms logged). Each module keeps its SQL in `repository.ts`.
 
-Public leaderboard, player-list, club-list and season responses come from a
+Public leaderboard, player-list, club-list, season and season-rewards responses come from a
 cache in memory that is refreshed in the background (`cache/public-data-cache.ts`)
 and read again at start. Club logos given as a link are cached under
 `.cache/club-logos` in the API's working directory (`apps/api/.cache/` locally,
@@ -240,7 +240,8 @@ to the artwork of the season the countdown shows, so the first paint follows a
 season change without a release. `packages/shared/src/competitive-seasons.ts`
 names the artwork files in `assets/landing/` (a test keeps its list in step with
 them); the season banners there are also the covers of the Discord season events
-that Robotic Nightmare creates.
+that Robotic Nightmare creates, and head the season rewards page
+([ADR 0018](adr/0018-season-rewards-page.md)).
 
 Discord OAuth requests `identify` and `guilds.members.read` and sets a signed
 HTTP-only session cookie. Every Discord account may log in
@@ -460,6 +461,8 @@ All endpoints below use the same origin as the website.
 | GET | `/api/players/:playerId/profile` | Player profile (a listed player under the list's name) |
 | GET | `/api/competitive-season/current` | Current competitive season |
 | GET | `/api/competitive-season/current/image` | Redirect to the current season's home page image |
+| GET | `/api/season-rewards` | The completed competitive seasons, newest first ([ADR 0018](adr/0018-season-rewards-page.md)) |
+| GET | `/api/season-rewards/:season` | One completed season's rewards per game: top 10, awards, Strikers Titans (404 for any other number) |
 | GET | `/api/events/community` | Community events |
 | GET | `/api/wiimmfi/msc-charged` | Online MSC players |
 | GET | `/api/auth/discord/start?returnTo=/profile` | Begin login |

@@ -4,7 +4,12 @@
 
 import crypto from "node:crypto";
 import path from "node:path";
-import { COMPETITIVE_SEASON_KEY, MSBL_CLUBS_KEY, PLAYERS_LIST_KEY } from "../cache/public-data-keys.ts";
+import {
+  COMPETITIVE_SEASON_KEY,
+  MSBL_CLUBS_KEY,
+  PLAYERS_LIST_KEY,
+  SEASON_REWARDS_KEY,
+} from "../cache/public-data-keys.ts";
 import type { CacheResult } from "../cache/public-data-cache.ts";
 import type { DataSource } from "../data-source.ts";
 import { createMemoryAdminAuditStore } from "../modules/admin/audit.ts";
@@ -16,6 +21,7 @@ import type { ClubListItem, ClubProfile, RosterRow } from "../modules/clubs/mapp
 import type { GuildMemberSnapshot, SnapshotMember } from "../integrations/discord/guild-members.ts";
 import { clubNameKey, CLUB_PUBLIC_ID_ALPHABET } from "@ms/shared/clubs";
 import { createMemoryClubStore, type MemoryClub } from "./club-store.ts";
+import { fixtureSeasonRewards } from "./season-rewards.ts";
 import type { EventsPayload } from "../modules/events/service.ts";
 import { assertGameAndMode, parseLimit, parseOffset, type GameCode } from "../modules/leaderboards/params.ts";
 import type { LeaderboardRow } from "../modules/leaderboards/service.ts";
@@ -1043,6 +1049,7 @@ export function createFixtureDataSource(options: FixtureOptions = {}): DataSourc
         },
       };
     }
+    if (key === SEASON_REWARDS_KEY) return fixtureSeasonRewards(players, now);
     if (key.startsWith("leaderboard:")) {
       const [, game = "", mode = ""] = key.split(":");
       const validated = assertGameAndMode(game, mode);

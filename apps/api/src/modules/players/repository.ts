@@ -6,6 +6,7 @@ import { normalizeText } from "@ms/shared/text";
 import type { Database, Queries, Row } from "../../db/database.ts";
 import { sql, t, type Statement } from "../../db/sql.ts";
 import type { AdminPlayer, PlayerAdminStore } from "./admin.ts";
+import { SEASON_AWARD_DISPLAY_ORDER, SEASON_AWARD_GAME_ORDER } from "./season-awards.ts";
 
 /** Result set positions of the profile batch (fetchPlayerProfileRecordsets). */
 export const PROFILE_RECORDSET = {
@@ -64,36 +65,16 @@ const PLAYER_CLUB_APPLY = sql`
 
 const ACTIVE_SEASON = sql`season.IsActive = 1 AND season.LifecycleStatus = 'active'`;
 
-// Display order for season awards on player profiles, most prestigious first.
-// This order is a product decision and DELIBERATELY DIFFERS from futbot's
-// SEASON_AWARD_DEFINITIONS (futbot/src/utils/competitiveSeasonAwards.js), which is
-// the definition order used when awards are computed - do not "resync" the two.
-// What must stay in sync is the SET of codes: an award added there needs adding here.
-// Codes missing from this list sort last (then alphabetically), so a newly added
-// award still shows up on profiles instead of silently vanishing.
-export const SEASON_AWARD_DISPLAY_ORDER: readonly string[] = [
-  "TOP_10",
-  "MOST_WINS",
-  "SWEEP_SPECIALIST",
-  "BIGGEST_UPSET",
-  "CLUTCH_PLAYER",
-  "COMEBACK_KING",
-  "IRON_PLAYER",
-  "MOST_ACTIVE",
-  "DUO_OF_THE_SEASON",
-];
+export { SEASON_AWARD_DISPLAY_ORDER, SEASON_AWARD_GAME_ORDER };
 
-// Games are shown MSBL -> MSC -> SMS, which is deliberately NOT GameId order
-// (1 = MSC, 2 = SMS, 3 = MSBL). Unknown ids sort last.
-export const SEASON_AWARD_GAME_ORDER: readonly number[] = [3, 1, 2];
-
-// Built from the lists above rather than hand-written, so the SQL can never drift from them.
-function buildSeasonAwardOrderCase(): Statement {
+// Built from the award and game order (season-awards.ts) rather than hand-written, so the SQL can never drift from
+// them. The season rewards page orders its awards with them too.
+export function buildSeasonAwardOrderCase(): Statement {
   const whens = SEASON_AWARD_DISPLAY_ORDER.map((code, index) => `WHEN '${code}' THEN ${index}`);
   return sql.raw(`CASE result.AwardCode ${whens.join(" ")} ELSE ${SEASON_AWARD_DISPLAY_ORDER.length} END`);
 }
 
-function buildSeasonGameOrderCase(): Statement {
+export function buildSeasonGameOrderCase(): Statement {
   const whens = SEASON_AWARD_GAME_ORDER.map((gameId, index) => `WHEN ${gameId} THEN ${index}`);
   return sql.raw(`CASE result.GameId ${whens.join(" ")} ELSE ${SEASON_AWARD_GAME_ORDER.length} END`);
 }

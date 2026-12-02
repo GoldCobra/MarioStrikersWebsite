@@ -3,6 +3,8 @@
 export const PLAYERS_LIST_KEY = "players:list";
 export const MSBL_CLUBS_KEY = "clubs:msbl";
 export const COMPETITIVE_SEASON_KEY = "competitive-season:current";
+/** Every completed season's rewards (the season rewards page, docs/adr/0018). */
+export const SEASON_REWARDS_KEY = "season-rewards";
 /** The cached leaderboards hold the first 100 rows; longer or offset requests read the database. */
 export const PUBLIC_LEADERBOARD_LIMIT = 100;
 
