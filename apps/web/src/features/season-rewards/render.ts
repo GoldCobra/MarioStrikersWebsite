@@ -288,18 +288,8 @@ export function alignedGames(games: readonly GameRewards[]): GameRewards[] {
   }));
 }
 
-/** The address that always opens this season, also once a newer one is finished. */
-export function seasonLink(origin: string, pathname: string, seasonNumber: number): string {
-  return `${origin}${pathname}?season=${String(seasonNumber)}`;
-}
-
-export const COPY_LINK_LABEL = "Copy link";
-
-/**
- * The chosen season: its banner and dates with a button that copies the season's link, then the games side by side
- * (stacked on narrow screens).
- */
-export function seasonHtml(season: SeasonRewards, link: string): string {
+/** The chosen season: its banner and dates, then the games side by side (stacked on narrow screens). */
+export function seasonHtml(season: SeasonRewards): string {
   const dates = seasonDates(season.start_date_utc, season.end_date_utc);
   return [
     '<header class="season-rewards-head">',
@@ -307,7 +297,6 @@ export function seasonHtml(season: SeasonRewards, link: string): string {
       ? `<img class="season-rewards-banner" src="${escapeHtml(season.banner)}" width="939" height="400" alt="${escapeHtml(season.display_name)}" data-fallback-src="${escapeHtml(season.banner_fallback)}">`
       : `<p class="season-rewards-season-name">${escapeHtml(season.display_name)}</p>`,
     dates ? `<p class="season-rewards-dates">${escapeHtml(dates)}</p>` : "",
-    `<button type="button" class="season-rewards-copy" data-season-link="${escapeHtml(link)}">${COPY_LINK_LABEL}</button>`,
     "</header>",
     `<div class="season-rewards-games">${alignedGames(season.games).map(gameHtml).join("")}</div>`,
   ].join("");

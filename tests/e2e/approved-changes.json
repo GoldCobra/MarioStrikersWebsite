@@ -411,9 +411,10 @@
         "states/leaderboard-row-hover-*",
         "states/error-leaderboard-*",
         "states/error-events-*",
-        "states/nav-hover-*"
+        "states/nav-hover-*",
+        "states/season-rewards-season-*"
       ],
-      "reason": "Owner 2026-12-02 (docs/adr/0018): Competitive gains SEASON REWARDS after LEADERBOARDS in its second-level bar, so the bar of every Competitive page, and of the states on those pages, shows one more link (on phones up to about 400px it is swiped, like the Games bar). /season-rewards itself is new: the reference commit does not have it."
+      "reason": "Owner 2026-12-02 (docs/adr/0018): Competitive gains SEASON REWARDS after LEADERBOARDS in its second-level bar, so the bar of every Competitive page, and of the states on those pages, shows one more link (on phones up to about 400px it is swiped, like the Games bar). /season-rewards itself is new: the reference commit does not have it. Its rewards load only once a season is chosen (owner, 2026-12-02): the state season-rewards-season opens one by its address."
     }
   ]
 }
