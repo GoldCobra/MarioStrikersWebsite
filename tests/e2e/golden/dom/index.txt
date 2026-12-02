@@ -100,6 +100,15 @@
               </span>
             </span>
           </p>
+          #text "\n          "
+          <span class="landing-club-rule" aria-hidden="true"/>
+          #text "\n          "
+          <a class="landing-club-link" href="/competitive-leaderboards">
+            #text "GO TO "
+            <span class="landing-club-link-target">
+              #text "LEADERBOARDS"
+            </span>
+          </a>
           #text "\n        "
         </div>
         #text "\n      "
@@ -163,6 +172,15 @@
               </span>
             </span>
           </p>
+          #text "\n          "
+          <span class="landing-club-rule" aria-hidden="true"/>
+          #text "\n          "
+          <a class="landing-club-link" href="/msbl-striker-clubs">
+            #text "GO TO "
+            <span class="landing-club-link-target">
+              #text "STRIKER CLUBS"
+            </span>
+          </a>
           #text "\n        "
         </div>
         #text "\n      "
