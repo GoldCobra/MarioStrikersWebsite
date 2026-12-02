@@ -60,7 +60,8 @@
     transform: translate(clamp(-78px, -12.5vw, -50px), clamp(-5px, -0.8vw, -3px));
   }
 
-  .landing-club-countdown.landing-season-countdown {
+  .landing-club-countdown.landing-season-countdown,
+  .landing-club-text-block > .landing-club-link {
     margin: clamp(0.62rem, 2.6vw, 1rem) 0 0 clamp(1.1rem, 3.9vw, 2.2rem);
   }
 

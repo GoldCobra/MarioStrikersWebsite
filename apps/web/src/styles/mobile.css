@@ -99,12 +99,19 @@
     font-size: calc(clamp(0.74rem, 1.12vw, 1.12rem) + 6px);
   }
 
-  .landing-club-countdown.landing-season-countdown {
+  .landing-club-countdown.landing-season-countdown,
+  .landing-club-text-block > .landing-club-link {
     margin: clamp(0.42rem, 2vw, 0.72rem) 0 0 clamp(0.08rem, 0.45vw, 0.22rem);
     transform: translate(5px, 4px);
   }
 
-  .landing-club-countdown {
+  /* The countdown is moved down by its transform, the link below it twice as far: both gaps look the same. */
+  .landing-club-text-block > .landing-club-link {
+    transform: translate(5px, 8px);
+  }
+
+  .landing-club-countdown,
+  .landing-club-link {
     flex-wrap: nowrap;
     gap: clamp(0.14rem, 1vw, 0.28rem);
     font-size: calc(clamp(0.62rem, 2.7vw, 0.82rem) + 1px);
@@ -564,12 +571,18 @@
     line-height: 1.02;
   }
 
-  .landing-club-countdown.landing-season-countdown {
+  .landing-club-countdown.landing-season-countdown,
+  .landing-club-text-block > .landing-club-link {
     margin: clamp(0.22rem, 1vw, 0.38rem) 0 0 clamp(0.62rem, 2.45vw, 0.86rem);
     transform: translate(6px, 5px);
   }
 
-  .landing-club-countdown {
+  .landing-club-text-block > .landing-club-link {
+    transform: translate(6px, 10px);
+  }
+
+  .landing-club-countdown,
+  .landing-club-link {
     font-size: calc(clamp(0.58rem, 2.8vw, 0.72rem) + 1px);
     gap: 0.14rem;
   }

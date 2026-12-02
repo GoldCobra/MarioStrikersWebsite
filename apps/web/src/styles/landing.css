@@ -51,6 +51,7 @@ body[data-page="index"] .page-content {
 }
 
 .landing-club-text-block {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -76,11 +77,13 @@ body[data-page="index"] .page-content {
   text-transform: uppercase;
 }
 
-.landing-club-countdown.landing-season-countdown {
+.landing-club-countdown.landing-season-countdown,
+.landing-club-text-block > .landing-club-link {
   margin: clamp(0.9rem, 2.4vw, 1.7rem) 0 0 clamp(1.35rem, 4.2vw, 2.8rem);
 }
 
-.landing-club-countdown {
+.landing-club-countdown,
+.landing-club-link {
   display: inline-flex;
   align-items: baseline;
   justify-content: flex-start;
@@ -96,6 +99,22 @@ body[data-page="index"] .page-content {
   text-shadow: none;
   filter: drop-shadow(-3px 2px 0 #000);
   text-transform: uppercase;
+}
+
+/* A box's link to its pages (owner, 2026-12-02): a line in the countdown's type, place and gap, below it. It takes no
+   room in the box, so the headline and the countdown stay where they are. */
+.landing-club-link {
+  position: absolute;
+  top: 100%;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  text-decoration: none;
+  pointer-events: auto;
+}
+
+.landing-club-link:hover,
+.landing-club-link:focus-visible {
+  color: var(--color-gold);
 }
 
 .landing-countdown-prefix {
