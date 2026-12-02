@@ -1,11 +1,13 @@
 // Competitive season artwork. futbot names every season "<Label> Season <year>" in a fixed yearly cycle (Rise in
 // March, Burst in June, Dusk in September, Chill in December). The artwork carries no year, so one set of files per
 // label serves every year, all in assets/landing/:
-//   comp-season-<label>.webp (+ .png)  the home page's season image (840×407: the panel with the banner)
+//   comp-season-<label>.webp (+ .png)  the home page's season image (840×407: the panel with the banner; the
+//                                      logo leans with the banner's strip, owner 2026-12-02)
 //   comp-season-<label>-banner.png     the season banner alone (939×400), the cover of the season's Discord event
 //                                      that Robotic Nightmare creates (it loads the file from this URL)
 //   comp-season-<label>-banner.webp    the same banner for the season rewards page (the PNG is its fallback)
 // comp-season-panel.webp is the panel without a banner, shown when the API cannot be reached.
+// A home page image that changes keeps its name: bump COMPETITIVE_SEASON_IMAGE_TAG, browsers keep images for a month.
 
 /** The labels in their yearly order. */
 export const COMPETITIVE_SEASON_LABELS = ["rise", "burst", "dusk", "chill"] as const;
@@ -39,9 +41,12 @@ export function competitiveSeasonArtworkLabel(label: CompetitiveSeasonLabel): Co
   return label;
 }
 
+/** The cache tag of the home page's season images. */
+export const COMPETITIVE_SEASON_IMAGE_TAG = "?v=20261202-chill-logo";
+
 /** The home page's season image of a label. */
 export function competitiveSeasonImagePath(label: CompetitiveSeasonLabel): string {
-  return `/assets/landing/comp-season-${label}.webp`;
+  return `/assets/landing/comp-season-${label}.webp${COMPETITIVE_SEASON_IMAGE_TAG}`;
 }
 
 /** The season banner alone of a label: WebP on the season rewards page, PNG as its fallback. */

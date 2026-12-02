@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { COMPETITIVE_SEASON_IMAGE_TAG } from "@ms/shared/competitive-seasons";
 import { buildApp } from "./app.ts";
 import { COMPETITIVE_SEASON_KEY } from "./cache/public-data-keys.ts";
 import { loadConfig } from "./config.ts";
@@ -73,14 +74,15 @@ test("season responses keep cached data but send a fresh clock without mutating 
 });
 
 test("the season image redirects to the shown season's artwork, never cached", async () => {
+  const image = (label: string): string => `/assets/landing/comp-season-${label}.webp${COMPETITIVE_SEASON_IMAGE_TAG}`;
   const cases: [payload: unknown, location: string][] = [
-    [{ season: { displayName: "Chill Season 2026" } }, "/assets/landing/comp-season-chill.webp"],
-    [{ season: { displayName: "Dusk Season 2027" } }, "/assets/landing/comp-season-dusk.webp"],
+    [{ season: { displayName: "Chill Season 2026" } }, image("chill")],
+    [{ season: { displayName: "Dusk Season 2027" } }, image("dusk")],
     // Rise has no artwork yet: the nearest earlier season's shows.
-    [{ season: { displayName: "Rise Season 2027" } }, "/assets/landing/comp-season-chill.webp"],
+    [{ season: { displayName: "Rise Season 2027" } }, image("chill")],
     // No season, or an unknown name: the yearly cycle decides by the month (September = Dusk).
-    [{ season: null }, "/assets/landing/comp-season-dusk.webp"],
-    [{ season: { displayName: "Sample Season" } }, "/assets/landing/comp-season-dusk.webp"],
+    [{ season: null }, image("dusk")],
+    [{ season: { displayName: "Sample Season" } }, image("dusk")],
   ];
   for (const [payload, location] of cases) {
     const { app } = await createTestApp({
@@ -102,7 +104,7 @@ test("the season image redirects to the shown season's artwork, never cached", a
   });
   const unavailable = await app.inject("/api/competitive-season/current/image");
   assert.equal(unavailable.statusCode, 302);
-  assert.equal(unavailable.headers.location, "/assets/landing/comp-season-chill.webp");
+  assert.equal(unavailable.headers.location, image("chill"));
 });
 
 test("the API serves only /api routes, never pages or repository files", async () => {
