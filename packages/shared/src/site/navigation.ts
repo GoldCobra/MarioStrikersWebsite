@@ -148,11 +148,13 @@ export const SECTION_MODELS: Readonly<Record<"games" | "competitive" | "players"
             key: "setup-guide",
             label: "Setup Guide",
             slug: "msc-setup-guide",
+            hidden: true,
           },
           {
             key: "save-editor",
             label: "Save Editor",
             slug: "msc-save-editor",
+            hidden: true,
           },
           {
             key: "wiimmfi",

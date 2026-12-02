@@ -64,16 +64,6 @@
               #text "RECHARGED"
             </span>
           </a>
-          <a class="global-tab is-active" href="/msc-setup-guide" aria-label="Setup Guide" aria-current="page">
-            <span class="global-tab-label">
-              #text "SETUP GUIDE"
-            </span>
-          </a>
-          <a class="global-tab" href="/msc-save-editor" aria-label="Save Editor">
-            <span class="global-tab-label">
-              #text "SAVE EDITOR"
-            </span>
-          </a>
         </div>
       </section>
     </div>
