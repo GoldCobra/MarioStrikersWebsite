@@ -134,7 +134,6 @@ body[data-page="index"] .page-content {
 }
 
 .landing-club-link {
-  display: block;
   top: calc(100% + var(--landing-countdown-lift) + 2.008em);
   translate: 1.315em 0;
   letter-spacing: 0.03em;
@@ -143,8 +142,7 @@ body[data-page="index"] .page-content {
   pointer-events: auto;
 }
 
-/* The page it opens in the headline's gold (owner, 2026-12-02); hover and focus turn the whole link gold. */
-.landing-club-link-target,
+/* White like the countdown; hover and focus turn it gold (owner, 2026-12-02). */
 .landing-club-link:hover,
 .landing-club-link:focus-visible {
   color: var(--color-gold);
