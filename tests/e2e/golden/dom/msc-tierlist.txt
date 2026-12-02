@@ -55,6 +55,11 @@
             #text "Leaderboards"
           </span>
         </a>
+        <a class="sub-link sub-link-text" href="/season-rewards" aria-label="Season Rewards">
+          <span class="sub-link-label">
+            #text "Season Rewards"
+          </span>
+        </a>
         <a class="sub-link sub-link-text is-active" href="/competitive-tier-lists" aria-label="Tier Lists">
           <span class="sub-link-label">
             #text "Tier Lists"

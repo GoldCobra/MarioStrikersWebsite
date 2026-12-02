@@ -13,6 +13,9 @@ import { isActivityActive, toActivityIso, toIsoDateOnly } from "../../lib/dates.
 import { toPositiveIntId, toPositiveIntOrNull, toSafeCount } from "../../lib/numbers.ts";
 import { selectedTitle, titleLook, titleText, type CatalogTitle } from "../titles/availability.ts";
 import { PROFILE_RECORDSET } from "./repository.ts";
+import { formatSeasonAwardSeasonName } from "./season-awards.ts";
+
+export { formatSeasonAwardSeasonName };
 
 type Row = Record<string, unknown>;
 
@@ -404,12 +407,6 @@ export function buildRatings(
     msc2v2: twoVsTwo(1, "MscRecord2v2", "MscRating2v2"),
     msbl2v2: twoVsTwo(3, "BlRecord2v2", "BlRating2v2"),
   };
-}
-
-// Season display names are stored as "<Name> Season <Year>"; profiles show "<Name> <Year>".
-// Only the standalone middle word is dropped, so a name without it survives untouched.
-export function formatSeasonAwardSeasonName(value: unknown): string {
-  return normalizeText(value).replace(/^(.*\S)\s+Season\s+(\S.*)$/i, "$1 $2");
 }
 
 // Season awards are written once, when a season is finalized, and never change afterwards.

@@ -266,6 +266,11 @@ export const SECTION_MODELS: Readonly<Record<"games" | "competitive" | "players"
         ],
       },
       {
+        key: "season-rewards",
+        label: "Season Rewards",
+        slug: "season-rewards",
+      },
+      {
         key: "tier-lists",
         label: "Tier Lists",
         slug: "competitive-tier-lists",
@@ -426,6 +431,10 @@ export const PAGE_CONTEXT_MAP: Readonly<Record<string, PageContext>> = {
     topKey: "competitive",
     secondKey: "leaderboards",
     leafKey: "sms",
+  },
+  "season-rewards": {
+    topKey: "competitive",
+    secondKey: "season-rewards",
   },
   "competitive-tier-lists": {
     topKey: "competitive",

@@ -7,6 +7,7 @@ import {
   PLAYERS_LIST_KEY,
   PUBLIC_LEADERBOARD_LIMIT,
   PUBLIC_LEADERBOARD_VARIANTS,
+  SEASON_REWARDS_KEY,
   leaderboardCacheKey,
 } from "./cache/public-data-keys.ts";
 import { PublicDataCache, type PublicDataSource } from "./cache/public-data-cache.ts";
@@ -48,6 +49,7 @@ import type { ProfileStats } from "./modules/profile/stats.ts";
 import { createSqlRechargedStore } from "./modules/recharged/repository.ts";
 import type { RechargedStore } from "./modules/recharged/service.ts";
 import { getCompetitiveSeasonStatus } from "./modules/season/service.ts";
+import { getSeasonRewards } from "./modules/season-rewards/repository.ts";
 import { createTitleCatalog } from "./modules/titles/repository.ts";
 import { createTitleSyncSchedule } from "./modules/titles/service.ts";
 import { WiimmfiService, fetchWiimmfiPlayers, type WiimmfiPlayer } from "./modules/wiimmfi/service.ts";
@@ -146,6 +148,7 @@ export function createLiveDataSource(config: Config, log: Logger): DataSource {
       return { game: "msbl", count: rows.length, rows };
     },
     [COMPETITIVE_SEASON_KEY]: () => getCompetitiveSeasonStatus(database),
+    [SEASON_REWARDS_KEY]: () => getSeasonRewards(database),
   };
   for (const { game, mode } of PUBLIC_LEADERBOARD_VARIANTS) {
     loaders[leaderboardCacheKey(game, mode)] = async () => {

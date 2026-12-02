@@ -1505,6 +1505,46 @@
     "location": null
   },
   {
+    "path": "/season-rewards",
+    "status": 200,
+    "location": null
+  },
+  {
+    "path": "/season-rewards/",
+    "status": 301,
+    "location": "/season-rewards"
+  },
+  {
+    "path": "/pages/season-rewards.html",
+    "status": 301,
+    "location": "/season-rewards"
+  },
+  {
+    "path": "/pages/season-rewards",
+    "status": 404,
+    "location": null
+  },
+  {
+    "path": "/pages/season-rewards/",
+    "status": 404,
+    "location": null
+  },
+  {
+    "path": "/season-rewards.html",
+    "status": 404,
+    "location": null
+  },
+  {
+    "path": "/SEASON-REWARDS",
+    "status": 404,
+    "location": null
+  },
+  {
+    "path": "/season-rewards?ref=probe",
+    "status": 200,
+    "location": null
+  },
+  {
     "path": "/sms",
     "status": 200,
     "location": null

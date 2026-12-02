@@ -4,6 +4,7 @@
 //   comp-season-<label>.webp (+ .png)  the home page's season image (840×407: the panel with the banner)
 //   comp-season-<label>-banner.png     the season banner alone (939×400), the cover of the season's Discord event
 //                                      that Robotic Nightmare creates (it loads the file from this URL)
+//   comp-season-<label>-banner.webp    the same banner for the season rewards page (the PNG is its fallback)
 // comp-season-panel.webp is the panel without a banner, shown when the API cannot be reached.
 
 /** The labels in their yearly order. */
@@ -41,4 +42,9 @@ export function competitiveSeasonArtworkLabel(label: CompetitiveSeasonLabel): Co
 /** The home page's season image of a label. */
 export function competitiveSeasonImagePath(label: CompetitiveSeasonLabel): string {
   return `/assets/landing/comp-season-${label}.webp`;
+}
+
+/** The season banner alone of a label: WebP on the season rewards page, PNG as its fallback. */
+export function competitiveSeasonBannerPath(label: CompetitiveSeasonLabel, extension: "webp" | "png" = "webp"): string {
+  return `/assets/landing/comp-season-${label}-banner.${extension}`;
 }

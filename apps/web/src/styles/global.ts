@@ -29,6 +29,7 @@ import profile from "./profile.css?raw";
 import ratingCards from "./rating-cards.css?raw";
 import saveEditorControls from "./save-editor-controls.css?raw";
 import saveEditors from "./save-editors.css?raw";
+import seasonRewards from "./season-rewards.css?raw";
 import setupGuides from "./setup-guides.css?raw";
 import tabPlaceholder from "./tab-placeholder.css?raw";
 import tablet from "./tablet.css?raw";
@@ -60,6 +61,7 @@ export const GLOBAL_CSS = [
   ratingCards,
   clubPopup,
   myClub,
+  seasonRewards,
   tabPlaceholder,
   tablet,
   typography,
