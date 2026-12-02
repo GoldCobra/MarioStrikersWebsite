@@ -569,7 +569,9 @@
     width: min(74vw, 285px);
     margin-top: clamp(0.95rem, 4.4vw, 1.28rem);
     padding-left: clamp(0.9rem, 3.8vw, 1.25rem);
-    transform: translate(clamp(-24px, -4.8vw, -16px), clamp(4px, 1.9vw, 9px));
+    /* 9px higher than before the link line came (owner, 2026-12-02): the lines sit in the middle of the box, a little
+       above it, instead of the link almost on the frame. */
+    transform: translate(clamp(-24px, -4.8vw, -16px), clamp(-5px, 1.9vw - 9px, 0px));
   }
 
   .landing-club-headline {
