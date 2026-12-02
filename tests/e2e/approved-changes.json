@@ -415,6 +415,36 @@
         "states/season-rewards-season-*"
       ],
       "reason": "Owner 2026-12-02 (docs/adr/0018): Competitive gains SEASON REWARDS after LEADERBOARDS in its second-level bar, so the bar of every Competitive page, and of the states on those pages, shows one more link (on phones up to about 400px it is swiped, like the Games bar). /season-rewards itself is new: the reference commit does not have it. Its rewards load only once a season is chosen (owner, 2026-12-02): the state season-rewards-season opens one by its address."
+    },
+    {
+      "screenshots": [
+        "pages/community-tournaments-*",
+        "pages/msbl-competitiverules-*",
+        "pages/msbl-elo1v1-*",
+        "pages/msbl-save-editor-*",
+        "pages/msbl-striker-clubs-*",
+        "pages/msbl-tierlist-*",
+        "pages/msc-elo1v1-*",
+        "pages/msc-recharged-*",
+        "pages/msl-schedule-*",
+        "pages/season-rewards-*",
+        "pages/sms-competitiverules-*",
+        "pages/sms-elo1v1-*",
+        "pages/sms-pc-port-*",
+        "pages/sms-setup-guide-*",
+        "pages/sms-tierlist-*",
+        "pages/sms-whr-*",
+        "states/club-popup-*",
+        "states/clubs-own-club-*",
+        "states/error-clubs-*",
+        "states/error-events-*",
+        "states/error-leaderboard-*",
+        "states/leaderboard-own-row-*",
+        "states/leaderboard-popup-*",
+        "states/leaderboard-row-hover-*",
+        "states/season-rewards-season-*"
+      ],
+      "reason": "Owner 2026-12-02: at a leaning end (an active first, last or single tab) the slanted line no longer stops 1.31 units above the bottom of the line under the strip, as in the game, but runs on at its slope down to that bottom, and the active texture leaves that corner to the line under the strip, so the two lines meet in a clean corner. Compared with the release before (1372716), these screenshots differ only there, 2 to 30 pixels at the bottom of the tab row; a few leaderboard and club screenshots also differ inside small raster icons (rank and member icons) that this change does not touch."
     }
   ]
 }

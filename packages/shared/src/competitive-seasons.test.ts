@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import {
   COMPETITIVE_SEASON_ARTWORK,
+  COMPETITIVE_SEASON_IMAGE_TAG,
   COMPETITIVE_SEASON_LABELS,
   competitiveSeasonArtworkLabel,
   competitiveSeasonBannerPath,
@@ -62,7 +63,11 @@ test("a season without artwork shows the nearest earlier season's", () => {
       `${label} skips ${between.join(", ")}`,
     );
   }
-  assert.equal(competitiveSeasonImagePath("dusk"), "/assets/landing/comp-season-dusk.webp");
+  assert.match(COMPETITIVE_SEASON_IMAGE_TAG, /^\?v=[\w-]+$/);
+  assert.equal(
+    competitiveSeasonImagePath("dusk"),
+    `/assets/landing/comp-season-dusk.webp${COMPETITIVE_SEASON_IMAGE_TAG}`,
+  );
   assert.equal(competitiveSeasonBannerPath("dusk"), "/assets/landing/comp-season-dusk-banner.webp");
   assert.equal(competitiveSeasonBannerPath("dusk", "png"), "/assets/landing/comp-season-dusk-banner.png");
 });
