@@ -96,11 +96,25 @@
   margin: 0 auto var(--space-5);
 }
 
+/* A game's lines, its box's top and its awards' edge, are in the game's own colour (owner, 2026-12-02). */
 .season-rewards-game {
+  --season-game-line: var(--color-amber);
   min-width: 0;
   padding: var(--space-3) 0.6rem var(--space-4);
-  border-top: 3px solid var(--color-amber);
+  border-top: 3px solid var(--season-game-line);
   background: rgba(0, 0, 0, 0.5);
+}
+
+.season-rewards-game[data-game="msbl"] {
+  --season-game-line: var(--game-color-msbl);
+}
+
+.season-rewards-game[data-game="msc"] {
+  --season-game-line: var(--game-color-msc);
+}
+
+.season-rewards-game[data-game="sms"] {
+  --season-game-line: var(--game-color-sms);
 }
 
 .season-rewards-game-title {
@@ -158,7 +172,7 @@
   visibility: hidden;
 }
 
-/* An award: its name and value over its winners, in a field's dark box with the site's amber edge. */
+/* An award: its name and value over its winners, in a field's dark box with the game's coloured edge. */
 .season-rewards-awards {
   display: grid;
   gap: 0.3rem;
@@ -171,7 +185,7 @@
   display: grid;
   gap: 0.25rem;
   padding: 0.45rem 0.6rem;
-  border-left: 3px solid var(--color-amber);
+  border-left: 3px solid var(--season-game-line);
   background: rgba(0, 0, 0, 0.55);
 }
 
