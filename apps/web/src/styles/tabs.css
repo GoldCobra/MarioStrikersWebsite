@@ -276,8 +276,12 @@ body[data-subnav="off"] .page-content {
 }
 
 /* A leaning end: the window starts 0.82tu lower and leans 0.2376 across per unit down to the row's bottom (71tu), then
-   goes straight down into the band. Along it runs the game's slanted line, 7.2tu across at the top and 7tu where it
-   ends (69.69tu). */
+   goes straight down into the band. Along it runs the game's slanted line, 7.2tu across at the top. The game ends it
+   at 69.69tu, a step above the bottom of the line under the tabs; here it runs on at its slope down to that bottom
+   (71tu, 6.97tu across), so the two lines meet in a clean corner (owner, 2026-12-02). Where the slanted line crosses
+   the line under the tabs (64tu to 71tu), the texture leaves its place to that line, which browsers draw on whole
+   pixels while the slanted line's end is exact: the line under the tabs fills the end, so both end on the same row.
+   The cut-out reaches 1px further down, over the band's own texture, where that line may end. */
 .global-tab.is-active:first-child {
   clip-path: polygon(
     calc(16.68 * var(--tu)) calc(0.82 * var(--tu)),
@@ -294,8 +298,22 @@ body[data-subnav="off"] .page-content {
     calc(100% + 1px) -1px,
     calc(100% + 1px) calc(6.26 * var(--tu)),
     calc(22.6 * var(--tu)) calc(6.26 * var(--tu)),
-    calc(7.29 * var(--tu)) calc(69.69 * var(--tu)),
-    -1px calc(69.69 * var(--tu))
+    calc(6.97 * var(--tu)) calc(71 * var(--tu)),
+    -1px calc(71 * var(--tu))
+  );
+}
+
+.global-tab.is-active:first-child::before {
+  clip-path: polygon(
+    -1px -1px,
+    calc(100% + 1px) -1px,
+    calc(100% + 1px) calc(100% + 1px),
+    -1px calc(100% + 1px),
+    -1px calc(71 * var(--tu) + 1px),
+    calc(6.97 * var(--tu)) calc(71 * var(--tu) + 1px),
+    calc(6.97 * var(--tu)) calc(71 * var(--tu)),
+    calc(8.66 * var(--tu)) calc(64 * var(--tu)),
+    -1px calc(64 * var(--tu))
   );
 }
 
@@ -313,10 +331,24 @@ body[data-subnav="off"] .page-content {
   clip-path: polygon(
     -1px -1px,
     calc(100% + 1px) -1px,
-    calc(100% + 1px) calc(69.69 * var(--tu)),
-    calc(100% - 7.29 * var(--tu)) calc(69.69 * var(--tu)),
+    calc(100% + 1px) calc(71 * var(--tu)),
+    calc(100% - 6.97 * var(--tu)) calc(71 * var(--tu)),
     calc(100% - 22.6 * var(--tu)) calc(6.26 * var(--tu)),
     -1px calc(6.26 * var(--tu))
+  );
+}
+
+.global-tab.is-active:last-child::before {
+  clip-path: polygon(
+    -1px -1px,
+    calc(100% + 1px) -1px,
+    calc(100% + 1px) calc(64 * var(--tu)),
+    calc(100% - 8.66 * var(--tu)) calc(64 * var(--tu)),
+    calc(100% - 6.97 * var(--tu)) calc(71 * var(--tu)),
+    calc(100% - 6.97 * var(--tu)) calc(71 * var(--tu) + 1px),
+    calc(100% + 1px) calc(71 * var(--tu) + 1px),
+    calc(100% + 1px) calc(100% + 1px),
+    -1px calc(100% + 1px)
   );
 }
 
@@ -335,12 +367,31 @@ body[data-subnav="off"] .page-content {
   clip-path: polygon(
     -1px -1px,
     calc(100% + 1px) -1px,
-    calc(100% + 1px) calc(69.69 * var(--tu)),
-    calc(100% - 7.29 * var(--tu)) calc(69.69 * var(--tu)),
+    calc(100% + 1px) calc(71 * var(--tu)),
+    calc(100% - 6.97 * var(--tu)) calc(71 * var(--tu)),
     calc(100% - 22.6 * var(--tu)) calc(6.26 * var(--tu)),
     calc(22.6 * var(--tu)) calc(6.26 * var(--tu)),
-    calc(7.29 * var(--tu)) calc(69.69 * var(--tu)),
-    -1px calc(69.69 * var(--tu))
+    calc(6.97 * var(--tu)) calc(71 * var(--tu)),
+    -1px calc(71 * var(--tu))
+  );
+}
+
+.global-tab.is-active:only-child::before {
+  clip-path: polygon(
+    -1px -1px,
+    calc(100% + 1px) -1px,
+    calc(100% + 1px) calc(64 * var(--tu)),
+    calc(100% - 8.66 * var(--tu)) calc(64 * var(--tu)),
+    calc(100% - 6.97 * var(--tu)) calc(71 * var(--tu)),
+    calc(100% - 6.97 * var(--tu)) calc(71 * var(--tu) + 1px),
+    calc(100% + 1px) calc(71 * var(--tu) + 1px),
+    calc(100% + 1px) calc(100% + 1px),
+    -1px calc(100% + 1px),
+    -1px calc(71 * var(--tu) + 1px),
+    calc(6.97 * var(--tu)) calc(71 * var(--tu) + 1px),
+    calc(6.97 * var(--tu)) calc(71 * var(--tu)),
+    calc(8.66 * var(--tu)) calc(64 * var(--tu)),
+    -1px calc(64 * var(--tu))
   );
 }
 
