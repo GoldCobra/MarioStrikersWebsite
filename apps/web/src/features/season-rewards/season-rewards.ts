@@ -1,13 +1,70 @@
 // The season rewards page (docs/adr/0018): the season tab is the season picker, a dropdown of the completed seasons
 // (newest first, the newest chosen at first); the chosen season stands in the address (?season=<number>, history
-// entries for back and forward) and its rewards load below. A running season is never listed: the API knows
-// completed seasons only.
+// entries for back and forward) and its rewards load below, with a button that copies the season's own link. A running
+// season is never listed: the API knows completed seasons only.
 
 import { fetchJson } from "../../lib/api.ts";
 import { createDropdown } from "../../lib/dropdown.ts";
 import { markOwnRowWhenKnown } from "../leaderboards/row.ts";
 import { initTabStrip, type TabStrip } from "../tabs/tab-strip.ts";
-import { noteHtml, readSeason, readSeasonList, seasonHtml, seasonOptions, type SeasonSummary } from "./render.ts";
+import {
+  COPY_LINK_LABEL,
+  noteHtml,
+  readSeason,
+  readSeasonList,
+  seasonHtml,
+  seasonLink,
+  seasonOptions,
+  type SeasonSummary,
+} from "./render.ts";
+
+const COPY_FEEDBACK_MS = 2000;
+
+/**
+ * The rows the games share side by side (styles/season-rewards.css): their title, top 10, AWARDS heading, one row per
+ * award (every game lists the same awards) and their Strikers Titans.
+ */
+export function shareRows(games: HTMLElement): void {
+  const awardRows = games.querySelector(".season-rewards-awards")?.children.length ?? 0;
+  games.style.setProperty("--season-award-rows", String(awardRows));
+  games.style.setProperty("--season-award-block-rows", String(awardRows + 1));
+  games.style.setProperty("--season-game-rows", String(awardRows + 4));
+}
+
+/** The older way to copy, for a browser or frame that refuses the Clipboard API: a selected, hidden text field. */
+function copyBySelection(text: string): boolean {
+  const field = document.createElement("textarea");
+  field.value = text;
+  field.readOnly = true;
+  field.className = "season-rewards-copy-field";
+  document.body.append(field);
+  field.select();
+  let copied: boolean;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- still the one way to copy where the Clipboard API is refused
+    copied = document.execCommand("copy");
+  } catch {
+    copied = false;
+  }
+  field.remove();
+  return copied;
+}
+
+/** Copies the season's link; the button says whether it worked, then shows its label again. */
+async function copySeasonLink(button: HTMLButtonElement): Promise<void> {
+  const link = button.dataset.seasonLink ?? "";
+  let copied: boolean;
+  try {
+    await navigator.clipboard.writeText(link);
+    copied = true;
+  } catch {
+    copied = copyBySelection(link);
+  }
+  button.textContent = copied ? "Link copied" : "Copy failed";
+  window.setTimeout(() => {
+    button.textContent = COPY_LINK_LABEL;
+  }, COPY_FEEDBACK_MS);
+}
 
 const SEASON_PARAM = "season";
 const PICKER_ID = "season-rewards-season";
@@ -33,6 +90,10 @@ export async function initSeasonRewards(): Promise<void> {
   if (!root || !shell || !placeholder || !content) return;
   const panel: HTMLElement = content;
   const strip: TabStrip | null = initTabStrip(shell);
+  panel.addEventListener("click", (event) => {
+    const button = event.target instanceof Element ? event.target.closest(".season-rewards-copy") : null;
+    if (button instanceof HTMLButtonElement) void copySeasonLink(button);
+  });
 
   let seasons: SeasonSummary[];
   try {
@@ -62,13 +123,16 @@ export async function initSeasonRewards(): Promise<void> {
         `/api/season-rewards/${String(season.season_number)}`,
       );
       const rewards = readSeason(payload?.season);
-      html = rewards ? seasonHtml(rewards) : noteHtml("Season rewards could not be loaded.", true);
+      const link = seasonLink(window.location.origin, window.location.pathname, season.season_number);
+      html = rewards ? seasonHtml(rewards, link) : noteHtml("Season rewards could not be loaded.", true);
     } catch {
       html = noteHtml("Season rewards could not be loaded.", true);
     }
     if (current !== request) return;
     panel.innerHTML = html;
     panel.removeAttribute("aria-busy");
+    const games = panel.querySelector<HTMLElement>(".season-rewards-games");
+    if (games) shareRows(games);
     for (const top of panel.querySelectorAll<HTMLElement>(".season-rewards-top")) markOwnRowWhenKnown(top);
   }
 

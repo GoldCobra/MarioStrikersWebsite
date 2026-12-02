@@ -10,7 +10,11 @@ import {
 } from "@ms/shared/competitive-seasons";
 import { normalizeText } from "@ms/shared/text";
 import { toPositiveIntOrNull } from "../../lib/numbers.ts";
-import { SEASON_AWARD_DISPLAY_ORDER, formatSeasonAwardSeasonName } from "../players/season-awards.ts";
+import {
+  SEASON_AWARD_DISPLAY_ORDER,
+  SEASON_AWARD_NAMES,
+  formatSeasonAwardSeasonName,
+} from "../players/season-awards.ts";
 
 type Row = Record<string, unknown>;
 
@@ -36,6 +40,9 @@ export const SEASON_REWARDS_GAMES: readonly { readonly game: SeasonRewardsGame; 
 const TOP_10 = "TOP_10";
 const HIGHEST_RANK_NUMBER = 19;
 
+/** Every 1v1 award besides the top 10, in the profile's order: each game lists all of them, so an award keeps its line. */
+const ONE_VS_ONE_AWARDS = SEASON_AWARD_DISPLAY_ORDER.filter((code) => code !== TOP_10 && code !== "DUO_OF_THE_SEASON");
+
 /** A winner. A player who hides their stats (dbo.Player.HideStats) has neither id nor name here. */
 export interface RewardPlayer {
   readonly player_id: number | null;
@@ -55,9 +62,9 @@ export interface TopTenEntry {
 export interface SeasonAward {
   readonly code: string;
   readonly name: string;
-  /** futbot's value, e.g. "34 wins" or "212.50 ELO underdog". */
+  /** futbot's value, e.g. "34 wins" or "212.50 ELO underdog"; "" when nobody won the award. */
   readonly metric_label: string;
-  /** Several on a tie. */
+  /** Several on a tie; none when nobody won the award. */
   readonly winners: RewardPlayer[];
 }
 
@@ -136,22 +143,29 @@ function topTen(rows: readonly Row[]): TopTenEntry[] {
   return entries.sort((a, b) => a.position - b.position);
 }
 
-/** The awards besides the top 10, in the profile's order; tied winners share their award. */
+/**
+ * The awards besides the top 10, in the profile's order: every 1v1 award, one nobody won without winners, then any
+ * award the order does not know yet. Tied winners share their award.
+ */
 function seasonAwards(rows: readonly Row[]): SeasonAward[] {
-  const byCode = new Map<string, { code: string; name: string; metric_label: string; winners: RewardPlayer[] }>();
+  const byCode = new Map<string, { code: string; name: string; metric_label: string; winners: RewardPlayer[] }>(
+    ONE_VS_ONE_AWARDS.map((code) => [
+      code,
+      { code, name: SEASON_AWARD_NAMES[code] ?? code, metric_label: "", winners: [] },
+    ]),
+  );
   for (const row of rows) {
     const code = normalizeText(row.AwardCode);
     const player = rewardPlayer(row);
     if (!code || code === TOP_10 || !player) continue;
     let award = byCode.get(code);
     if (!award) {
-      award = {
-        code,
-        name: normalizeText(row.AwardName) || code,
-        metric_label: normalizeText(row.MetricLabel),
-        winners: [],
-      };
+      award = { code, name: code, metric_label: "", winners: [] };
       byCode.set(code, award);
+    }
+    if (!award.winners.length) {
+      award.name = normalizeText(row.AwardName) || award.name;
+      award.metric_label = normalizeText(row.MetricLabel);
     }
     award.winners.push(player);
   }

@@ -90,7 +90,6 @@
           <div class="dropdown global-tab is-active season-rewards-tab">
             <div id="season-rewards-season" class="dropdown-field" role="combobox" tabindex="0" aria-haspopup="listbox" aria-expanded="false" aria-controls="season-rewards-season-listbox" aria-labelledby="season-rewards-label season-rewards-season">
               <span class="dropdown-value">
-                <img class="season-rewards-option-banner" src="/assets/landing/comp-season-burst-banner.webp" width="939" height="400" alt="" aria-hidden="true" loading="lazy" data-fallback-src="/assets/landing/comp-season-burst-banner.png"/>
                 <span class="dropdown-text">
                   #text "Burst Season 2026"
                 </span>
@@ -99,13 +98,11 @@
             </div>
             <ul id="season-rewards-season-listbox" class="dropdown-list" role="listbox" tabindex="-1" popover="manual" aria-labelledby="season-rewards-label" hidden="">
               <li id="season-rewards-season-option-0" class="dropdown-option" role="option" aria-selected="true" data-index="0" data-value="1">
-                <img class="season-rewards-option-banner" src="/assets/landing/comp-season-burst-banner.webp" width="939" height="400" alt="" aria-hidden="true" loading="lazy" data-fallback-src="/assets/landing/comp-season-burst-banner.png"/>
                 <span class="dropdown-text">
                   #text "Burst Season 2026"
                 </span>
               </li>
               <li id="season-rewards-season-option-1" class="dropdown-option" role="option" aria-selected="false" data-index="1" data-value="0">
-                <img class="season-rewards-option-banner" src="/assets/landing/comp-season-chill-banner.webp" width="939" height="400" alt="" aria-hidden="true" loading="lazy" data-fallback-src="/assets/landing/comp-season-chill-banner.png"/>
                 <span class="dropdown-text">
                   #text "Chill Season 2025"
                 </span>
@@ -123,6 +120,9 @@
           <p class="season-rewards-dates">
             #text "Jun 25 – Sep 24, 2026"
           </p>
+          <button type="button" class="season-rewards-copy" data-season-link="http://127.0.0.1:8792/season-rewards?season=1">
+            #text "Copy link"
+          </button>
         </header>
         <div class="season-rewards-games">
           <section class="season-rewards-game" data-game="msbl" aria-labelledby="season-rewards-msbl-title">
@@ -132,7 +132,7 @@
                 #text "STRIKERS: BATTLE LEAGUE"
               </span>
             </h2>
-            <section class="season-rewards-section">
+            <section class="season-rewards-section season-rewards-top-section">
               <h3 class="season-rewards-section-title" id="season-rewards-msbl-top">
                 #text "TOP 10"
               </h3>
@@ -322,7 +322,7 @@
                 </article>
               </div>
             </section>
-            <section class="season-rewards-section">
+            <section class="season-rewards-section season-rewards-awards-section">
               <h3 class="season-rewards-section-title">
                 #text "AWARDS"
               </h3>
@@ -363,7 +363,7 @@
                       #text "BIGGEST UPSET"
                     </span>
                     <span class="season-rewards-award-value">
-                      #text "212.50 ELO underdog"
+                      #text "213 ELO underdog"
                     </span>
                   </span>
                   <span class="season-rewards-award-winners">
@@ -462,7 +462,7 @@
                 #text "STRIKERS CHARGED"
               </span>
             </h2>
-            <section class="season-rewards-section">
+            <section class="season-rewards-section season-rewards-top-section">
               <h3 class="season-rewards-section-title" id="season-rewards-msc-top">
                 #text "TOP 10"
               </h3>
@@ -651,7 +651,7 @@
                 </article>
               </div>
             </section>
-            <section class="season-rewards-section">
+            <section class="season-rewards-section season-rewards-awards-section">
               <h3 class="season-rewards-section-title">
                 #text "AWARDS"
               </h3>
@@ -692,7 +692,7 @@
                       #text "BIGGEST UPSET"
                     </span>
                     <span class="season-rewards-award-value">
-                      #text "164.75 ELO underdog"
+                      #text "165 ELO underdog"
                     </span>
                   </span>
                   <span class="season-rewards-award-winners">
