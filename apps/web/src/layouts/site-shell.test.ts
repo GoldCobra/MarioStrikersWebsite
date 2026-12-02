@@ -39,14 +39,17 @@ test("the active section and page are marked in the navigation", () => {
 });
 
 test("content tabs list visible leaves and skip leaderboards", () => {
-  const tabs = renderContentTabs(resolvePageState("msc-setup-guide"));
+  const tabs = renderContentTabs(resolvePageState("msc-recharged"));
   assert.match(tabs, /aria-label="MSC tabs"/);
   assert.match(
     tabs,
-    /<a class="global-tab is-active" href="\/msc-setup-guide" aria-label="Setup Guide" aria-current="page"><span class="global-tab-label">SETUP GUIDE<\/span><\/a>/,
+    /<a class="global-tab is-active" href="\/msc-recharged" aria-label="Recharged" aria-current="page"><span class="global-tab-label">RECHARGED<\/span><\/a>/,
   );
-  // The Wiimmfi page exists but has no tab.
-  assert.doesNotMatch(tabs, /wiimmfi/);
+  // The Setup Guide, Save Editor and Wiimmfi pages exist but have no tab; on them no tab is active.
+  assert.doesNotMatch(tabs, /setup-guide|save-editor|wiimmfi/);
+  const hiddenPage = renderContentTabs(resolvePageState("msc-save-editor"));
+  assert.match(hiddenPage, /href="\/msc-recharged"/);
+  assert.doesNotMatch(hiddenPage, /is-active|save-editor/);
   assert.equal(renderContentTabs(resolvePageState("msbl-elo1v1")), "");
   assert.equal(renderContentTabs(resolvePageState("games")), "");
 });
