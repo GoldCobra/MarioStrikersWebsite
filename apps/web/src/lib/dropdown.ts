@@ -35,6 +35,22 @@ export interface DropdownConfig {
   readonly onChange: (value: string) => void;
   /** More classes for the field, e.g. its width. */
   readonly className?: string;
+  /** The field's text while nothing is chosen yet (no option stands for the value), e.g. "Select season". */
+  readonly placeholder?: string;
+}
+
+/**
+ * What the field shows: the chosen option; while nothing is chosen, the placeholder, or else the first option (a list
+ * whose first option stands for none, like "No country").
+ */
+export function fieldOption(
+  options: readonly DropdownOption[],
+  value: string,
+  placeholder?: string,
+): DropdownOption | undefined {
+  const chosen = options.find((option) => option.value === value);
+  if (chosen) return chosen;
+  return placeholder ? { value: "", label: placeholder } : options[0];
 }
 
 export interface Dropdown {
@@ -164,7 +180,7 @@ export function createDropdown(config: DropdownConfig): Dropdown {
   const isOpen = (): boolean => !list.hidden;
 
   function renderValue(): void {
-    shown.innerHTML = contentOf(options.find((option) => option.value === value) ?? options[0]);
+    shown.innerHTML = contentOf(fieldOption(options, value, config.placeholder));
     items.forEach((item, index) => {
       item.setAttribute("aria-selected", options[index]?.value === value ? "true" : "false");
     });

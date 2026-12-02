@@ -26,11 +26,12 @@ player's awards as SEASON REWARDS (1v1 only).
   Competitive bar, without tabs. Its band is a page tab strip with one tab: the
   season picker, the shared dropdown (ADR 0010) in the active tab's look, the
   seasons by name (not a native select: its field is the tab, and its list keeps
-  the site's look). The newest completed season is chosen at first; another one
-  stands in the address (`?season=<number>`), with history entries for back and
-  forward. A button under the season's small banner and dates copies the
-  season's own link, which always names its number, so it keeps opening that
-  season once a newer one is finished (owner, 2026-12-02).
+  the site's look). Nothing is chosen and nothing loads until a season is
+  picked: the tab says SELECT SEASON (the dropdown's placeholder). The chosen
+  season stands in the address (`?season=<number>`, the newest's too), with
+  history entries for back and forward, so the address bar holds a link that
+  keeps opening that season once a newer one is finished; an address with a
+  season opens it at once (owner, 2026-12-02).
 - **Only completed seasons** (`LifecycleStatus = 'completed'`): the awards are
   final only then. The list never holds a running or ending season, and
   `GET /api/season-rewards/:season` answers 404 for one, as for any number it

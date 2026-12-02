@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { DROPDOWN_EDGE, DROPDOWN_GAP, DROPDOWN_MAX_HEIGHT, dropdownPlacement, typeaheadIndex } from "./dropdown.ts";
+import {
+  DROPDOWN_EDGE,
+  DROPDOWN_GAP,
+  DROPDOWN_MAX_HEIGHT,
+  dropdownPlacement,
+  fieldOption,
+  typeaheadIndex,
+} from "./dropdown.ts";
 
 // A field 24px tall in a window 800px tall; the list's own height is `content`.
 const field = (top: number) => ({ top, bottom: top + 24, viewport: 800 });
@@ -65,4 +72,15 @@ test("typing jumps to the next option with that start; options without a value a
   assert.equal(typeaheadIndex(OPTIONS, "e", 0), 4);
   assert.equal(typeaheadIndex(OPTIONS, "n", 0), -1);
   assert.equal(typeaheadIndex(OPTIONS, "", 0), -1);
+});
+
+test("the field shows the chosen option; before a choice the placeholder, without one the first option", () => {
+  const seasons = [
+    { value: "2", label: "Dusk Season 2026" },
+    { value: "1", label: "Burst Season 2026" },
+  ];
+  assert.equal(fieldOption(seasons, "1", "Select season")?.label, "Burst Season 2026");
+  assert.deepEqual(fieldOption(seasons, "", "Select season"), { value: "", label: "Select season" });
+  assert.equal(fieldOption(OPTIONS, "")?.label, OPTIONS[0]?.label);
+  assert.equal(fieldOption([], ""), undefined);
 });

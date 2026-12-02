@@ -330,6 +330,8 @@ const STATES: VisualState[] = [
   },
   { name: "placeholder-construction", path: "/tab-placeholder?state=construction", fullPage: true },
   { name: "placeholder-tba", path: "/tab-placeholder?state=tba", fullPage: true },
+  // A season's rewards load only once it is chosen; an address with the season opens them at once.
+  { name: "season-rewards-season", path: "/season-rewards?season=1", fullPage: true },
   {
     name: "nav-hover",
     path: "/competitive-rules",

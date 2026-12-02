@@ -56,7 +56,7 @@
   text-transform: uppercase;
 }
 
-/* The chosen season: its banner, small, over its dates and the button that copies its link. */
+/* The chosen season: its banner, small, over its dates. */
 .season-rewards-head {
   display: flex;
   flex-direction: column;
@@ -85,35 +85,6 @@
   font-size: clamp(0.85rem, 1.1vw, 1rem);
   letter-spacing: 0.05em;
   text-transform: uppercase;
-}
-
-/* Copies the season's own link (?season=<number>), which keeps opening this season once a newer one is finished. In
-   the second-level links' colours. */
-.season-rewards-copy {
-  margin-top: 0.55rem;
-  padding: 0.32rem 0.85rem;
-  border: 2px solid var(--color-amber);
-  background: var(--color-maroon);
-  color: var(--color-gold);
-  font-family: "ITC Grizzly", sans-serif;
-  font-size: 0.78rem;
-  letter-spacing: 0.04em;
-  line-height: 1;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-
-.season-rewards-copy:is(:hover, :focus-visible) {
-  background: var(--color-amber);
-  color: var(--color-maroon);
-}
-
-/* The hidden text field the copy fallback selects (season-rewards.ts). */
-.season-rewards-copy-field {
-  position: fixed;
-  top: 0;
-  left: -9999px;
-  opacity: 0;
 }
 
 /* The games: side by side in the site's order, stacked below 1000px. */

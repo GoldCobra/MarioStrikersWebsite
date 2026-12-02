@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { seasonAddress, seasonFromSearch } from "./season-rewards.ts";
+import { PICKER_PLACEHOLDER, seasonAddress, seasonFromSearch } from "./season-rewards.ts";
 import {
-  COPY_LINK_LABEL,
   HIDDEN_PLAYER_NAME,
   alignedGames,
   awardValue,
@@ -11,7 +10,6 @@ import {
   readSeasonList,
   seasonDates,
   seasonHtml,
-  seasonLink,
   seasonOptions,
 } from "./render.ts";
 
@@ -28,7 +26,6 @@ const burst = {
 const player = (playerId: number, name: string) => ({ player_id: playerId, name, hidden: false });
 const hidden = { player_id: null, name: "", hidden: true };
 const unawarded = (code: string, name: string) => ({ code, name, metric_label: "", winners: [] });
-const LINK = "https://mariostrikers.gg/season-rewards?season=1";
 
 test("the season list keeps the API's order, leaves out what it cannot read and shows names only", () => {
   const seasons = readSeasonList([
@@ -96,10 +93,10 @@ test("each game shows its top 10 as leaderboard rows, its awards and its Titans;
     ],
   });
   assert.ok(season);
-  const html = seasonHtml(season, LINK);
+  const html = seasonHtml(season);
   assert.match(
     html,
-    /^<header class="season-rewards-head"><img class="season-rewards-banner" src="\/assets\/landing\/comp-season-burst-banner\.webp" width="939" height="400" alt="Burst Season 2026" data-fallback-src="\/assets\/landing\/comp-season-burst-banner\.png"><p class="season-rewards-dates">Jun 2 – Sep 2, 2026<\/p><button type="button" class="season-rewards-copy" data-season-link="https:\/\/mariostrikers\.gg\/season-rewards\?season=1">Copy link<\/button><\/header>/,
+    /^<header class="season-rewards-head"><img class="season-rewards-banner" src="\/assets\/landing\/comp-season-burst-banner\.webp" width="939" height="400" alt="Burst Season 2026" data-fallback-src="\/assets\/landing\/comp-season-burst-banner\.png"><p class="season-rewards-dates">Jun 2 – Sep 2, 2026<\/p><\/header>/,
   );
   // The games in the site's order, each named like its second-level link.
   assert.deepEqual(
@@ -142,7 +139,6 @@ test("each game shows its top 10 as leaderboard rows, its awards and its Titans;
     sms,
     /<li class="season-rewards-award is-unawarded"><span class="season-rewards-award-head"><span class="season-rewards-award-name">BIGGEST UPSET<\/span><\/span><span class="season-rewards-award-winners">–<\/span><\/li>/,
   );
-  assert.equal(COPY_LINK_LABEL, "Copy link");
 });
 
 test("every game lists the same awards in the same order", () => {
@@ -166,14 +162,11 @@ test("every game lists the same awards in the same order", () => {
   );
 });
 
-test("the address carries a season other than the newest; the copied link always names its season", () => {
+test("a chosen season always stands in the address with its number; before a choice the tab asks for one", () => {
   const dusk = { ...burst, season_number: 2, display_name: "Dusk Season 2026" };
-  assert.equal(seasonAddress("/season-rewards", dusk, dusk), "/season-rewards");
-  assert.equal(seasonAddress("/season-rewards", burst, dusk), "/season-rewards?season=1");
-  assert.equal(
-    seasonLink("https://mariostrikers.gg", "/season-rewards", 2),
-    "https://mariostrikers.gg/season-rewards?season=2",
-  );
+  assert.equal(seasonAddress("/season-rewards", dusk), "/season-rewards?season=2");
+  assert.equal(seasonAddress("/season-rewards", burst), "/season-rewards?season=1");
+  assert.equal(PICKER_PLACEHOLDER, "Select season");
   assert.equal(seasonFromSearch("?season=1"), 1);
   assert.equal(seasonFromSearch("?season=0"), 0);
   assert.equal(seasonFromSearch("?season=-1"), null);
