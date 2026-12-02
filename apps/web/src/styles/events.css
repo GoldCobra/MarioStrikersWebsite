@@ -9,11 +9,12 @@
   padding-top: 0;
 }
 
-/* The game's ball in place of the rank, as tall as the rank's digits. */
+/* The game's ball in place of the rank, centred where the rank's digits stand, as large as the players list's balls
+   (32u, owner 2026-12-02). */
 .events-game-ball {
   display: block;
-  height: 100%;
-  aspect-ratio: 1;
+  width: calc(32 * var(--u));
+  height: calc(32 * var(--u));
   object-fit: contain;
 }
 

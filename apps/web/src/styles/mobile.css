@@ -88,7 +88,14 @@
     gap: 10px;
   }
 
+  /* The countdown's lift (landing.css) with this headline's own size and the countdown's 4px transform. */
   .landing-club-text-block {
+    --landing-countdown-size: calc(clamp(0.62rem, 2.7vw, 0.82rem) + 1px);
+    --landing-countdown-gap: clamp(0.42rem, 2vw, 0.72rem);
+    --landing-countdown-lift: calc(
+      0.7575em - 0.2155 * (clamp(0.74rem, 1.12vw, 1.12rem) + 6px) - 4px - var(--landing-countdown-gap)
+    );
+    --landing-line-start: clamp(0.08rem, 0.45vw, 0.22rem);
     width: min(92vw, 340px);
     max-width: calc(100vw - 1.5rem);
     padding-left: clamp(1.25rem, 5vw, 2rem);
@@ -99,15 +106,14 @@
     font-size: calc(clamp(0.74rem, 1.12vw, 1.12rem) + 6px);
   }
 
-  .landing-club-countdown.landing-season-countdown {
-    margin: clamp(0.42rem, 2vw, 0.72rem) 0 0 clamp(0.08rem, 0.45vw, 0.22rem);
+  .landing-club-countdown.landing-season-countdown,
+  .landing-club-text-block > :is(.landing-club-rule, .landing-club-link) {
     transform: translate(5px, 4px);
   }
 
   .landing-club-countdown {
     flex-wrap: nowrap;
     gap: clamp(0.14rem, 1vw, 0.28rem);
-    font-size: calc(clamp(0.62rem, 2.7vw, 0.82rem) + 1px);
     white-space: nowrap;
   }
 
@@ -552,7 +558,14 @@
     font-size: calc(clamp(0.52rem, 2.35vw, 0.66rem) + 1px);
   }
 
+  /* The countdown's lift with this headline's size and line height (1.02) and the countdown's 5px transform. */
   .landing-club-text-block {
+    --landing-countdown-size: calc(clamp(0.58rem, 2.8vw, 0.72rem) + 1px);
+    --landing-countdown-gap: clamp(0.22rem, 1vw, 0.38rem);
+    --landing-countdown-lift: calc(
+      0.7575em - 0.1755 * clamp(0.79rem, 3.75vw, 0.95rem) - 5px - var(--landing-countdown-gap)
+    );
+    --landing-line-start: clamp(0.62rem, 2.45vw, 0.86rem);
     width: min(74vw, 285px);
     margin-top: clamp(0.95rem, 4.4vw, 1.28rem);
     padding-left: clamp(0.9rem, 3.8vw, 1.25rem);
@@ -564,13 +577,12 @@
     line-height: 1.02;
   }
 
-  .landing-club-countdown.landing-season-countdown {
-    margin: clamp(0.22rem, 1vw, 0.38rem) 0 0 clamp(0.62rem, 2.45vw, 0.86rem);
+  .landing-club-countdown.landing-season-countdown,
+  .landing-club-text-block > :is(.landing-club-rule, .landing-club-link) {
     transform: translate(6px, 5px);
   }
 
   .landing-club-countdown {
-    font-size: calc(clamp(0.58rem, 2.8vw, 0.72rem) + 1px);
     gap: 0.14rem;
   }
 

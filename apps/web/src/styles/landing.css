@@ -50,7 +50,17 @@ body[data-page="index"] .page-content {
   pointer-events: none;
 }
 
+/* The lines below the headline, sized by the countdown's type: the countdown's size, its gap below the headline, how
+   far it then moves up and where the lines start (the breakpoints set their own). The gap keeps the block's height,
+   so the headline stays where it is; the move puts the countdown's capitals 1.3 cap heights below the headline's
+   baseline, as in the game's Strikers Club box (ITC Grizzly: cap height 0.703em, ascent 0.963em, descent 0.294em;
+   here the headline is 5px larger than the countdown). */
 .landing-club-text-block {
+  --landing-countdown-size: calc(clamp(0.78rem, 1.28vw, 1.26rem) + 2px);
+  --landing-countdown-gap: clamp(0.9rem, 2.4vw, 1.7rem);
+  --landing-countdown-lift: calc(0.542em - 1px - var(--landing-countdown-gap));
+  --landing-line-start: clamp(1.35rem, 4.2vw, 2.8rem);
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -77,10 +87,13 @@ body[data-page="index"] .page-content {
 }
 
 .landing-club-countdown.landing-season-countdown {
-  margin: clamp(0.9rem, 2.4vw, 1.7rem) 0 0 clamp(1.35rem, 4.2vw, 2.8rem);
+  position: relative;
+  top: var(--landing-countdown-lift);
+  margin: var(--landing-countdown-gap) 0 0 var(--landing-line-start);
 }
 
-.landing-club-countdown {
+.landing-club-countdown,
+.landing-club-link {
   display: inline-flex;
   align-items: baseline;
   justify-content: flex-start;
@@ -90,12 +103,51 @@ body[data-page="index"] .page-content {
   margin: 0;
   color: #fff;
   font-family: "ITC Grizzly", sans-serif;
-  font-size: calc(clamp(0.78rem, 1.28vw, 1.26rem) + 2px);
+  font-size: var(--landing-countdown-size);
   letter-spacing: 0;
   line-height: 1.05;
   text-shadow: none;
   filter: drop-shadow(-3px 2px 0 #000);
   text-transform: uppercase;
+}
+
+/* Under the countdown, as in the game's Strikers Club box (owner, 2026-12-02): the grey line (the game's YellowBoxLine
+   texture, white at 15 %), its middle 1.4 cap heights below the countdown's baseline, then the box's link to its
+   pages, its capitals 1.95 cap heights below the line. Every text line starts as far from the box's slanted edge as
+   the countdown: the edge leans 0.43 across per unit down, and the link is 3.06em lower. Both take no room in the
+   box, so the headline stays where it is. */
+.landing-club-text-block > :is(.landing-club-rule, .landing-club-link) {
+  position: absolute;
+  margin: 0 0 0 var(--landing-line-start);
+  font-size: var(--landing-countdown-size);
+}
+
+.landing-club-rule {
+  top: calc(100% + var(--landing-countdown-lift) + 0.643em);
+  width: 19em;
+  height: calc(19em / 62.86);
+  background: rgb(255 255 255 / 0.15);
+  -webkit-mask-image: url("../assets/landing/box-line.png");
+  mask-image: url("../assets/landing/box-line.png");
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+}
+
+.landing-club-link {
+  display: block;
+  top: calc(100% + var(--landing-countdown-lift) + 2.008em);
+  translate: 1.315em 0;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  text-decoration: none;
+  pointer-events: auto;
+}
+
+/* The page it opens in the headline's gold (owner, 2026-12-02); hover and focus turn the whole link gold. */
+.landing-club-link-target,
+.landing-club-link:hover,
+.landing-club-link:focus-visible {
+  color: var(--color-gold);
 }
 
 .landing-countdown-prefix {
