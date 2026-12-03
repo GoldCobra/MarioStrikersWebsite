@@ -240,7 +240,7 @@
                 </li>
                 #text "\n    "
                 <li>
-                  #text "Make your online profile, best with Connect Discord (see "
+                  #text "Make your online profile with Connect Discord, recommended (see "
                   <a class="cr-link" href="#guide-profile">
                     #text "Your Online Profile"
                   </a>
