@@ -102,8 +102,17 @@
     transform: translate(clamp(-14px, -2vw, -8px), clamp(-12px, -1.8vw, -8px));
   }
 
+  /* The box lines' text shadows grow with their type, as at full size (owner, 2026-12-03): there they are 3px across
+     and 3px (headline, 27.16px) or 2px (countdown and link, 22.16px) down. Fixed pixels gave a phone's smaller type a
+     shadow almost twice as heavy, and heavier on the lines than on the headline. */
   .landing-club-headline {
     font-size: calc(clamp(0.74rem, 1.12vw, 1.12rem) + 6px);
+    filter: drop-shadow(-0.1105em 0.1105em 0 #000);
+  }
+
+  .landing-club-countdown,
+  .landing-club-link-label {
+    filter: drop-shadow(-0.1354em 0.0903em 0 #000);
   }
 
   .landing-club-countdown.landing-season-countdown,
