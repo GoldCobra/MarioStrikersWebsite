@@ -448,16 +448,33 @@ test("the ladder, and a report, as the routes answer them", () => {
   assert.throws(() => toRanksResponse(LADDER.slice(1)), /no active rank 0/);
 
   const report = parseMatchReport(VALID, NOW);
-  assert.deepEqual(toReportResponse({ ...report, status: "pending", receivedAt: new Date(NOW), processedAt: null }), {
+  const pending = {
+    ...report,
+    status: "pending" as const,
+    receivedAt: new Date(NOW),
+    processedAt: null,
+    rejectReason: null,
+  };
+  assert.deepEqual(toReportResponse(pending), {
     match_id: "wfc-2026-11-27:000123",
     environment: "live",
     status: "pending",
     played_at: "2026-11-27T17:54:11.000Z",
     received_at: "2026-11-27T18:00:00.000Z",
     processed_at: null,
+    reject_reason: null,
     player1: { discord_id: ALICE, score: 2 },
     player2: { discord_id: BOB, score: 1 },
   });
+  const processedAt = new Date(NOW + 61_000);
+  const rejected = toReportResponse({ ...pending, status: "rejected", processedAt, rejectReason: "player_not_found" });
+  assert.equal(rejected.status, "rejected");
+  assert.equal(rejected.processed_at, "2026-11-27T18:01:01.000Z");
+  assert.equal(rejected.reject_reason, "player_not_found");
+  assert.equal(
+    toReportResponse({ ...pending, status: "rated", processedAt, rejectReason: "stale" }).reject_reason,
+    null,
+  );
 });
 
 test("the memory store lists the ranks in order and finds players through its lookup", async () => {

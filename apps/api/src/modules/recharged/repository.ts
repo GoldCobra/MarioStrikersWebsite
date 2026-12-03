@@ -3,7 +3,8 @@
 // dbo.PlayerRechargedTitle, read like the profile reads its own (players/repository.ts PROFILE_TITLES,
 // titles/availability.ts decides what shows); a pick in Recharged writes it and the website's dbo.PlayerActiveTitle in
 // one transaction that locks the player first, as the profile editor's save does (profile/repository.ts). The match
-// reports live in rocci121_toby.ExternalMatchReport. The API writes and reads only its live reports (Environment
+// reports live in rocci121_toby.ExternalMatchReport; futbot rates the pending ones and closes each as rated or
+// rejected (RejectReason), which the API reads back. The API writes and reads only its live reports (Environment
 // 'live'); the test phase's reports (27-28 Nov 2026) stay there as 'test', which can never be rated. A report is stored
 // in one batch that first locks its match id's key range (UPDLOCK, HOLDLOCK), so two deliveries of the same report
 // wait for each other and the second finds the first; the unique constraint UQ_ExternalMatchReport_Match stays the
@@ -37,7 +38,7 @@ const REPORT_COLUMNS = sql.raw(
   "ExternalMatchId AS match_id, PlayedAtUtc AS played_at, " +
     "Player1DiscordId AS player1_discord_id, Player1Score AS player1_score, " +
     "Player2DiscordId AS player2_discord_id, Player2Score AS player2_score, " +
-    "Status AS status, ReceivedAtUtc AS received_at, ProcessedAtUtc AS processed_at",
+    "Status AS status, ReceivedAtUtc AS received_at, ProcessedAtUtc AS processed_at, RejectReason AS reject_reason",
 );
 
 const REPORT_STATUSES: readonly ReportStatus[] = ["pending", "rated", "rejected"];
@@ -89,6 +90,7 @@ interface ReportRecord extends Row {
   status: string;
   received_at: Date;
   processed_at: Date | null;
+  reject_reason: string | null;
 }
 
 interface SavedReportRecord extends ReportRecord {
@@ -108,14 +110,16 @@ function toStatus(value: unknown): ReportStatus {
 }
 
 function toStoredReport(record: ReportRecord): StoredMatchReport {
+  const status = toStatus(record.status);
   return {
     matchId: record.match_id,
     playedAt: toDate(record.played_at),
     player1: { discordId: record.player1_discord_id, score: record.player1_score },
     player2: { discordId: record.player2_discord_id, score: record.player2_score },
-    status: toStatus(record.status),
+    status,
     receivedAt: toDate(record.received_at),
     processedAt: record.processed_at ? toDate(record.processed_at) : null,
+    rejectReason: status === "rejected" ? (record.reject_reason ?? null) : null,
   };
 }
 

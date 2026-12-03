@@ -1,8 +1,9 @@
 # 0016: The Recharged API gives the Recharged WFC server MSC rated, behind keys
 
 Status: accepted (2026-11-27), amended 2026-11-28 (the Recharged login,
-[ADR 0017](0017-everyone-who-logs-in-gets-a-profile.md); live keys only) and
-2026-11-29 (the player's title; the title pick in Recharged)
+[ADR 0017](0017-everyone-who-logs-in-gets-a-profile.md); live keys only),
+2026-11-29 (the player's title; the title pick in Recharged) and 2026-12-03
+(futbot rates the reports)
 
 ## Context
 
@@ -35,7 +36,7 @@ by Discord id, and the rank ladder is not served at all.
   first two days are gone; their reports stay in the table as `test`, which a
   check constraint ties to the `test` environment so they can never be rated,
   and the API no longer reads them.
-- **Reports are stored, not rated**, in `rocci121_toby.ExternalMatchReport`
+- **Reports are stored** in `rocci121_toby.ExternalMatchReport`
   (additive; created 2026-11-27 by a one-off checked migration, deleted once
   applied as ADR 0014 says). Its checks allow MSC 1v1 only, no draw, two
   different Discord ids in `dbo.Player.DiscordID`'s collation and the API's
@@ -66,14 +67,25 @@ by Discord id, and the rank ladder is not served at all.
   checked migration created the table and copied every selected title Recharged
   showed, so nothing changed for anyone at the switch; it was deleted once
   applied, as ADR 0014 says.
-- **futbot stays the only writer of ratings.** Rating the stored reports (the way
-  `/report1v1` does), the hard reset and switching futbot's MSC queue off come
-  later, planned with the Recharged team.
+- **futbot rates the reports** (since 2026-12-03, futbot
+  `services/rechargedReports.js`) and stays the only writer of ratings. On its
+  minute tick, right after the season transitions, each pending report becomes
+  a completed rated MSC 1v1 match, as a queue match does (MatchCode
+  `recharged:<Id>`; ELO, placement, rank, season rewards, the Discord rank role
+  and the legacy mirror for WHR). It counts in the season in which it was
+  played, while that season is not finalized. A RANKED match is one game,
+  first to 10 goals (owner, 2026-12-03): it counts as a 1-0 win, and the goals
+  stay in the report. Each report is closed once, as `rated` (with its
+  `RatedMatchId`) or `rejected` with a reason (`season_closed`;
+  `player_not_found` after 24 hours), which `GET /matches` shows. futbot's own
+  MSC queue is off since 2026-12-02; MSC 1v1 started again from the starting
+  ELO for everyone in Chill Season 2026, the hard reset at the switch (owner,
+  2026-11-27 and 2026-12-03).
 
 ## Consequences
 
-- Until that step a report changes no rating and posts nothing to Discord; the
-  API only reads futbot's tables.
+- A report changes ratings only through futbot, which posts nothing to Discord
+  for it but the rank role; the API only reads futbot's tables.
 - futbot's `RatedMatch.MatchCode` holds 24 characters, so the rating step names
   a match after the report's `Id` (`recharged:<Id>`), not after the outside id.
 - futbot's `CompetitivePlayerRating.PlacementPlayed` (TINYINT) stops counting
