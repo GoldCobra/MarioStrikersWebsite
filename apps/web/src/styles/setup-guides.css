@@ -20,6 +20,19 @@
   content: none;
 }
 
+/* Links to YouTube videos and playlists lead with the game's video icon (global/icon_Video, cropped to the icon,
+   55 x 34) in its own colours (owner, 2026-12-03): 0.95em tall (1.3 cap heights), level with the capitals, 0.3em
+   before the text. As the link's background it stays with the link's first word when the line wraps. Reporter Bold
+   (ascent 1.013em, descent 0.236em, cap height 0.734em) puts the capitals' middle 0.0215em below the box's. */
+.cr-link:is([href*="youtube.com/watch"], [href*="youtube.com/playlist"], [href*="youtube.com/shorts/"], [href*="youtu.be/"]) {
+  --cr-video-icon-height: 0.95em;
+  padding-left: calc(var(--cr-video-icon-height) * 55 / 34 + 0.3em);
+  background-image: url("../assets/ui/video.webp");
+  background-position: left calc(50% + 0.0215em);
+  background-size: auto var(--cr-video-icon-height);
+  background-repeat: no-repeat;
+}
+
 .cr-link-preserve-case {
   text-transform: none;
 }
