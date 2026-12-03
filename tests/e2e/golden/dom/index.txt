@@ -104,7 +104,9 @@
           <span class="landing-club-rule" aria-hidden="true"/>
           #text "\n          "
           <a class="landing-club-link" href="/competitive-leaderboards">
-            #text "GO TO LEADERBOARDS"
+            <span class="landing-club-link-label">
+              #text "GO TO LEADERBOARDS"
+            </span>
           </a>
           #text "\n        "
         </div>
@@ -173,7 +175,9 @@
           <span class="landing-club-rule" aria-hidden="true"/>
           #text "\n          "
           <a class="landing-club-link" href="/msbl-striker-clubs">
-            #text "GO TO STRIKER CLUBS"
+            <span class="landing-club-link-label">
+              #text "GO TO STRIKER CLUBS"
+            </span>
           </a>
           #text "\n        "
         </div>
