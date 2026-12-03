@@ -732,15 +732,11 @@
                 </li>
                 #text "\n    "
                 <li>
-                  #text "LEADERBOARD: the RANKED leaderboard of the season and of today."
+                  #text "LEADERBOARD: the RANKED leaderboard of the season."
                 </li>
                 #text "\n    "
                 <li>
                   #text "TOURNAMENT: the tournaments you can join."
-                </li>
-                #text "\n    "
-                <li>
-                  #text "WII ONLINE (LEGACY): the game's original online mode with friend codes, as on the Wii."
                 </li>
                 #text "\n    "
               </ul>
@@ -889,7 +885,7 @@
               </h3>
               #text "\n    "
               <p>
-                #text "Open ONLINE > QUICK PLAY and click RANKED MATCH. Next to it you see the name of the rules RANKED plays by: official rules, the same for everyone. The game searches for an opponent and goes straight to the draft. The player with the lower ELO plays at home and drafts first."
+                #text "Open ONLINE > QUICK PLAY and click RANKED MATCH. RANKED plays by official rules, the same for everyone: one game (best of 1), first to 10 goals. This format has proven itself in the community over the last 20 years: without a clock, nobody can stall for time. The game searches for an opponent and goes straight to the draft. The player with the lower ELO plays at home and drafts first."
               </p>
               #text "\n    "
               <p>
