@@ -456,7 +456,7 @@
     },
     {
       "screenshots": ["pages/msc-recharged-guide-*"],
-      "reason": "Owner 2026-12-03: a new page, /msc-recharged-guide, the complete guide for Recharged (install, controls, online profile, friends and private matches, RANKED with ranks and the competitive ranks graphic, titles, tournaments, replays, help), written new in the MSC setup guide's markup (header, table of contents box, one content box per section) and without a tab, like the hidden MSC setup guide. The reference has no such page, so it renders the not-found page there. Every other page is unchanged."
+      "reason": "Owner 2026-12-03: a new page, /msc-recharged-guide, the complete guide for Recharged (install with the systems' brand icons after their headings, controls, online profile, friends and private matches, RANKED with ranks and the competitive ranks graphic at up to 640px, titles, tournaments, replays, help), written new in the MSC setup guide's markup (header, table of contents box, one content box per section) and without a tab, like the hidden MSC setup guide. The reference has no such page, so it renders the not-found page there. Every other page is unchanged."
     },
     {
       "screenshots": ["pages/msc-setup-guide-*", "pages/msc-competitiverules-*"],

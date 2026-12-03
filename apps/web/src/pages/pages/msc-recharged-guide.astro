@@ -1,5 +1,6 @@
 ---
 import SiteLayout from "../../layouts/SiteLayout.astro";
+import { brandIconSvg } from "../../layouts/brand-icons.ts";
 ---
 <SiteLayout slug="msc-recharged-guide" mainClass="competitive-rules-page setup-guide-page">
     <section id="msc-recharged-guide-root" aria-label="Recharged guide">
@@ -84,20 +85,20 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
     <li>Linux: the file ending in linux-x86_64.tar.gz</li>
     <li>Steam Deck: the file ending in steamdeck-x86_64.tar.gz (not the Linux one)</li>
     </ul>
-    <h3>3.2 Windows</h3>
+    <h3>3.2 Windows<Fragment set:html={brandIconSvg("Windows", "setup-guide-os-icon")} /></h3>
     <ol>
     <li>Right-click the .zip file, choose Extract All and unpack it into a folder of its own that you can write to, for example Documents\Games\Recharged. Avoid Program Files: Recharged keeps its settings, saves and updates in its own folder.</li>
     <li>Open the folder and double-click recharged.exe.</li>
     <li>If Windows shows "Windows protected your PC", click More info, then Run anyway. Recharged is not signed, so Windows asks once.</li>
     </ol>
-    <h3>3.3 macOS</h3>
+    <h3>3.3 macOS<Fragment set:html={brandIconSvg("Apple", "setup-guide-os-icon")} /></h3>
     <ol>
     <li>Double-click the .dmg file and drag Recharged onto the Applications folder.</li>
     <li>Start it the first time from Finder: Applications &gt; Recharged &gt; Recharged.app. When macOS asks whether to open an app from the internet, choose Open.</li>
     <li>If Recharged asks to Allow and restart, allow it: it then starts again from its folder.</li>
     </ol>
     <p class="cr-note">Gamepads and Wii Remotes need one more permission: System Settings &gt; Privacy &amp; Security &gt; Input Monitoring, then switch on Recharged.</p>
-    <h3>3.4 Linux</h3>
+    <h3>3.4 Linux<Fragment set:html={brandIconSvg("Linux", "setup-guide-os-icon")} /></h3>
     <ol>
     <li>Unpack the .tar.gz file: right-click it and choose Extract in your file manager, or run this in a terminal:</li>
     </ol>
@@ -106,7 +107,7 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
     <li>Rename the new folder to something short, like recharged.</li>
     <li>Open the folder and double-click recharged, or run ./recharged in a terminal. If it does not start, make it executable first with chmod +x recharged.</li>
     </ol>
-    <h3>3.5 Steam Deck</h3>
+    <h3>3.5 Steam Deck<Fragment set:html={brandIconSvg("Steam Deck", "setup-guide-os-icon")} /></h3>
     <ol>
     <li>Switch to Desktop Mode: STEAM button &gt; Power &gt; Switch to Desktop.</li>
     <li>Download the file ending in steamdeck-x86_64.tar.gz and extract it to /home/deck/Games/recharged. Copy your game file into a folder called game inside it.</li>
@@ -223,7 +224,7 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
     <h3>7.2 Challenge a Friend</h3>
     <ol>
     <li>In PRIVATE MATCH, click a friend who is online, then CHALLENGE.</li>
-    <li>Choose the rules: start from a preset, such as Casual, and change what you like: the series (1, 3, 5 or 7 games), win by time or by goals, the stadium and the cheats.</li>
+    <li>Choose the rules: start from a preset and change what you like: the series (1, 3, 5 or 7 games), win by time or by goals, the stadium and the cheats.</li>
     <li>Click SEND CHALLENGE.</li>
     <li>Your friend gets the challenge over their game, or in the launcher, and accepts it. Both games go straight to the captain draft. As the challenger, you picked the stadium and you draft first.</li>
     </ol>
@@ -239,19 +240,19 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
     <div class="content-box-content">
     <h2 id="guide-ranked">8. RANKED, Ranks and Titles</h2>
     <h3>8.1 Play RANKED</h3>
-    <p>Open ONLINE &gt; QUICK PLAY and click RANKED MATCH. Next to it you see the rules RANKED plays by, for example Competitive: official rules, the same for everyone. The game searches for an opponent and goes straight to the draft. The player with the lower ELO plays at home and drafts first.</p>
+    <p>Open ONLINE &gt; QUICK PLAY and click RANKED MATCH. Next to it you see the name of the rules RANKED plays by: official rules, the same for everyone. The game searches for an opponent and goes straight to the draft. The player with the lower ELO plays at home and drafts first.</p>
     <p>Every RANKED match counts for your rank on mariostrikers.gg.</p>
     <p class="setup-guide-warning"><img class="setup-guide-warning-icon" src="/assets/text-boxes/ex-mark.png" width="35" height="100" alt="Warning">RANKED needs Discord. Without it, RANKED MATCH is grey: connect Discord on the launcher's Online player profile page.</p>
     <h3>8.2 ELO and Ranks</h3>
     <p>Your rating is your ELO. Everyone starts at 500. A win raises it and a loss lowers it, and beating a stronger player brings more.</p>
     <p>Your first 5 RANKED matches of a season are placement matches: until you have played them, you show as Unranked (1/5), (2/5) and so on. Then your ELO gives you your rank:</p>
-    <figure class="setup-guide-media"><img loading="lazy" decoding="async" src="/assets/setup-guides/msc/competitive-ranks.webp" width="1274" height="720" alt="The competitive ranks from Bronze I to III over Silver, Gold, Platinum, Diamond and Master to Strikers Titan"></figure>
+    <figure class="setup-guide-media"><img class="setup-guide-image-medium" loading="lazy" decoding="async" src="/assets/setup-guides/msc/competitive-ranks.webp" width="1274" height="720" alt="The competitive ranks from Bronze I to III over Silver, Gold, Platinum, Diamond and Master to Strikers Titan"></figure>
     <p>Bronze, Silver, Gold, Platinum, Diamond and Master each have three steps, I, II and III. Strikers Titan is the top rank.</p>
     <h3>8.3 Seasons and Leaderboards</h3>
-    <p>RANKED runs in seasons of three months. The current season, Chill Season 2026, runs until March 3, 2027. When a season ends, players earn rewards for the rank they reached, and the best players get season awards (see <a class="cr-link" href="/season-rewards">Season Rewards</a>).</p>
+    <p>RANKED runs in seasons of three months. When a season ends, players earn rewards for the rank they reached, and the best players get season awards (see <a class="cr-link" href="/season-rewards">Season Rewards</a>).</p>
     <p>Your rank shows under your Mii in the game's online menu. The leaderboard is in ONLINE &gt; LEADERBOARD and on the <a class="cr-link" href="/msc-elo1v1">MSC 1v1 ELO leaderboard</a>.</p>
     <h3>8.4 Player Titles</h3>
-    <p>A title is a short tag shown with your name: in the draft, in RANKED and on your player page. Every player can use the Free Titles; the others are earned, for example by reaching Strikers Titan in a season or by winning tournaments such as Hot Friday.</p>
+    <p>A title is a short tag shown with your name: in the draft, in RANKED and on your player page. Every player can use the Free Titles. Reaching the highest rank, taking part in tournaments and events or winning them can grant you exclusive titles to flex with, and not everybody will have them.</p>
     <p>Choose your title in Recharged or on your profile on mariostrikers.gg (log in with Discord). Recharged shows the titles of Mario Strikers Charged and the Free Titles; titles of the other Strikers games show only on the website and on Discord.</p>
     </div>
     </div>
@@ -311,7 +312,7 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
     <li>I cannot challenge a player: you can only challenge friends who have Recharged open and are not in a match.</li>
     <li>No sound: press F1 and check OPTIONS &gt; SETTINGS &gt; SOUND, with Mute and the sound levels.</li>
     </ul>
-    <h3>11.2 Get Help</h3>
+    <h3>11.2 Need Help?</h3>
     <ul class="cr-list">
     <li>Ask the community on the <a class="cr-link" href="https://discord.gg/de2YaWg" target="_blank" rel="noopener noreferrer">Mario Strikers Discord</a>.</li>
     <li>Found a bug? Open an <a class="cr-link" href="https://github.com/previouslevelgames/recharged/issues" target="_blank" rel="noopener noreferrer">issue on GitHub</a> and attach the file logs/recharged.log from your Recharged folder.</li>

@@ -72,6 +72,12 @@
   max-width: 50%;
 }
 
+/* A wide picture shown smaller on wide screens (owner, 2026-12-03: the Recharged guide's ranks graphic), full
+   width on phones. */
+.setup-guide-media .setup-guide-image-medium {
+  width: min(100%, 640px);
+}
+
 .setup-guide-media .setup-guide-logo {
   width: min(100%, 360px);
 }
@@ -94,6 +100,17 @@ body[data-page="sms-setup-guide"] .setup-guide-video-frame {
   width: min(100%, 640px);
   margin-left: 0;
   margin-right: auto;
+}
+
+/* The systems' brand icons after their install headings in the Recharged guide (owner, 2026-12-03): in the
+   heading's black with its orange shadow (the h3 text-shadow, -1px 1px). */
+.setup-guide-os-icon {
+  width: 0.95em;
+  height: 0.95em;
+  margin-left: 0.35em;
+  vertical-align: -0.12em;
+  fill: currentColor;
+  filter: drop-shadow(-1px 1px 0 var(--color-orange));
 }
 
 .setup-guide-code {
