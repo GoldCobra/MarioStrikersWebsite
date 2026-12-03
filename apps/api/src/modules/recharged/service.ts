@@ -1,7 +1,7 @@
 // The Recharged API's rules and answers (docs/adr/0016, docs/recharged-api.md), without database code: the fixtures
 // use them too. A player's title and MSC 1v1 rating of the active season, the titles they may pick in Recharged and
-// the pick, the rank ladder, and match reports: checked, stored once per match id as pending, and read back. Reports
-// are not rated here.
+// the pick, the rank ladder, and match reports: checked, stored once per match id as pending, and read back. futbot
+// rates the pending reports (its services/rechargedReports.js) and closes each as rated or rejected, with a reason.
 
 import { HttpError, badRequest } from "../../http/errors.ts";
 import { titleLook, titleText, type CatalogTitle } from "../titles/availability.ts";
@@ -91,6 +91,8 @@ export interface StoredMatchReport extends MatchReport {
   readonly status: ReportStatus;
   readonly receivedAt: Date;
   readonly processedAt: Date | null;
+  /** Why a rejected report does not count (futbot's code, e.g. season_closed); null unless rejected. */
+  readonly rejectReason: string | null;
 }
 
 export interface RechargedStore {
@@ -337,6 +339,7 @@ export function toReportResponse(report: StoredMatchReport): Record<string, unkn
     played_at: report.playedAt.toISOString(),
     received_at: report.receivedAt.toISOString(),
     processed_at: toIso(report.processedAt),
+    reject_reason: report.status === "rejected" ? report.rejectReason : null,
     player1: { discord_id: report.player1.discordId, score: report.player1.score },
     player2: { discord_id: report.player2.discordId, score: report.player2.score },
   };
@@ -395,6 +398,7 @@ export function createMemoryRechargedStore(options: {
         status: "pending",
         receivedAt: new Date(options.now()),
         processedAt: null,
+        rejectReason: null,
       };
       reports.set(report.matchId, stored);
       return Promise.resolve({ created: true, report: stored });

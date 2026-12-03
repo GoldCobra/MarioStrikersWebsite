@@ -31,6 +31,7 @@ const STORED_ROW = {
   status: "pending",
   received_at: RECEIVED_AT,
   processed_at: null,
+  reject_reason: null,
 };
 
 const STORED = {
@@ -38,6 +39,7 @@ const STORED = {
   status: "pending",
   receivedAt: RECEIVED_AT,
   processedAt: null,
+  rejectReason: null,
 };
 
 function catalogTitle(id: number, name: string, overrides: Partial<CatalogTitle> = {}): CatalogTitle {
@@ -369,7 +371,9 @@ test("a live report is found by its match id; a stored status the API never writ
   const db = createFakeDatabase(() => [{ ...STORED_ROW, status: "rated" }]);
   const found = await createSqlRechargedStore(db, titles).findReport("wfc-000123");
   assert.equal(found?.status, "rated");
+  assert.equal(found.rejectReason, null);
   assert.deepEqual(db.statements[0]?.values, ["wfc-000123"]);
+  assert.match(flat(db.statements[0].text), /RejectReason AS reject_reason/);
   assert.match(
     flat(db.statements[0].text),
     /WHERE Source = 'recharged' AND Environment = 'live' AND ExternalMatchId = @p0;$/,
@@ -386,4 +390,22 @@ test("a live report is found by its match id; a stored status the API never writ
     const odd = createFakeDatabase(() => [{ ...STORED_ROW, status }]);
     await assert.rejects(createSqlRechargedStore(odd, titles).findReport("wfc-000123"), /unknown status/, status);
   }
+});
+
+test("a report futbot rejected is read with its reason; a reason without a rejection is not passed on", async () => {
+  const processedAt = new Date("2026-12-03T18:05:01.250Z");
+  const rejected = createFakeDatabase(() => [
+    { ...STORED_ROW, status: "rejected", processed_at: processedAt, reject_reason: "season_closed" },
+  ]);
+  assert.deepEqual(await createSqlRechargedStore(rejected, titles).findReport("wfc-000123"), {
+    ...STORED,
+    status: "rejected",
+    processedAt,
+    rejectReason: "season_closed",
+  });
+
+  const rated = createFakeDatabase(() => [
+    { ...STORED_ROW, status: "rated", processed_at: processedAt, reject_reason: "season_closed" },
+  ]);
+  assert.equal((await createSqlRechargedStore(rated, titles).findReport("wfc-000123"))?.rejectReason, null);
 });

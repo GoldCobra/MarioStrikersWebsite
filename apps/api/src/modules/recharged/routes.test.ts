@@ -266,6 +266,7 @@ test("a report is stored once: 201, the same again 200 (with either key), other 
       played_at: "2026-09-13T11:00:00.000Z",
       received_at: TEST_NOW,
       processed_at: null,
+      reject_reason: null,
       player1: { discord_id: ALICE, score: 2 },
       player2: { discord_id: BOB, score: 1 },
     },

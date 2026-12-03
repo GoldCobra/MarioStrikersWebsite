@@ -400,7 +400,7 @@ The Recharged API ([ADR 0016](adr/0016-recharged-api-with-keys.md); the contract
 [recharged-api.md](recharged-api.md)) serves the Recharged WFC server under `/api/recharged/v1/`, only
 with a key whose SHA-256 is in `RECHARGED_API_KEYS` (without one the routes do not exist): a player's
 title and MSC 1v1 rating by Discord id, the titles they can pick in Recharged, the rank ladder, and match
-reports, stored in `rocci121_toby.ExternalMatchReport` but not rated yet. Its login
+reports, stored in `rocci121_toby.ExternalMatchReport` and rated by futbot as rated MSC 1v1 matches. Its login
 (`POST /players`, only with `RECHARGED_DISCORD_CLIENT_IDS`; `modules/recharged/login.ts`) takes a player's
 Discord access token, asks Discord whose it is and which application issued it
 (`readDiscordAuthorization` in `auth/discord-oauth.ts`), and gives that account its profile through
@@ -502,7 +502,7 @@ All endpoints below use the same origin as the website.
 | PUT | `/api/recharged/v1/players/title` | Recharged key only, with `RECHARGED_DISCORD_CLIENT_IDS`: a player's Discord access token and title code in, the title set in Recharged and on the website, the player out |
 | GET | `/api/recharged/v1/ranks` | Recharged key only: the rank ladder, the starting ELO and the placement matches |
 | POST | `/api/recharged/v1/matches` | Recharged key only: store a match report (JSON), once per match id |
-| GET | `/api/recharged/v1/matches/:matchId` | Recharged key only: a stored report and its status |
+| GET | `/api/recharged/v1/matches/:matchId` | Recharged key only: a stored report, its status (pending, rated, rejected) and the reason for a rejection |
 | GET | `/api/health` | Service health |
 
 Leaderboard games are `msbl`, `msc` and `sms`; modes are `elo1v1`,
