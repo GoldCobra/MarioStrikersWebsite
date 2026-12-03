@@ -741,6 +741,10 @@
                 #text "\n    "
               </ul>
               #text "\n    "
+              <figure class="setup-guide-media">
+                <img class="setup-guide-image-medium" loading="lazy" decoding="async" src="/assets/setup-guides/msc/recharged-quick-play.webp" width="1406" height="732" alt="QUICK PLAY with RANKED MATCH and PRIVATE MATCH"/>
+              </figure>
+              #text "\n    "
               <h3>
                 #text "6.1 How a Match Works"
               </h3>
@@ -809,9 +813,25 @@
                   #text "Click FIND A PLAYER and type your friend's name, a part of it, their Discord username or their friend code."
                 </li>
                 #text "\n    "
+              </ol>
+              #text "\n    "
+              <figure class="setup-guide-media">
+                <img class="setup-guide-image-medium" loading="lazy" decoding="async" src="/assets/setup-guides/msc/recharged-find-a-player.webp" width="1318" height="746" alt="FIND A PLAYER with a name typed in and the player found"/>
+              </figure>
+              #text "\n    "
+              <ol start="2">
+                #text "\n    "
                 <li>
                   #text "Click their name, then SEND FRIEND REQUEST."
                 </li>
+                #text "\n    "
+              </ol>
+              #text "\n    "
+              <figure class="setup-guide-media">
+                <img class="setup-guide-image-medium" loading="lazy" decoding="async" src="/assets/setup-guides/msc/recharged-player-page.webp" width="1377" height="711" alt="A player's page with their rank, ELO and title and SEND FRIEND REQUEST"/>
+              </figure>
+              #text "\n    "
+              <ol start="3">
                 #text "\n    "
                 <li>
                   #text "Your friend finds the request under REQUESTS in PRIVATE MATCH and clicks ACCEPT. A box in the corner of their game tells them about it too."
@@ -822,6 +842,10 @@
               <p>
                 #text "PRIVATE MATCH lists your friends, those online first, and under RECENT OPPONENTS the last players you played a set against."
               </p>
+              #text "\n    "
+              <figure class="setup-guide-media">
+                <img class="setup-guide-image-medium" loading="lazy" decoding="async" src="/assets/setup-guides/msc/recharged-private-match.webp" width="1815" height="871" alt="PRIVATE MATCH with the friends, FIND A PLAYER and RECENT OPPONENTS"/>
+              </figure>
               #text "\n    "
               <p class="cr-note">
                 #text "With Discord connected, your Discord friends who play Recharged appear among your friends by themselves, with the Discord logo."
@@ -840,6 +864,14 @@
                 <li>
                   #text "Choose the rules: start from a preset and change what you like: the series (1, 3, 5 or 7 games), win by time or by goals, the stadium and the cheats."
                 </li>
+                #text "\n    "
+              </ol>
+              #text "\n    "
+              <figure class="setup-guide-media">
+                <img class="setup-guide-image-medium" loading="lazy" decoding="async" src="/assets/setup-guides/msc/recharged-challenge.webp" width="1881" height="1282" alt="CHALLENGE with SEND CHALLENGE, the preset, the series, win by and time"/>
+              </figure>
+              #text "\n    "
+              <ol start="3">
                 #text "\n    "
                 <li>
                   #text "Click SEND CHALLENGE."
