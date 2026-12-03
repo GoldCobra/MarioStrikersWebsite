@@ -107,8 +107,14 @@ body[data-page="index"] .page-content {
   letter-spacing: 0;
   line-height: 1.05;
   text-shadow: none;
-  filter: drop-shadow(-3px 2px 0 #000);
   text-transform: uppercase;
+}
+
+/* The lines' text shadow. The game gives pictures no text shadow, so the link's arrow keeps only its own black
+   outline and the link casts the shadow from its label alone. */
+.landing-club-countdown,
+.landing-club-link-label {
+  filter: drop-shadow(-3px 2px 0 #000);
 }
 
 /* Under the countdown, as in the game's Strikers Club box (owner, 2026-12-02): the grey line (the game's YellowBoxLine
@@ -133,13 +139,45 @@ body[data-page="index"] .page-content {
   mask-size: 100% 100%;
 }
 
+/* The link starts with the game's sketchy arrow (FrontEnd/Persistent Arrow_Sketchy, 25 x 38) where the line starts:
+   its white fill (rows 4 to 32) runs from the capitals' top to the baseline, and the label follows 0.3em after it
+   (owner, 2026-12-03). The game tints the texture (texel x colour), so the fill takes the link's colour and the black
+   outline stays: the texture draws a black silhouette, its fill mask the link's colour on top. In the link's line
+   (line height 1.05, ITC Grizzly) the capitals' top lies 0.1565em below the line's top. */
 .landing-club-link {
+  --landing-link-arrow-height: calc(0.703em * 38 / 29);
+  --landing-link-arrow-width: calc(var(--landing-link-arrow-height) * 25 / 38);
   top: calc(100% + var(--landing-countdown-lift) + 2.008em);
   translate: 1.315em 0;
+  padding-left: calc(var(--landing-link-arrow-width) + 0.3em);
   letter-spacing: 0.03em;
   white-space: nowrap;
   text-decoration: none;
   pointer-events: auto;
+}
+
+.landing-club-link::before,
+.landing-club-link::after {
+  content: "";
+  position: absolute;
+  top: calc(0.1565em - var(--landing-link-arrow-height) * 4 / 38);
+  left: 0;
+  width: var(--landing-link-arrow-width);
+  height: var(--landing-link-arrow-height);
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+}
+
+.landing-club-link::before {
+  background: #000;
+  -webkit-mask-image: url("../assets/landing/box-arrow.webp");
+  mask-image: url("../assets/landing/box-arrow.webp");
+}
+
+.landing-club-link::after {
+  background: currentColor;
+  -webkit-mask-image: url("../assets/landing/box-arrow-fill-mask.webp");
+  mask-image: url("../assets/landing/box-arrow-fill-mask.webp");
 }
 
 /* White like the countdown; hover and focus turn it gold (owner, 2026-12-02). */
