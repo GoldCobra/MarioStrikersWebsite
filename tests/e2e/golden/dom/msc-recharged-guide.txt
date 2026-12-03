@@ -1,0 +1,1239 @@
+<body data-page="msc-recharged-guide" data-subnav="on">
+  #text "\n  "
+  <div id="1">
+    #text "\n    "
+    <div id="global-nav">
+      <header id="2">
+        <a class="nav-brand" href="/" aria-label="Mario Strikers Community home">
+          <img class="nav-brand-logo" src="/assets/logo/logo.webp" width="2172" height="1454" alt="Mario Strikers Community" data-fallback-src="./assets/logo/logo.png"/>
+          <span class="nav-brand-est">
+            #text "EST. 2017"
+          </span>
+        </a>
+        <nav class="main-nav main-nav-text" aria-label="Main navigation">
+          <a class="nav-top-link" href="/" data-top-key="home" aria-label="Home">
+            <img class="nav-top-icon" src="/assets/nav-buttons/default/nav-home.webp" width="733" height="198" alt="Home" data-fallback-src="./assets/nav-buttons/default/nav-home.png"/>
+          </a>
+          <a class="nav-top-link is-active" href="/games" data-top-key="games" aria-label="Games">
+            <img class="nav-top-icon" src="/assets/nav-buttons/active/nav-games-active.webp" width="733" height="198" alt="Games" data-fallback-src="./assets/nav-buttons/active/nav-games-active.png"/>
+          </a>
+          <a class="nav-top-link" href="/competitive" data-top-key="competitive" aria-label="Competitive">
+            <img class="nav-top-icon" src="/assets/nav-buttons/default/nav-competitive.webp" width="733" height="198" alt="Competitive" data-fallback-src="./assets/nav-buttons/default/nav-competitive.png"/>
+          </a>
+          <a class="nav-top-link" href="/players" data-top-key="players" aria-label="Players">
+            <img class="nav-top-icon" src="/assets/nav-buttons/default/nav-players.webp" width="733" height="198" alt="Players" data-fallback-src="./assets/nav-buttons/default/nav-players.png"/>
+          </a>
+          <a class="nav-top-link" href="/partners" data-top-key="partners" aria-label="Partners">
+            <img class="nav-top-icon" src="/assets/nav-buttons/default/nav-partners.webp" width="733" height="198" alt="Partners" data-fallback-src="./assets/nav-buttons/default/nav-partners.png"/>
+          </a>
+          <a class="nav-top-link nav-top-login" href="/api/auth/discord/start?returnTo=%2Fprofile" data-top-key="login" aria-label="Login" rel="nofollow">
+            <img class="nav-top-icon" src="/assets/nav-buttons/default/nav-login.webp" width="334" height="198" alt="Login" data-fallback-src="./assets/nav-buttons/default/nav-login.png?v=20261001-login-v2"/>
+          </a>
+        </nav>
+      </header>
+    </div>
+    #text "\n    "
+    <div id="global-subnav">
+      <nav class="sub-nav sub-nav-level2" aria-label="Games navigation">
+        <a class="sub-link sub-link-text" href="/msbl" aria-label="STRIKERS: BATTLE LEAGUE">
+          <span class="sub-link-label">
+            #text "STRIKERS: BATTLE LEAGUE"
+          </span>
+        </a>
+        <a class="sub-link sub-link-text is-active" href="/msc" aria-label="STRIKERS CHARGED">
+          <span class="sub-link-label">
+            #text "STRIKERS CHARGED"
+          </span>
+        </a>
+        <a class="sub-link sub-link-text" href="/sms" aria-label="SUPER MARIO STRIKERS">
+          <span class="sub-link-label">
+            #text "SUPER MARIO STRIKERS"
+          </span>
+        </a>
+      </nav>
+    </div>
+    #text "\n  "
+  </div>
+  #text "\n\n  "
+  <main class="page-content competitive-rules-page setup-guide-page">
+    <div id="global-content-tabs">
+      <section class="global-tabs-shell" aria-label="MSC tabs">
+        <div class="global-tabs-list">
+          <a class="global-tab" href="/msc-recharged" aria-label="Recharged">
+            <span class="global-tab-label">
+              #text "RECHARGED"
+            </span>
+          </a>
+        </div>
+      </section>
+    </div>
+    #text "\n    "
+    <section id="msc-recharged-guide-root" aria-label="Recharged guide">
+      #text "\n    "
+      <header class="competitive-rules-header" aria-label="Recharged guide header">
+        #text "\n    "
+        <h1 class="cr-page-title">
+          #text "The Complete Guide for Recharged: Mario Strikers Charged on PC"
+        </h1>
+        #text "\n    "
+        <p class="cr-page-revised">
+          #text "Last revised December 3, 2026"
+        </p>
+        #text "\n    "
+      </header>
+      #text "\n    "
+      <article class="competitive-rules setup-guide-article content-box-list" aria-label="Recharged guide">
+        #text "\n    "
+        <section class="content-box cr-section setup-guide-section">
+          #text "\n    "
+          <div class="content-box-top" aria-hidden="true">
+            <div class="content-box-top-left"/>
+            <div class="content-box-top-main"/>
+          </div>
+          #text "\n    "
+          <div class="content-box-center">
+            #text "\n    "
+            <div class="content-box-texture" aria-hidden="true"/>
+            #text "\n    "
+            <div class="content-box-content">
+              #text "\n    "
+              <h2>
+                #text "TABLE OF CONTENTS"
+              </h2>
+              #text "\n    "
+              <ul class="cr-list">
+                #text "\n    "
+                <li>
+                  <a class="cr-link" href="#guide-welcome">
+                    #text "1. Welcome to Recharged"
+                  </a>
+                </li>
+                #text "\n    "
+                <li>
+                  <a class="cr-link" href="#guide-requirements">
+                    #text "2. What You Need"
+                  </a>
+                </li>
+                #text "\n    "
+                <li>
+                  <a class="cr-link" href="#guide-install">
+                    #text "3. Install and Start"
+                  </a>
+                </li>
+                #text "\n    "
+                <li>
+                  <a class="cr-link" href="#guide-controls">
+                    #text "4. Controls"
+                  </a>
+                </li>
+                #text "\n    "
+                <li>
+                  <a class="cr-link" href="#guide-profile">
+                    #text "5. Your Online Profile"
+                  </a>
+                </li>
+                #text "\n    "
+                <li>
+                  <a class="cr-link" href="#guide-online">
+                    #text "6. Playing Online"
+                  </a>
+                </li>
+                #text "\n    "
+                <li>
+                  <a class="cr-link" href="#guide-friends">
+                    #text "7. Friends and Private Matches"
+                  </a>
+                </li>
+                #text "\n    "
+                <li>
+                  <a class="cr-link" href="#guide-ranked">
+                    #text "8. RANKED, Ranks and Titles"
+                  </a>
+                </li>
+                #text "\n    "
+                <li>
+                  <a class="cr-link" href="#guide-tournaments">
+                    #text "9. Tournaments"
+                  </a>
+                </li>
+                #text "\n    "
+                <li>
+                  <a class="cr-link" href="#guide-more">
+                    #text "10. Replays and More"
+                  </a>
+                </li>
+                #text "\n    "
+                <li>
+                  <a class="cr-link" href="#guide-help">
+                    #text "11. Troubleshooting and Help"
+                  </a>
+                </li>
+                #text "\n    "
+              </ul>
+              #text "\n    "
+            </div>
+            #text "\n    "
+          </div>
+          #text "\n    "
+          <div class="content-box-bottom" aria-hidden="true"/>
+          #text "\n    "
+        </section>
+        #text "\n    "
+        <section class="content-box cr-section setup-guide-section">
+          #text "\n    "
+          <div class="content-box-top" aria-hidden="true">
+            <div class="content-box-top-left"/>
+            <div class="content-box-top-main"/>
+          </div>
+          #text "\n    "
+          <div class="content-box-center">
+            #text "\n    "
+            <div class="content-box-texture" aria-hidden="true"/>
+            #text "\n    "
+            <div class="content-box-content">
+              #text "\n    "
+              <h2 id="guide-welcome">
+                #text "1. Welcome to Recharged"
+              </h2>
+              #text "\n    "
+              <figure class="setup-guide-media">
+                <img class="setup-guide-logo" decoding="async" src="/assets/pc-ports/recharged-logo.webp" width="720" height="393" alt="Recharged logo"/>
+              </figure>
+              #text "\n    "
+              <p>
+                #text "Recharged lets you play Mario Strikers Charged natively on your computer: on Windows, macOS, Linux and Steam Deck. It is not an emulator. Recharged is built from the game's original code, so every match plays exactly as it did on the Wii, now with a sharp picture, the controller of your choice and online play built in."
+              </p>
+              #text "\n    "
+              <p>
+                #text "Recharged is free, made by fans for fans."
+              </p>
+              #text "\n    "
+              <p class="setup-guide-warning">
+                <img class="setup-guide-warning-icon" src="/assets/text-boxes/ex-mark.png" width="35" height="100" alt="Warning"/>
+                #text "MarioStrikers.gg and Previous Level Games are not affiliated with or sponsored by Nintendo or Next Level Games. Recharged contains no game files: you need your own copy of Mario Strikers Charged for Wii."
+              </p>
+              #text "\n    "
+              <h3>
+                #text "Quick Start"
+              </h3>
+              #text "\n    "
+              <ol>
+                #text "\n    "
+                <li>
+                  #text "Get your own Mario Strikers Charged game file (see "
+                  <a class="cr-link" href="#guide-requirements">
+                    #text "What You Need"
+                  </a>
+                  #text ")."
+                </li>
+                #text "\n    "
+                <li>
+                  #text "Download Recharged for your system and unpack it (see "
+                  <a class="cr-link" href="#guide-install">
+                    #text "Install and Start"
+                  </a>
+                  #text ")."
+                </li>
+                #text "\n    "
+                <li>
+                  #text "Start Recharged, choose your game file on the Game page and press Play."
+                </li>
+                #text "\n    "
+                <li>
+                  #text "Make your online profile, best with Connect Discord (see "
+                  <a class="cr-link" href="#guide-profile">
+                    #text "Your Online Profile"
+                  </a>
+                  #text ")."
+                </li>
+                #text "\n    "
+                <li>
+                  #text "In the game, open ONLINE: add friends, challenge them or play RANKED."
+                </li>
+                #text "\n    "
+              </ol>
+              #text "\n    "
+            </div>
+            #text "\n    "
+          </div>
+          #text "\n    "
+          <div class="content-box-bottom" aria-hidden="true"/>
+          #text "\n    "
+        </section>
+        #text "\n    "
+        <section class="content-box cr-section setup-guide-section">
+          #text "\n    "
+          <div class="content-box-top" aria-hidden="true">
+            <div class="content-box-top-left"/>
+            <div class="content-box-top-main"/>
+          </div>
+          #text "\n    "
+          <div class="content-box-center">
+            #text "\n    "
+            <div class="content-box-texture" aria-hidden="true"/>
+            #text "\n    "
+            <div class="content-box-content">
+              #text "\n    "
+              <h2 id="guide-requirements">
+                #text "2. What You Need"
+              </h2>
+              #text "\n    "
+              <ul class="cr-list">
+                #text "\n    "
+                <li>
+                  <strong>
+                    #text "A computer:"
+                  </strong>
+                  #text " Windows 10 or 11 (64-bit), macOS 15 or newer (Apple Silicon or Intel), Linux (x86_64, such as Ubuntu 24.04, Debian 13, Fedora 40 or newer) or a Steam Deck (SteamOS 3.7 or newer). Its graphics driver needs Vulkan or DirectX 12 on Windows, Vulkan on Linux or Metal on a Mac, which any recent computer has."
+                </li>
+                #text "\n    "
+                <li>
+                  <strong>
+                    #text "Your own copy of Mario Strikers Charged"
+                  </strong>
+                  #text " for Wii as a disc image: an .iso, .rvz or .wbfs file. The region does not matter: the US, European, Japanese and Korean versions all work, and they play each other online. Keep the file as it is, without unpacking it."
+                </li>
+                #text "\n    "
+                <li>
+                  <strong>
+                    #text "Something to play with:"
+                  </strong>
+                  #text " keyboard and mouse, a gamepad (Xbox, PlayStation, Switch Pro and others) or a real Wii Remote with Nunchuk."
+                </li>
+                #text "\n    "
+                <li>
+                  <strong>
+                    #text "For online play:"
+                  </strong>
+                  #text " an internet connection. A Discord account is optional, but RANKED and tournaments need it."
+                </li>
+                #text "\n    "
+              </ul>
+              #text "\n    "
+              <p class="setup-guide-warning">
+                <img class="setup-guide-warning-icon" src="/assets/text-boxes/ex-mark.png" width="35" height="100" alt="Warning"/>
+                #text "We do not provide game files and cannot help you get them."
+              </p>
+              #text "\n    "
+            </div>
+            #text "\n    "
+          </div>
+          #text "\n    "
+          <div class="content-box-bottom" aria-hidden="true"/>
+          #text "\n    "
+        </section>
+        #text "\n    "
+        <section class="content-box cr-section setup-guide-section">
+          #text "\n    "
+          <div class="content-box-top" aria-hidden="true">
+            <div class="content-box-top-left"/>
+            <div class="content-box-top-main"/>
+          </div>
+          #text "\n    "
+          <div class="content-box-center">
+            #text "\n    "
+            <div class="content-box-texture" aria-hidden="true"/>
+            #text "\n    "
+            <div class="content-box-content">
+              #text "\n    "
+              <h2 id="guide-install">
+                #text "3. Install and Start"
+              </h2>
+              #text "\n    "
+              <h3>
+                #text "3.1 Download"
+              </h3>
+              #text "\n    "
+              <p>
+                #text "Open the "
+                <a class="cr-link" href="https://github.com/previouslevelgames/recharged/releases/latest" target="_blank" rel="noopener noreferrer">
+                  #text "latest Recharged release"
+                </a>
+                #text " on GitHub, scroll down to Assets and download the file for your system:"
+              </p>
+              #text "\n    "
+              <ul class="cr-list">
+                #text "\n    "
+                <li>
+                  #text "Windows: the file ending in windows-x86_64.zip"
+                </li>
+                #text "\n    "
+                <li>
+                  #text "macOS: the file ending in macos-universal.dmg (for Apple Silicon and Intel Macs)"
+                </li>
+                #text "\n    "
+                <li>
+                  #text "Linux: the file ending in linux-x86_64.tar.gz"
+                </li>
+                #text "\n    "
+                <li>
+                  #text "Steam Deck: the file ending in steamdeck-x86_64.tar.gz (not the Linux one)"
+                </li>
+                #text "\n    "
+              </ul>
+              #text "\n    "
+              <h3>
+                #text "3.2 Windows"
+              </h3>
+              #text "\n    "
+              <ol>
+                #text "\n    "
+                <li>
+                  #text "Right-click the .zip file, choose Extract All and unpack it into a folder of its own that you can write to, for example Documents\\Games\\Recharged. Avoid Program Files: Recharged keeps its settings, saves and updates in its own folder."
+                </li>
+                #text "\n    "
+                <li>
+                  #text "Open the folder and double-click recharged.exe."
+                </li>
+                #text "\n    "
+                <li>
+                  #text "If Windows shows \"Windows protected your PC\", click More info, then Run anyway. Recharged is not signed, so Windows asks once."
+                </li>
+                #text "\n    "
+              </ol>
+              #text "\n    "
+              <h3>
+                #text "3.3 macOS"
+              </h3>
+              #text "\n    "
+              <ol>
+                #text "\n    "
+                <li>
+                  #text "Double-click the .dmg file and drag Recharged onto the Applications folder."
+                </li>
+                #text "\n    "
+                <li>
+                  #text "Start it the first time from Finder: Applications > Recharged > Recharged.app. When macOS asks whether to open an app from the internet, choose Open."
+                </li>
+                #text "\n    "
+                <li>
+                  #text "If Recharged asks to Allow and restart, allow it: it then starts again from its folder."
+                </li>
+                #text "\n    "
+              </ol>
+              #text "\n    "
+              <p class="cr-note">
+                #text "Gamepads and Wii Remotes need one more permission: System Settings > Privacy & Security > Input Monitoring, then switch on Recharged."
+              </p>
+              #text "\n    "
+              <h3>
+                #text "3.4 Linux"
+              </h3>
+              #text "\n    "
+              <ol>
+                #text "\n    "
+                <li>
+                  #text "Unpack the .tar.gz file: right-click it and choose Extract in your file manager, or run this in a terminal:"
+                </li>
+                #text "\n    "
+              </ol>
+              #text "\n    "
+              <pre class="setup-guide-code">
+                #text "tar xf recharged-*-linux-x86_64.tar.gz"
+              </pre>
+              #text "\n    "
+              <ol start="2">
+                #text "\n    "
+                <li>
+                  #text "Rename the new folder to something short, like recharged."
+                </li>
+                #text "\n    "
+                <li>
+                  #text "Open the folder and double-click recharged, or run ./recharged in a terminal. If it does not start, make it executable first with chmod +x recharged."
+                </li>
+                #text "\n    "
+              </ol>
+              #text "\n    "
+              <h3>
+                #text "3.5 Steam Deck"
+              </h3>
+              #text "\n    "
+              <ol>
+                #text "\n    "
+                <li>
+                  #text "Switch to Desktop Mode: STEAM button > Power > Switch to Desktop."
+                </li>
+                #text "\n    "
+                <li>
+                  #text "Download the file ending in steamdeck-x86_64.tar.gz and extract it to /home/deck/Games/recharged. Copy your game file into a folder called game inside it."
+                </li>
+                #text "\n    "
+                <li>
+                  #text "Open Steam and choose Games > Add a Non-Steam Game to My Library > Browse, select the recharged program and add it. Leave Compatibility (Proton) off: Recharged runs natively."
+                </li>
+                #text "\n    "
+                <li>
+                  #text "Return to Gaming Mode, open the game's controller settings and apply the Gamepad template."
+                </li>
+                #text "\n    "
+                <li>
+                  #text "Start it from your library. In the launcher, set player 1 to gamepad1 on the Controls page, then press Play."
+                </li>
+                #text "\n    "
+              </ol>
+              #text "\n    "
+              <p>
+                #text "The "
+                <a class="cr-link" href="https://github.com/previouslevelgames/recharged/blob/stable/docs/STEAM_DECK.md" target="_blank" rel="noopener noreferrer">
+                  #text "official Steam Deck guide"
+                </a>
+                #text " explains every step in detail."
+              </p>
+              #text "\n    "
+              <h3>
+                #text "3.6 Choose Your Game and Play"
+              </h3>
+              #text "\n    "
+              <ol>
+                #text "\n    "
+                <li>
+                  #text "When Recharged starts, the launcher opens. Go to the Game page."
+                </li>
+                #text "\n    "
+                <li>
+                  #text "Click Choose file... and pick your Mario Strikers Charged file. You can also drag the file onto the launcher, or put it in a folder called game next to the Recharged program: the launcher finds it by itself."
+                </li>
+                #text "\n    "
+                <li>
+                  #text "Press Play."
+                </li>
+                #text "\n    "
+              </ol>
+              #text "\n    "
+              <p>
+                #text "The first start shows Preparing graphics for a while; this happens only once. To quit, close the game window, for example with Alt+F4 (Cmd+Q on a Mac)."
+              </p>
+              #text "\n    "
+              <p class="cr-note">
+                #text "Keep all files of the Recharged folder together: your settings, saves and replays are stored there too."
+              </p>
+              #text "\n    "
+              <h3>
+                #text "3.7 Updates"
+              </h3>
+              #text "\n    "
+              <p>
+                #text "Recharged keeps itself up to date: when a new version is out, the launcher installs it by itself and shows what is new. Your settings and saves stay. Online play always needs the newest version."
+              </p>
+              #text "\n    "
+            </div>
+            #text "\n    "
+          </div>
+          #text "\n    "
+          <div class="content-box-bottom" aria-hidden="true"/>
+          #text "\n    "
+        </section>
+        #text "\n    "
+        <section class="content-box cr-section setup-guide-section">
+          #text "\n    "
+          <div class="content-box-top" aria-hidden="true">
+            <div class="content-box-top-left"/>
+            <div class="content-box-top-main"/>
+          </div>
+          #text "\n    "
+          <div class="content-box-center">
+            #text "\n    "
+            <div class="content-box-texture" aria-hidden="true"/>
+            #text "\n    "
+            <div class="content-box-content">
+              #text "\n    "
+              <h2 id="guide-controls">
+                #text "4. Controls"
+              </h2>
+              #text "\n    "
+              <p>
+                #text "In the launcher, open Controls (under Configuration). Next to each player, choose what they play with: keyboard and mouse, a gamepad or a Wii Remote. Up to four players can play on one computer, in any mix."
+              </p>
+              #text "\n    "
+              <p>
+                #text "For a gamepad, a second list lets you pick a profile. The Default profile was chosen by the community, and there are profiles from veteran players too. To change a button, click the small button next to the list, click the action and press the new button on your controller. New makes a profile of your own."
+              </p>
+              #text "\n    "
+              <p>
+                #text "The game was made for the Wii Remote and Nunchuk, so it always names the Wii buttons:"
+              </p>
+              #text "\n    "
+              <figure class="setup-guide-media">
+                <img loading="lazy" decoding="async" src="/assets/setup-guides/msc/image22.jpg" width="640" height="360" alt="Mario Strikers Charged controls on the Wii Remote and Nunchuk"/>
+              </figure>
+              #text "\n    "
+              <p>
+                #text "These are their default keys and buttons (gamepad buttons by their Xbox names):"
+              </p>
+              #text "\n    "
+              <ul class="cr-list">
+                #text "\n    "
+                <li>
+                  #text "Move (Nunchuk stick): W A S D, left stick"
+                </li>
+                #text "\n    "
+                <li>
+                  #text "Pass, change player (A): Enter or left click, A"
+                </li>
+                #text "\n    "
+                <li>
+                  #text "Shoot, hold to charge (B): Esc or right click, B or right trigger"
+                </li>
+                #text "\n    "
+                <li>
+                  #text "Use power-up (C): C, X"
+                </li>
+                #text "\n    "
+                <li>
+                  #text "Chip ahead, lob (Z): V, left trigger"
+                </li>
+                #text "\n    "
+                <li>
+                  #text "Deke, slide tackle (D-pad): arrow keys, D-pad, right stick or right bumper"
+                </li>
+                #text "\n    "
+                <li>
+                  #text "Hit (shake the Wii Remote): E, Y"
+                </li>
+                #text "\n    "
+                <li>
+                  #text "Switch power-ups (shake the Nunchuk): Q, left bumper"
+                </li>
+                #text "\n    "
+                <li>
+                  #text "Pause (1): Z, Start"
+                </li>
+                #text "\n    "
+                <li>
+                  #text "Pointer in the menus: mouse, left stick"
+                </li>
+                #text "\n    "
+              </ul>
+              #text "\n    "
+              <p>
+                #text "What each button does in a match:"
+              </p>
+              #text "\n    "
+              <figure class="setup-guide-media">
+                <img loading="lazy" decoding="async" src="/assets/setup-guides/msc/image29.webp" width="613" height="813" alt="Basic controls of Mario Strikers Charged while attacking, defending and in goal"/>
+              </figure>
+              #text "\n    "
+              <h3>
+                #text "Hotkeys"
+              </h3>
+              #text "\n    "
+              <ul class="cr-list">
+                #text "\n    "
+                <li>
+                  #text "F1 (or HOME on a controller): the Recharged Game Menu"
+                </li>
+                #text "\n    "
+                <li>
+                  #text "Alt+Enter (Option+Return on a Mac): fullscreen or window"
+                </li>
+                #text "\n    "
+                <li>
+                  #text "P: screenshot"
+                </li>
+                #text "\n    "
+              </ul>
+              #text "\n    "
+            </div>
+            #text "\n    "
+          </div>
+          #text "\n    "
+          <div class="content-box-bottom" aria-hidden="true"/>
+          #text "\n    "
+        </section>
+        #text "\n    "
+        <section class="content-box cr-section setup-guide-section">
+          #text "\n    "
+          <div class="content-box-top" aria-hidden="true">
+            <div class="content-box-top-left"/>
+            <div class="content-box-top-main"/>
+          </div>
+          #text "\n    "
+          <div class="content-box-center">
+            #text "\n    "
+            <div class="content-box-texture" aria-hidden="true"/>
+            #text "\n    "
+            <div class="content-box-content">
+              #text "\n    "
+              <h2 id="guide-profile">
+                #text "5. Your Online Profile"
+              </h2>
+              #text "\n    "
+              <p>
+                #text "Before you play online, make your player profile: in the launcher, open Online player profile (under Online). You have two choices:"
+              </p>
+              #text "\n    "
+              <ul class="cr-list">
+                #text "\n    "
+                <li>
+                  <strong>
+                    #text "Connect Discord (recommended):"
+                  </strong>
+                  #text " your browser opens Discord. Check that it shows the same code as the launcher, then allow it; Recharged never sees your password. Your name is your Discord name, and Recharged makes you a Mii from it that you can edit. Your profile works on every computer, your Discord friends show up by themselves, and if you have no profile on mariostrikers.gg yet, one is made for you. RANKED and tournaments need Discord."
+                </li>
+                #text "\n    "
+                <li>
+                  <strong>
+                    #text "Create profile:"
+                  </strong>
+                  #text " no account needed. Choose your name (up to 32 characters) and a face for your Mii. The profile is kept on this computer, in the Recharged folder. Friends and private matches work the same, and you can connect Discord later and keep your profile."
+                </li>
+                #text "\n    "
+              </ul>
+              #text "\n    "
+            </div>
+            #text "\n    "
+          </div>
+          #text "\n    "
+          <div class="content-box-bottom" aria-hidden="true"/>
+          #text "\n    "
+        </section>
+        #text "\n    "
+        <section class="content-box cr-section setup-guide-section">
+          #text "\n    "
+          <div class="content-box-top" aria-hidden="true">
+            <div class="content-box-top-left"/>
+            <div class="content-box-top-main"/>
+          </div>
+          #text "\n    "
+          <div class="content-box-center">
+            #text "\n    "
+            <div class="content-box-texture" aria-hidden="true"/>
+            #text "\n    "
+            <div class="content-box-content">
+              #text "\n    "
+              <h2 id="guide-online">
+                #text "6. Playing Online"
+              </h2>
+              #text "\n    "
+              <p>
+                #text "Online play lives in the game itself. In the game's main menu, click the globe to open PLAY ONLINE, or press F1 (HOME on a controller) anywhere and choose ONLINE. There you find:"
+              </p>
+              #text "\n    "
+              <ul class="cr-list">
+                #text "\n    "
+                <li>
+                  #text "QUICK PLAY: RANKED MATCH and PRIVATE MATCH."
+                </li>
+                #text "\n    "
+                <li>
+                  #text "MY PLAYER PROFILE: your stats and your friends."
+                </li>
+                #text "\n    "
+                <li>
+                  #text "LEADERBOARD: the RANKED leaderboard of the season and of today."
+                </li>
+                #text "\n    "
+                <li>
+                  #text "TOURNAMENT: the tournaments you can join."
+                </li>
+                #text "\n    "
+                <li>
+                  #text "WII ONLINE (LEGACY): the game's original online mode with friend codes, as on the Wii."
+                </li>
+                #text "\n    "
+              </ul>
+              #text "\n    "
+              <h3>
+                #text "6.1 How a Match Works"
+              </h3>
+              #text "\n    "
+              <ol>
+                #text "\n    "
+                <li>
+                  #text "Once a match is agreed (your friend accepts your challenge, or RANKED finds you an opponent), both games go straight to the captain draft."
+                </li>
+                #text "\n    "
+                <li>
+                  #text "Pick your captain and sidekicks in the game's own draft, as on the Wii."
+                </li>
+                #text "\n    "
+                <li>
+                  #text "Play the series by its rules, for example best of 3 with 3 minutes per game. A series against one player is called a set."
+                </li>
+                #text "\n    "
+                <li>
+                  #text "After the set, the result shows and you can ask for a REMATCH. In a rematch, the other player picks the stadium and drafts first."
+                </li>
+                #text "\n    "
+              </ol>
+              #text "\n    "
+              <p class="setup-guide-warning">
+                <img class="setup-guide-warning-icon" src="/assets/text-boxes/ex-mark.png" width="35" height="100" alt="Warning"/>
+                #text "Play fair: FORFEIT in the pause menu ends the match for both players and counts as a loss for you."
+              </p>
+              #text "\n    "
+            </div>
+            #text "\n    "
+          </div>
+          #text "\n    "
+          <div class="content-box-bottom" aria-hidden="true"/>
+          #text "\n    "
+        </section>
+        #text "\n    "
+        <section class="content-box cr-section setup-guide-section">
+          #text "\n    "
+          <div class="content-box-top" aria-hidden="true">
+            <div class="content-box-top-left"/>
+            <div class="content-box-top-main"/>
+          </div>
+          #text "\n    "
+          <div class="content-box-center">
+            #text "\n    "
+            <div class="content-box-texture" aria-hidden="true"/>
+            #text "\n    "
+            <div class="content-box-content">
+              #text "\n    "
+              <h2 id="guide-friends">
+                #text "7. Friends and Private Matches"
+              </h2>
+              #text "\n    "
+              <p>
+                #text "You can only challenge your friends, so add them first. Everything happens in ONLINE > QUICK PLAY > PRIVATE MATCH."
+              </p>
+              #text "\n    "
+              <h3>
+                #text "7.1 Add a Friend"
+              </h3>
+              #text "\n    "
+              <ol>
+                #text "\n    "
+                <li>
+                  #text "Click FIND A PLAYER and type your friend's name, a part of it, their Discord username or their friend code."
+                </li>
+                #text "\n    "
+                <li>
+                  #text "Click their name, then SEND FRIEND REQUEST."
+                </li>
+                #text "\n    "
+                <li>
+                  #text "Your friend finds the request under REQUESTS in PRIVATE MATCH and clicks ACCEPT. A box in the corner of their game tells them about it too."
+                </li>
+                #text "\n    "
+              </ol>
+              #text "\n    "
+              <p>
+                #text "PRIVATE MATCH lists your friends, those online first, and under RECENT OPPONENTS the last players you played a set against."
+              </p>
+              #text "\n    "
+              <p class="cr-note">
+                #text "With Discord connected, your Discord friends who play Recharged appear among your friends by themselves, with the Discord logo."
+              </p>
+              #text "\n    "
+              <h3>
+                #text "7.2 Challenge a Friend"
+              </h3>
+              #text "\n    "
+              <ol>
+                #text "\n    "
+                <li>
+                  #text "In PRIVATE MATCH, click a friend who is online, then CHALLENGE."
+                </li>
+                #text "\n    "
+                <li>
+                  #text "Choose the rules: start from a preset, such as Casual, and change what you like: the series (1, 3, 5 or 7 games), win by time or by goals, the stadium and the cheats."
+                </li>
+                #text "\n    "
+                <li>
+                  #text "Click SEND CHALLENGE."
+                </li>
+                #text "\n    "
+                <li>
+                  #text "Your friend gets the challenge over their game, or in the launcher, and accepts it. Both games go straight to the captain draft. As the challenger, you picked the stadium and you draft first."
+                </li>
+                #text "\n    "
+              </ol>
+              #text "\n    "
+              <p class="cr-note">
+                #text "A chime plays when someone challenges you. Challenges last only while Recharged is open."
+              </p>
+              #text "\n    "
+            </div>
+            #text "\n    "
+          </div>
+          #text "\n    "
+          <div class="content-box-bottom" aria-hidden="true"/>
+          #text "\n    "
+        </section>
+        #text "\n    "
+        <section class="content-box cr-section setup-guide-section">
+          #text "\n    "
+          <div class="content-box-top" aria-hidden="true">
+            <div class="content-box-top-left"/>
+            <div class="content-box-top-main"/>
+          </div>
+          #text "\n    "
+          <div class="content-box-center">
+            #text "\n    "
+            <div class="content-box-texture" aria-hidden="true"/>
+            #text "\n    "
+            <div class="content-box-content">
+              #text "\n    "
+              <h2 id="guide-ranked">
+                #text "8. RANKED, Ranks and Titles"
+              </h2>
+              #text "\n    "
+              <h3>
+                #text "8.1 Play RANKED"
+              </h3>
+              #text "\n    "
+              <p>
+                #text "Open ONLINE > QUICK PLAY and click RANKED MATCH. Next to it you see the rules RANKED plays by, for example Competitive: official rules, the same for everyone. The game searches for an opponent and goes straight to the draft. The player with the lower ELO plays at home and drafts first."
+              </p>
+              #text "\n    "
+              <p>
+                #text "Every RANKED match counts for your rank on mariostrikers.gg."
+              </p>
+              #text "\n    "
+              <p class="setup-guide-warning">
+                <img class="setup-guide-warning-icon" src="/assets/text-boxes/ex-mark.png" width="35" height="100" alt="Warning"/>
+                #text "RANKED needs Discord. Without it, RANKED MATCH is grey: connect Discord on the launcher's Online player profile page."
+              </p>
+              #text "\n    "
+              <h3>
+                #text "8.2 ELO and Ranks"
+              </h3>
+              #text "\n    "
+              <p>
+                #text "Your rating is your ELO. Everyone starts at 500. A win raises it and a loss lowers it, and beating a stronger player brings more."
+              </p>
+              #text "\n    "
+              <p>
+                #text "Your first 5 RANKED matches of a season are placement matches: until you have played them, you show as Unranked (1/5), (2/5) and so on. Then your ELO gives you your rank:"
+              </p>
+              #text "\n    "
+              <figure class="setup-guide-media">
+                <img loading="lazy" decoding="async" src="/assets/setup-guides/msc/competitive-ranks.webp" width="1274" height="720" alt="The competitive ranks from Bronze I to III over Silver, Gold, Platinum, Diamond and Master to Strikers Titan"/>
+              </figure>
+              #text "\n    "
+              <p>
+                #text "Bronze, Silver, Gold, Platinum, Diamond and Master each have three steps, I, II and III. Strikers Titan is the top rank."
+              </p>
+              #text "\n    "
+              <h3>
+                #text "8.3 Seasons and Leaderboards"
+              </h3>
+              #text "\n    "
+              <p>
+                #text "RANKED runs in seasons of three months. The current season, Chill Season 2026, runs until March 3, 2027. When a season ends, players earn rewards for the rank they reached, and the best players get season awards (see "
+                <a class="cr-link" href="/season-rewards">
+                  #text "Season Rewards"
+                </a>
+                #text ")."
+              </p>
+              #text "\n    "
+              <p>
+                #text "Your rank shows under your Mii in the game's online menu. The leaderboard is in ONLINE > LEADERBOARD and on the "
+                <a class="cr-link" href="/msc-elo1v1">
+                  #text "MSC 1v1 ELO leaderboard"
+                </a>
+                #text "."
+              </p>
+              #text "\n    "
+              <h3>
+                #text "8.4 Player Titles"
+              </h3>
+              #text "\n    "
+              <p>
+                #text "A title is a short tag shown with your name: in the draft, in RANKED and on your player page. Every player can use the Free Titles; the others are earned, for example by reaching Strikers Titan in a season or by winning tournaments such as Hot Friday."
+              </p>
+              #text "\n    "
+              <p>
+                #text "Choose your title in Recharged or on your profile on mariostrikers.gg (log in with Discord). Recharged shows the titles of Mario Strikers Charged and the Free Titles; titles of the other Strikers games show only on the website and on Discord."
+              </p>
+              #text "\n    "
+            </div>
+            #text "\n    "
+          </div>
+          #text "\n    "
+          <div class="content-box-bottom" aria-hidden="true"/>
+          #text "\n    "
+        </section>
+        #text "\n    "
+        <section class="content-box cr-section setup-guide-section">
+          #text "\n    "
+          <div class="content-box-top" aria-hidden="true">
+            <div class="content-box-top-left"/>
+            <div class="content-box-top-main"/>
+          </div>
+          #text "\n    "
+          <div class="content-box-center">
+            #text "\n    "
+            <div class="content-box-texture" aria-hidden="true"/>
+            #text "\n    "
+            <div class="content-box-content">
+              #text "\n    "
+              <h2 id="guide-tournaments">
+                #text "9. Tournaments"
+              </h2>
+              #text "\n    "
+              <p>
+                #text "Tournaments are played right in the game. Open ONLINE > TOURNAMENT to see the tournaments that are open for entries, under way or over."
+              </p>
+              #text "\n    "
+              <ol>
+                #text "\n    "
+                <li>
+                  #text "Choose a tournament and click JOIN. Tournaments need Discord."
+                </li>
+                #text "\n    "
+                <li>
+                  #text "When the organizer starts the tournament, its bracket appears."
+                </li>
+                #text "\n    "
+                <li>
+                  #text "When your set is ready, a message tells you. Open TOURNAMENT and press READY in the trophy room. As soon as your opponent is ready too, the game starts."
+                </li>
+                #text "\n    "
+                <li>
+                  #text "Play your set. Between games, the next one starts from the trophy room. The result reports itself and the bracket moves on."
+                </li>
+                #text "\n    "
+                <li>
+                  #text "The winner lifts the trophy."
+                </li>
+                #text "\n    "
+              </ol>
+              #text "\n    "
+              <p class="cr-note">
+                #text "If the two games report different results, the organizer decides. Tournaments are announced on the "
+                <a class="cr-link" href="https://discord.gg/de2YaWg" target="_blank" rel="noopener noreferrer">
+                  #text "Mario Strikers Discord"
+                </a>
+                #text "."
+              </p>
+              #text "\n    "
+            </div>
+            #text "\n    "
+          </div>
+          #text "\n    "
+          <div class="content-box-bottom" aria-hidden="true"/>
+          #text "\n    "
+        </section>
+        #text "\n    "
+        <section class="content-box cr-section setup-guide-section">
+          #text "\n    "
+          <div class="content-box-top" aria-hidden="true">
+            <div class="content-box-top-left"/>
+            <div class="content-box-top-main"/>
+          </div>
+          #text "\n    "
+          <div class="content-box-center">
+            #text "\n    "
+            <div class="content-box-texture" aria-hidden="true"/>
+            #text "\n    "
+            <div class="content-box-content">
+              #text "\n    "
+              <h2 id="guide-more">
+                #text "10. Replays and More"
+              </h2>
+              #text "\n    "
+              <ul class="cr-list">
+                #text "\n    "
+                <li>
+                  <strong>
+                    #text "Replays:"
+                  </strong>
+                  #text " every match is saved. The launcher's Replays page plays it again, up to four times as fast, and shows its stats. You can send a replay file to a friend who has the same game."
+                </li>
+                #text "\n    "
+                <li>
+                  <strong>
+                    #text "Options:"
+                  </strong>
+                  #text " press F1 and choose OPTIONS for the gameplay options, such as Skip intro or Fast menus, and for the display, sound and controller settings. They change while you play."
+                </li>
+                #text "\n    "
+                <li>
+                  <strong>
+                    #text "Local play:"
+                  </strong>
+                  #text " up to four players on one computer, in every offline mode of the original game."
+                </li>
+                #text "\n    "
+                <li>
+                  <strong>
+                    #text "Training:"
+                  </strong>
+                  #text " Strikers 101 > FREE PLAY starts a training match with the item you choose."
+                </li>
+                #text "\n    "
+                <li>
+                  <strong>
+                    #text "Your Dolphin save:"
+                  </strong>
+                  #text " the launcher's Game page imports your save from the Dolphin emulator."
+                </li>
+                #text "\n    "
+                <li>
+                  <strong>
+                    #text "Discord status:"
+                  </strong>
+                  #text " while Discord runs on your computer, your friends see what you are playing."
+                </li>
+                #text "\n    "
+              </ul>
+              #text "\n    "
+            </div>
+            #text "\n    "
+          </div>
+          #text "\n    "
+          <div class="content-box-bottom" aria-hidden="true"/>
+          #text "\n    "
+        </section>
+        #text "\n    "
+        <section class="content-box cr-section setup-guide-section">
+          #text "\n    "
+          <div class="content-box-top" aria-hidden="true">
+            <div class="content-box-top-left"/>
+            <div class="content-box-top-main"/>
+          </div>
+          #text "\n    "
+          <div class="content-box-center">
+            #text "\n    "
+            <div class="content-box-texture" aria-hidden="true"/>
+            #text "\n    "
+            <div class="content-box-content">
+              #text "\n    "
+              <h2 id="guide-help">
+                #text "11. Troubleshooting and Help"
+              </h2>
+              #text "\n    "
+              <h3>
+                #text "11.1 Quick Fixes"
+              </h3>
+              #text "\n    "
+              <ul class="cr-list">
+                #text "\n    "
+                <li>
+                  #text "The launcher does not accept my game: it must be Mario Strikers Charged for Wii as a complete .iso, .rvz or .wbfs file. Renaming a file does not change the game inside it. The Game page tells you why a file does not work."
+                </li>
+                #text "\n    "
+                <li>
+                  #text "Windows blocks the program: click More info, then Run anyway."
+                </li>
+                #text "\n    "
+                <li>
+                  #text "The game stops with a message about graphics: on the launcher's Graphics page, set Graphics API to Automatic or DirectX 12, and update your graphics driver."
+                </li>
+                #text "\n    "
+                <li>
+                  #text "My gamepad does nothing: give it to player 1 on the Controls page and connect it before you press Play. On a Mac, allow Input Monitoring (see 3.3)."
+                </li>
+                #text "\n    "
+                <li>
+                  #text "Online play is off: a new version is out. Close the game and start Recharged again, and the launcher installs the update."
+                </li>
+                #text "\n    "
+                <li>
+                  #text "RANKED MATCH is grey: connect Discord on the launcher's Online player profile page."
+                </li>
+                #text "\n    "
+                <li>
+                  #text "I cannot challenge a player: you can only challenge friends who have Recharged open and are not in a match."
+                </li>
+                #text "\n    "
+                <li>
+                  #text "No sound: press F1 and check OPTIONS > SETTINGS > SOUND, with Mute and the sound levels."
+                </li>
+                #text "\n    "
+              </ul>
+              #text "\n    "
+              <h3>
+                #text "11.2 Get Help"
+              </h3>
+              #text "\n    "
+              <ul class="cr-list">
+                #text "\n    "
+                <li>
+                  #text "Ask the community on the "
+                  <a class="cr-link" href="https://discord.gg/de2YaWg" target="_blank" rel="noopener noreferrer">
+                    #text "Mario Strikers Discord"
+                  </a>
+                  #text "."
+                </li>
+                #text "\n    "
+                <li>
+                  #text "Found a bug? Open an "
+                  <a class="cr-link" href="https://github.com/previouslevelgames/recharged/issues" target="_blank" rel="noopener noreferrer">
+                    #text "issue on GitHub"
+                  </a>
+                  #text " and attach the file logs/recharged.log from your Recharged folder."
+                </li>
+                #text "\n    "
+                <li>
+                  #text "Everything in detail: the "
+                  <a class="cr-link" href="https://github.com/previouslevelgames/recharged" target="_blank" rel="noopener noreferrer">
+                    #text "official Recharged documentation"
+                  </a>
+                  #text "."
+                </li>
+                #text "\n    "
+              </ul>
+              #text "\n    "
+            </div>
+            #text "\n    "
+          </div>
+          #text "\n    "
+          <div class="content-box-bottom" aria-hidden="true"/>
+          #text "\n    "
+        </section>
+        #text "\n    "
+      </article>
+      #text "\n    "
+    </section>
+    #text "\n  "
+  </main>
+  #text "\n\n  "
+  #text "\n\n\n"
+  <footer id="global-footer">
+    <p class="global-footer-disclaimer">
+      #text "This website is not affiliated with Nintendo. All product names, logos, and brands are property of their respective owners."
+    </p>
+    <p class="global-footer-links">
+      <span class="global-footer-icons">
+        <a href="https://discord.gg/de2YaWg" class="global-footer-link global-footer-icon-link" target="_blank" rel="noopener noreferrer" aria-label="Discord">
+          <svg class="global-footer-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/>
+          </svg>
+        </a>
+        <a href="https://x.com/MarioStrikersGG" class="global-footer-link global-footer-icon-link" target="_blank" rel="noopener noreferrer" aria-label="X">
+          <svg class="global-footer-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/>
+          </svg>
+        </a>
+        <a href="https://www.youtube.com/@MarioStrikersGG" class="global-footer-link global-footer-icon-link" target="_blank" rel="noopener noreferrer" aria-label="YouTube">
+          <svg class="global-footer-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+          </svg>
+        </a>
+        <a href="https://twitch.tv/MarioStrikersGG" class="global-footer-link global-footer-icon-link" target="_blank" rel="noopener noreferrer" aria-label="Twitch">
+          <svg class="global-footer-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/>
+          </svg>
+        </a>
+        <a href="https://www.instagram.com/mariostrikersgg" class="global-footer-link global-footer-icon-link" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
+          <svg class="global-footer-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/>
+          </svg>
+        </a>
+        <a href="https://www.tiktok.com/@mariostrikers" class="global-footer-link global-footer-icon-link" target="_blank" rel="noopener noreferrer" aria-label="TikTok">
+          <svg class="global-footer-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/>
+          </svg>
+        </a>
+      </span>
+      <span class="global-footer-sep">
+        #text "–"
+      </span>
+      <a href="/about-us" class="global-footer-link">
+        #text "ABOUT US"
+      </a>
+      <span class="global-footer-sep">
+        #text "–"
+      </span>
+      <a href="/privacy-policy" class="global-footer-link">
+        #text "PRIVACY POLICY"
+      </a>
+    </p>
+  </footer>
+</body>

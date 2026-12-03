@@ -30,6 +30,7 @@ export const PAGE_SLUGS = [
   "msc-competitiverules",
   "msc-elo1v1",
   "msc-recharged",
+  "msc-recharged-guide",
   "msc-save-editor",
   "msc-setup-guide",
   "msc-tierlist",

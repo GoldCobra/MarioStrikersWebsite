@@ -145,6 +145,12 @@ export const SECTION_MODELS: Readonly<Record<"games" | "competitive" | "players"
             slug: "msc-recharged",
           },
           {
+            key: "recharged-guide",
+            label: "Recharged Guide",
+            slug: "msc-recharged-guide",
+            hidden: true,
+          },
+          {
             key: "setup-guide",
             label: "Setup Guide",
             slug: "msc-setup-guide",
@@ -334,6 +340,11 @@ export const PAGE_CONTEXT_MAP: Readonly<Record<string, PageContext>> = {
     topKey: "games",
     secondKey: "msc",
     leafKey: "recharged",
+  },
+  "msc-recharged-guide": {
+    topKey: "games",
+    secondKey: "msc",
+    leafKey: "recharged-guide",
   },
   "msc-setup-guide": {
     topKey: "games",

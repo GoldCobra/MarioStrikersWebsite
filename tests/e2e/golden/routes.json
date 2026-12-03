@@ -865,6 +865,46 @@
     "location": null
   },
   {
+    "path": "/msc-recharged-guide",
+    "status": 200,
+    "location": null
+  },
+  {
+    "path": "/msc-recharged-guide/",
+    "status": 301,
+    "location": "/msc-recharged-guide"
+  },
+  {
+    "path": "/pages/msc-recharged-guide.html",
+    "status": 301,
+    "location": "/msc-recharged-guide"
+  },
+  {
+    "path": "/pages/msc-recharged-guide",
+    "status": 404,
+    "location": null
+  },
+  {
+    "path": "/pages/msc-recharged-guide/",
+    "status": 404,
+    "location": null
+  },
+  {
+    "path": "/msc-recharged-guide.html",
+    "status": 404,
+    "location": null
+  },
+  {
+    "path": "/MSC-RECHARGED-GUIDE",
+    "status": 404,
+    "location": null
+  },
+  {
+    "path": "/msc-recharged-guide?ref=probe",
+    "status": 200,
+    "location": null
+  },
+  {
     "path": "/msc-save-editor",
     "status": 200,
     "location": null

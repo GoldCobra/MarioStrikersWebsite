@@ -271,6 +271,34 @@ export const PAGES: readonly PageDefinition[] = [
     ],
   },
   {
+    slug: "msc-recharged-guide",
+    title: "Recharged Complete Guide: Mario Strikers Charged (MSC)",
+    description:
+      "The complete guide to Recharged for Mario Strikers Charged (MSC): install it, connect Discord, add friends, challenge them, play RANKED, ranks and titles.",
+    breadcrumbName: "Recharged Guide",
+    jsonLd: [
+      {
+        "@context": "https://schema.org",
+        "@type": "TechArticle",
+        headline: "The Complete Guide for Recharged: Mario Strikers Charged on PC",
+        description:
+          "The complete guide to Recharged for Mario Strikers Charged (MSC): install it, connect Discord, add friends, challenge them, play RANKED, ranks and titles.",
+        url: "https://mariostrikers.gg/msc-recharged-guide",
+        inLanguage: "en-US",
+        about: {
+          "@type": "VideoGame",
+          name: "Mario Strikers Charged",
+          gamePlatform: ["Windows", "macOS", "Linux", "Steam Deck"],
+        },
+        publisher: {
+          "@type": "Organization",
+          name: "Mario Strikers Community",
+          url: "https://mariostrikers.gg/",
+        },
+      },
+    ],
+  },
+  {
     slug: "msc-save-editor",
     title: "Mario Strikers Charged Save Editor (MSC)",
     description:
