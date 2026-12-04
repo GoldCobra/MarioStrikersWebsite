@@ -21,6 +21,8 @@ const RECHARGED_APP = "1444000000000000001";
 const KEYS_ENV = {
   RECHARGED_API_KEYS: `live:${digestApiKey(KEY).toString("hex")},live:${digestApiKey(NEXT_KEY).toString("hex")}`,
   RECHARGED_DISCORD_CLIENT_IDS: RECHARGED_APP,
+  // Nothing rates the memory store's reports: a report's answer does not wait for futbot here.
+  RECHARGED_REPORT_WAIT_MS: "0",
 };
 const AUTH = { authorization: `Bearer ${KEY}` };
 const NEXT_AUTH = { authorization: `Bearer ${NEXT_KEY}` };
@@ -270,6 +272,7 @@ test("a report is stored once: 201, the same again 200 (with either key), other 
       player1: { discord_id: ALICE, score: 2 },
       player2: { discord_id: BOB, score: 1 },
     },
+    standings: null,
   });
 
   const again = await post(REPORT);
@@ -289,7 +292,66 @@ test("a report is stored once: 201, the same again 200 (with either key), other 
 
   const read = await app.inject({ url: `${BASE}/matches/wfc-000123`, headers: NEXT_AUTH });
   assert.equal(read.statusCode, 200);
-  assert.deepEqual(read.json(), { report: created.json<{ report: unknown }>().report });
+  assert.deepEqual(read.json(), { report: created.json<{ report: unknown }>().report, standings: null });
+  await app.close();
+});
+
+async function createSettlingApp(waitMs: number) {
+  const store = createMemoryRechargedStore({
+    players: (discordId) => (discordId === ALICE ? ALICE_RECORD : null),
+    titles: (discordId) => (discordId === ALICE ? ALICE_TITLES : []),
+    ranks: LADDER,
+    now: () => Date.parse(TEST_NOW),
+  });
+  const env = { ...KEYS_ENV, RECHARGED_REPORT_WAIT_MS: String(waitMs) };
+  return { store, app: (await createTestApp({ env, data: { recharged: store } })).app };
+}
+
+test("a new report's answer waits for futbot's rating and carries both players' standings", async () => {
+  const { app, store } = await createSettlingApp(3000);
+  const rating = setTimeout(() => {
+    store.settle("wfc-000123", {
+      status: "rated",
+      changes: { player1: { eloBefore: 790.2, eloAfter: 812.4 }, player2: { eloBefore: 500, eloAfter: 478 } },
+    });
+  }, 250);
+  const started = Date.now();
+  const answer = await app.inject({ method: "POST", url: `${BASE}/matches`, headers: AUTH, payload: REPORT });
+  clearTimeout(rating);
+
+  assert.equal(answer.statusCode, 201);
+  assert.ok(Date.now() - started < 2500, "it answered as soon as the report was rated");
+  const body = answer.json<{ created: boolean; report: { status: string }; standings: unknown }>();
+  assert.equal(body.created, true);
+  assert.equal(body.report.status, "rated");
+  const alice = await app.inject({ url: `${BASE}/players/${ALICE}`, headers: AUTH });
+  assert.deepEqual(body.standings, {
+    player1: { player: alice.json<{ player: unknown }>().player, elo_before: 790, elo_change: 22 },
+    player2: null,
+  });
+
+  const again = await app.inject({ method: "POST", url: `${BASE}/matches`, headers: AUTH, payload: REPORT });
+  assert.equal(again.statusCode, 200);
+  assert.deepEqual(again.json(), { ...body, created: false }, "the same report again: the same answer at once");
+
+  const read = await app.inject({ url: `${BASE}/matches/wfc-000123`, headers: AUTH });
+  assert.deepEqual(read.json(), { report: body.report, standings: body.standings });
+  await app.close();
+});
+
+test("a report futbot has not rated within the wait is answered pending; one it rejects carries no standings", async () => {
+  const { app, store } = await createSettlingApp(300);
+  const late = await app.inject({ method: "POST", url: `${BASE}/matches`, headers: AUTH, payload: REPORT });
+  assert.equal(late.statusCode, 201);
+  assert.deepEqual(late.json<{ report: { status: string }; standings: unknown }>().report.status, "pending");
+  assert.equal(late.json<{ standings: unknown }>().standings, null);
+
+  store.settle("wfc-000123", { status: "rejected", rejectReason: "season_closed" });
+  const read = await app.inject({ url: `${BASE}/matches/wfc-000123`, headers: AUTH });
+  const body = read.json<{ report: { status: string; reject_reason: string }; standings: unknown }>();
+  assert.equal(body.report.status, "rejected");
+  assert.equal(body.report.reject_reason, "season_closed");
+  assert.equal(body.standings, null);
   await app.close();
 });
 

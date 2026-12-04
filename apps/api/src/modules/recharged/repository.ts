@@ -4,7 +4,8 @@
 // titles/availability.ts decides what shows); a pick in Recharged writes it and the website's dbo.PlayerActiveTitle in
 // one transaction that locks the player first, as the profile editor's save does (profile/repository.ts). The match
 // reports live in rocci121_toby.ExternalMatchReport; futbot rates the pending ones and closes each as rated or
-// rejected (RejectReason), which the API reads back. The API writes and reads only its live reports (Environment
+// rejected (RejectReason, RatedMatchId), which the API reads back, with the rated match's rating changes
+// (CompetitiveRatingChange) for the players' standings. The API writes and reads only its live reports (Environment
 // 'live'); the test phase's reports (27-28 Nov 2026) stay there as 'test', which can never be rated. A report is stored
 // in one batch that first locks its match id's key range (UPDLOCK, HOLDLOCK), so two deliveries of the same report
 // wait for each other and the second finds the first; the unique constraint UQ_ExternalMatchReport_Match stays the
@@ -23,6 +24,8 @@ import {
   type RankRecord,
   type RechargedPlayerRecord,
   type RechargedStore,
+  type MatchStandings,
+  type RatingChange,
   type RechargedTitleChoice,
   type ReportStatus,
   type StoredMatchReport,
@@ -38,7 +41,8 @@ const REPORT_COLUMNS = sql.raw(
   "ExternalMatchId AS match_id, PlayedAtUtc AS played_at, " +
     "Player1DiscordId AS player1_discord_id, Player1Score AS player1_score, " +
     "Player2DiscordId AS player2_discord_id, Player2Score AS player2_score, " +
-    "Status AS status, ReceivedAtUtc AS received_at, ProcessedAtUtc AS processed_at, RejectReason AS reject_reason",
+    "Status AS status, ReceivedAtUtc AS received_at, ProcessedAtUtc AS processed_at, RejectReason AS reject_reason, " +
+    "RatedMatchId AS rated_match_id",
 );
 
 const REPORT_STATUSES: readonly ReportStatus[] = ["pending", "rated", "rejected"];
@@ -91,6 +95,13 @@ interface ReportRecord extends Row {
   received_at: Date;
   processed_at: Date | null;
   reject_reason: string | null;
+  rated_match_id: number | null;
+}
+
+interface ChangeRecord extends Row {
+  discord_id: string;
+  elo_before: number;
+  elo_after: number;
 }
 
 interface SavedReportRecord extends ReportRecord {
@@ -120,6 +131,7 @@ function toStoredReport(record: ReportRecord): StoredMatchReport {
     receivedAt: toDate(record.received_at),
     processedAt: record.processed_at ? toDate(record.processed_at) : null,
     rejectReason: status === "rejected" ? (record.reject_reason ?? null) : null,
+    ratedMatchId: status === "rated" ? toPositiveIntId(record.rated_match_id) : null,
   };
 }
 
@@ -335,6 +347,38 @@ async function saveReport(db: Queries, report: MatchReport): Promise<{ created: 
   }
 }
 
+/**
+ * Both players of a rated report: each as GET /players reads them now, with what the report's rated match changed
+ * (one CompetitiveRatingChange row per player; none once staff rolled the match back).
+ */
+async function findStandings(
+  db: Queries,
+  titles: TitleCatalogSource,
+  report: StoredMatchReport,
+): Promise<MatchStandings> {
+  const changes =
+    report.ratedMatchId === null
+      ? []
+      : await db.rows<ChangeRecord>(sql`
+          SELECT player.DiscordID AS discord_id, crc.EloBefore AS elo_before, crc.EloAfter AS elo_after
+          FROM rocci121_toby.CompetitiveRatingChange crc
+          INNER JOIN dbo.Player player ON player.ID = crc.PlayerId
+          WHERE crc.RatedMatchId = ${t.int(report.ratedMatchId)};
+        `);
+  const changeOf = (discordId: string): RatingChange | null => {
+    const row = changes.find((entry) => entry.discord_id === discordId);
+    return row ? { eloBefore: row.elo_before, eloAfter: row.elo_after } : null;
+  };
+  const [player1, player2] = await Promise.all([
+    findPlayer(db, titles, report.player1.discordId),
+    findPlayer(db, titles, report.player2.discordId),
+  ]);
+  return {
+    player1: { discordId: report.player1.discordId, record: player1, change: changeOf(report.player1.discordId) },
+    player2: { discordId: report.player2.discordId, record: player2, change: changeOf(report.player2.discordId) },
+  };
+}
+
 export function createSqlRechargedStore(db: Database, titles: TitleCatalogSource): RechargedStore {
   return {
     findPlayer: (discordId) => findPlayer(db, titles, discordId),
@@ -343,5 +387,6 @@ export function createSqlRechargedStore(db: Database, titles: TitleCatalogSource
     listRanks: () => listRanks(db),
     saveReport: (report) => saveReport(db, report),
     findReport: (matchId) => findReport(db, matchId),
+    findStandings: (report) => findStandings(db, titles, report),
   };
 }

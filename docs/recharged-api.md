@@ -4,19 +4,18 @@ The API the Recharged WFC server uses for MSC rated on mariostrikers.gg: a
 player's title, rating and rank, the titles they can pick, the rank ladder, and
 match results ([ADR 0016](adr/0016-recharged-api-with-keys.md)).
 
-**Rating:** every report is rated within about a minute: it becomes a rated
-MSC 1v1 match of the season in which it was played (ELO, placement, rank,
-wins and losses), and `GET /players` shows the new values right away. A
-RANKED match is one game, first to 10 goals: it counts as one win for the
-player with more goals; the goals stay in the report. `GET /matches` says
-whether a report counted.
+**Rating:** every report is rated about a second after it arrives: it becomes
+a rated MSC 1v1 match of the season in which it was played (ELO, placement,
+rank, wins and losses). The answer to `POST /matches` waits for that and
+carries both players' new rating, so the game can show it when the match
+ends; `GET /players` shows the same.
 
 ## Access
 
 - Base URL: `https://mariostrikers.gg/api/recharged/v1` (HTTPS only).
 - Every request sends the key: `Authorization: Bearer <key>` (`rch_live_…`).
-  Everything it sends is real: a report is stored as `pending` and rated
-  within about a minute.
+  Everything it sends is real: a report is rated about a second after it
+  arrives.
 - Keep the key on the Recharged server only: never in the game client, a
   repository or a log. A key that may have leaked is replaced on request; the
   new key works alongside the old one until the old one is removed.
@@ -238,7 +237,8 @@ The example is shortened; the answer lists every rank from 0 to 19.
 
 ## POST /matches
 
-Reports one RANKED match (MSC 1v1, one game to 10 goals).
+Reports one RANKED match as soon as it is decided, and answers with its
+result: both players' new rating.
 
 ```http
 POST /api/recharged/v1/matches
@@ -248,8 +248,8 @@ Content-Type: application/json
 {
   "match_id": "wfc-2026-11-27-000123",
   "played_at": "2026-11-27T18:04:11Z",
-  "player1": { "discord_id": "195905866527014912", "score": 10 },
-  "player2": { "discord_id": "329703291980087296", "score": 7 }
+  "player1": { "discord_id": "195905866527014912", "score": 1 },
+  "player2": { "discord_id": "329703291980087296", "score": 0 }
 }
 ```
 
@@ -257,12 +257,10 @@ Content-Type: application/json
 | --- | --- |
 | `match_id` | Your id of the match: 1 to 64 letters, digits or `. _ : -`, starting with a letter or digit; exact (case-sensitive) |
 | `played_at` | When the match ended: ISO 8601 with seconds and an offset (`Z` or `+02:00`); at most 5 minutes ahead of our clock and 30 days back; stored in whole seconds |
-| `player1`, `player2` | `discord_id`: the player's Discord id as a string of 15 to 20 digits; `score`: the player's goals, a whole number 0 to 99. Two different players, never a draw |
+| `player1`, `player2` | `discord_id`: the player's Discord id as a string of 15 to 20 digits; `score`: the games the player won, a whole number 0 to 99 (RANKED is one game: 1 and 0). Two different players, never a draw |
 
-The answer is the stored report: `201` when it is new, `200` when the same
-report had been sent before (`"created": false`, nothing changed). A delivery
-can therefore be repeated safely, for example after a timeout. The same
-`match_id` with other values is refused with `409`.
+The report is rated about a second after it arrives. The answer waits for
+that, up to 5 seconds, and then carries the result:
 
 ```json
 {
@@ -270,21 +268,58 @@ can therefore be repeated safely, for example after a timeout. The same
   "report": {
     "match_id": "wfc-2026-11-27-000123",
     "environment": "live",
-    "status": "pending",
+    "status": "rated",
     "played_at": "2026-11-27T18:04:11.000Z",
     "received_at": "2026-11-27T18:04:12.532Z",
-    "processed_at": null,
+    "processed_at": "2026-11-27T18:04:13.104Z",
     "reject_reason": null,
-    "player1": { "discord_id": "195905866527014912", "score": 10 },
-    "player2": { "discord_id": "329703291980087296", "score": 7 }
+    "player1": { "discord_id": "195905866527014912", "score": 1 },
+    "player2": { "discord_id": "329703291980087296", "score": 0 }
+  },
+  "standings": {
+    "player1": {
+      "player": {
+        "discord_id": "195905866527014912",
+        "player_id": 223,
+        "name": "GoldCobra",
+        "title": "RECHARGED DEV",
+        "title_style": "developer",
+        "stats_hidden": false,
+        "msc_1v1": {
+          "season": { "id": 4, "name": "Chill Season 2026", "ends_at": "2027-03-03T08:00:00.000Z" },
+          "elo": 550,
+          "rank": { "number": 0, "name": "Unranked" },
+          "placement": { "played": 1, "required": 5, "complete": false },
+          "wins": 1,
+          "losses": 0
+        }
+      },
+      "elo_before": 500,
+      "elo_change": 50
+    },
+    "player2": {
+      "player": { "discord_id": "329703291980087296", "player_id": 2441, "...": "as above" },
+      "elo_before": 500,
+      "elo_change": -50
+    }
   }
 }
 ```
 
-`status` is `pending` until the report is rated, normally within a minute.
-Then it is `rated` (the match counts) or `rejected` (it does not), and
-`processed_at` says when. `environment` is always `live`.
-
+- `201` when the report is new, `200` when the same report came before
+  (`"created": false`, nothing changed, the same answer). A delivery can be
+  repeated safely, for example after a timeout. The same `match_id` with
+  other values is refused with `409`.
+- `status` is `rated` (the match counts), `rejected` (it does not, see
+  below), or still `pending` when the rating took longer than the wait:
+  then `standings` is `null`; read the report again with `GET /matches`.
+- `standings` is set only for a `rated` report. Each side's `player` is
+  exactly what `GET /players/{discord_id}` answers now, so it can replace the
+  player data you keep (the new ELO, rank, placement and title).
+  `elo_before` and `elo_change` are the match's: the ELO before it and the
+  change, as the whole numbers shown (`elo_before + elo_change` is the new
+  `elo`). Both are `null` while the player hides their statistics, as
+  `msc_1v1` is.
 - A match counts in the season in which it was played (`played_at`), until
   that season is finalized one hour after its end.
 - `reject_reason` is `null` unless the report was rejected:
@@ -295,11 +330,12 @@ Then it is `rated` (the match counts) or `rejected` (it does not), and
 | `player_not_found` | A Discord id has no player profile, still 24 hours after the report arrived: log the player in first (`POST /players`) |
 
 A rejected report stays rejected; sending it again answers with the stored
-report.
+report. `environment` is always `live`.
 
 ## GET /matches/{match_id}
 
-A stored report, as `POST /matches` answers it (without `created`).
+A stored report, as `POST /matches` answers it (without `created`, and
+without waiting): `standings` once it is rated.
 
 ## Without a key
 

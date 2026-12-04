@@ -10,14 +10,18 @@ import {
   parseMatchReport,
   rechargedTitleChoice,
   rechargedTitles,
+  settleReport,
   submitMatchReport,
   titleCodeOf,
+  toMatchResponse,
   toPlayerResponse,
   toRanksResponse,
   toReportResponse,
   toTitlesResponse,
+  type MatchStandings,
   type RankRecord,
   type RechargedPlayerRecord,
+  type StoredMatchReport,
 } from "./service.ts";
 
 const NOW = Date.parse("2026-11-27T18:00:00.000Z");
@@ -454,6 +458,7 @@ test("the ladder, and a report, as the routes answer them", () => {
     receivedAt: new Date(NOW),
     processedAt: null,
     rejectReason: null,
+    ratedMatchId: null,
   };
   assert.deepEqual(toReportResponse(pending), {
     match_id: "wfc-2026-11-27:000123",
@@ -475,6 +480,115 @@ test("the ladder, and a report, as the routes answer them", () => {
     toReportResponse({ ...pending, status: "rated", processedAt, rejectReason: "stale" }).reject_reason,
     null,
   );
+});
+
+test("a report's answer waits for futbot's rating, looking again at each poll, and gives up after its wait", async () => {
+  const report = parseMatchReport(VALID, NOW);
+  const pending: StoredMatchReport = {
+    ...report,
+    status: "pending",
+    receivedAt: new Date(NOW),
+    processedAt: null,
+    rejectReason: null,
+    ratedMatchId: null,
+  };
+  const rated: StoredMatchReport = { ...pending, status: "rated", processedAt: new Date(NOW + 900), ratedMatchId: 9 };
+  const slept: number[] = [];
+  const sleep = (ms: number) => {
+    slept.push(ms);
+    return Promise.resolve();
+  };
+
+  let reads = 0;
+  const ratedOnThirdRead = {
+    findReport: () => {
+      reads += 1;
+      return Promise.resolve(reads >= 3 ? rated : pending);
+    },
+  };
+  assert.equal(await settleReport(ratedOnThirdRead, pending, { waitMs: 5000, pollMs: 200, sleep }), rated);
+  assert.deepEqual(slept, [200, 200, 200]);
+
+  slept.length = 0;
+  const neverRated = { findReport: () => Promise.resolve(pending) };
+  assert.equal(await settleReport(neverRated, pending, { waitMs: 1000, pollMs: 200, sleep }), pending);
+  assert.equal(slept.length, 5);
+
+  slept.length = 0;
+  assert.equal(await settleReport(neverRated, rated, { waitMs: 5000, pollMs: 200, sleep }), rated, "settled: no wait");
+  assert.equal(await settleReport(neverRated, pending, { waitMs: 0, pollMs: 200, sleep }), pending, "no wait");
+  assert.deepEqual(slept, []);
+});
+
+test("a rated report's answer carries both players as GET /players sends them, with the match's ELO change", () => {
+  const report = parseMatchReport(VALID, NOW);
+  const rated: StoredMatchReport = {
+    ...report,
+    status: "rated",
+    receivedAt: new Date(NOW),
+    processedAt: new Date(NOW + 900),
+    rejectReason: null,
+    ratedMatchId: 9,
+  };
+  const alice = player({
+    rating: {
+      elo: 550.4,
+      rankNumber: 0,
+      rankName: "Unranked",
+      placementPlayed: 1,
+      placementComplete: false,
+      wins: 1,
+      losses: 0,
+    },
+  });
+  const bob = player({ playerId: 2441, name: "goldenpalazzo", hideStats: true });
+  const standings: MatchStandings = {
+    player1: { discordId: ALICE, record: alice, change: { eloBefore: 500, eloAfter: 550.4 } },
+    player2: { discordId: BOB, record: bob, change: { eloBefore: 500, eloAfter: 450 } },
+  };
+
+  const answer = toMatchResponse(rated, standings);
+  assert.deepEqual(answer.report, toReportResponse(rated));
+  assert.deepEqual(answer.standings, {
+    player1: { player: toPlayerResponse(ALICE, alice).player, elo_before: 500, elo_change: 50 },
+    // Hidden statistics stay hidden: no ELO before or change either.
+    player2: { player: toPlayerResponse(BOB, bob).player, elo_before: null, elo_change: null },
+  });
+
+  const unknownAndRolledBack = toMatchResponse(rated, {
+    player1: { discordId: ALICE, record: null, change: null },
+    player2: { discordId: BOB, record: alice, change: null },
+  });
+  assert.deepEqual(unknownAndRolledBack.standings, {
+    player1: null,
+    player2: { player: toPlayerResponse(BOB, alice).player, elo_before: null, elo_change: null },
+  });
+
+  for (const status of ["pending", "rejected"] as const) {
+    assert.equal(toMatchResponse({ ...rated, status }, standings).standings, null, status);
+  }
+});
+
+test("the memory store settles a report as futbot would, once", async () => {
+  const store = createMemoryRechargedStore({
+    players: (discordId) => (discordId === ALICE ? player() : null),
+    ranks: LADDER,
+    now: () => NOW,
+  });
+  const { report } = await submitMatchReport(store, VALID, NOW);
+  assert.equal(store.settle("unknown", { status: "rated" }), false);
+  assert.equal(
+    store.settle(report.matchId, { status: "rated", changes: { player1: { eloBefore: 500, eloAfter: 550 } } }),
+    true,
+  );
+  assert.equal(store.settle(report.matchId, { status: "rejected", rejectReason: "season_closed" }), false);
+  const settled = await store.findReport(report.matchId);
+  assert.equal(settled?.status, "rated");
+  assert.equal(settled.ratedMatchId, 1);
+  assert.deepEqual(await store.findStandings(settled), {
+    player1: { discordId: ALICE, record: player(), change: { eloBefore: 500, eloAfter: 550 } },
+    player2: { discordId: BOB, record: null, change: null },
+  });
 });
 
 test("the memory store lists the ranks in order and finds players through its lookup", async () => {

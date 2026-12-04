@@ -501,8 +501,8 @@ All endpoints below use the same origin as the website.
 | GET | `/api/recharged/v1/players/:discordId/titles` | Recharged key only: the titles the player can pick in Recharged and the selected one |
 | PUT | `/api/recharged/v1/players/title` | Recharged key only, with `RECHARGED_DISCORD_CLIENT_IDS`: a player's Discord access token and title code in, the title set in Recharged and on the website, the player out |
 | GET | `/api/recharged/v1/ranks` | Recharged key only: the rank ladder, the starting ELO and the placement matches |
-| POST | `/api/recharged/v1/matches` | Recharged key only: store a match report (JSON), once per match id |
-| GET | `/api/recharged/v1/matches/:matchId` | Recharged key only: a stored report, its status (pending, rated, rejected) and the reason for a rejection |
+| POST | `/api/recharged/v1/matches` | Recharged key only: store a match report (JSON), once per match id; waits up to `RECHARGED_REPORT_WAIT_MS` for futbot's rating and answers with both players' standings |
+| GET | `/api/recharged/v1/matches/:matchId` | Recharged key only: a stored report, its status (pending, rated, rejected), the reason for a rejection and, once rated, both players' standings |
 | GET | `/api/health` | Service health |
 
 Leaderboard games are `msbl`, `msc` and `sms`; modes are `elo1v1`,
