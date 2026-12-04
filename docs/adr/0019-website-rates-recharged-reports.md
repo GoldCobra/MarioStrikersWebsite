@@ -30,8 +30,9 @@ play through it.
   `rewards.ts`): expected score, the K bands, the floor at the default rating,
   placement, ranks, peaks and the season reward progress. futbot still recomputes
   a partition when staff roll a match back, so both copies must stay equal.
-  `npm run ops:competitive-parity` recomputes every stored change and shows any
-  difference.
+  `npm run ops:competitive-parity` recomputes every stored change, each from its
+  stored rating before the match and chained as futbot's rebuild replays a
+  partition, and shows any difference.
 - **MSC 1v1 placement** (owner, 2026-12-04), in both copies, from Chill Season
   2026 on (the first Recharged season; older MSC seasons keep the rules they were
   rated with, also when a rollback rebuilds them):
