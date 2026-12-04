@@ -395,14 +395,12 @@ test("a report that cannot be rated yet is answered pending; one that never coun
 });
 
 test("a rating that fails leaves the report stored and pending: the answer is 201, not an error", async () => {
-  const lines: string[] = [];
   const { app } = await createRatingApp(() => {
     throw new Error("Connection is closed.");
   });
   const answer = await app.inject({ method: "POST", url: `${BASE}/matches`, headers: AUTH, payload: REPORT });
   assert.equal(answer.statusCode, 201);
   assert.equal(answer.json<{ report: { status: string } }>().report.status, "pending");
-  assert.deepEqual(lines, []);
   await app.close();
 });
 

@@ -48,10 +48,10 @@ export interface PlacementRules {
 export const STANDARD_PLACEMENT: PlacementRules = { startElo: null, k: () => K_PLACEMENT, cap: null };
 
 /**
- * MSC 1v1 (Recharged; owner, 2026-12-04): unranked starts in the middle of the ladder (1000, Gold I) instead of its
- * floor, the first placement match moves the most and each one less (K 200, 175, 150, 125, 100), and placement alone
- * reaches at most 1500 (Diamond I), never high Diamond or Master. 5/5 against equal opponents places at Platinum I,
- * 0/5 at Silver I.
+ * MSC 1v1 from Chill Season 2026, the first Recharged season (owner, 2026-12-04): unranked starts in the middle of the
+ * ladder (1000, Gold I) instead of its floor, the first placement match moves the most and each one less (K 200, 175,
+ * 150, 125, 100), and placement alone reaches at most 1500 (Diamond I), never high Diamond or Master. 5/5 against equal
+ * opponents places at Platinum I, 0/5 at Silver I. Older MSC seasons keep the rules they were rated with.
  */
 export const MSC_ONE_V_ONE_PLACEMENT: PlacementRules = {
   startElo: 1000,
@@ -60,9 +60,14 @@ export const MSC_ONE_V_ONE_PLACEMENT: PlacementRules = {
 };
 
 export const MSC_GAME_ID = 1;
+/** Chill Season 2026, the first season whose MSC 1v1 matches are Recharged RANKED matches (futbot's constant too). */
+export const RECHARGED_FIRST_SEASON_ID = 4;
 
-export function placementRulesFor(gameId: number, modeCode: string): PlacementRules {
-  return gameId === MSC_GAME_ID && modeCode === "1v1" ? MSC_ONE_V_ONE_PLACEMENT : STANDARD_PLACEMENT;
+/** The placement rules of a season's partition, as futbot's getPlacementRules decides them. */
+export function placementRulesFor(gameId: number, modeCode: string, seasonId: number): PlacementRules {
+  return gameId === MSC_GAME_ID && modeCode === "1v1" && seasonId >= RECHARGED_FIRST_SEASON_ID
+    ? MSC_ONE_V_ONE_PLACEMENT
+    : STANDARD_PLACEMENT;
 }
 
 export interface RankThreshold {

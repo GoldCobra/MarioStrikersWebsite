@@ -160,10 +160,12 @@ test("the placement counter stops at five", () => {
   assert.equal(nextPlacementPlayed(254), 254);
 });
 
-test("MSC 1v1 placement starts at 1000; every other partition at the default rating", () => {
-  assert.equal(placementRulesFor(1, "1v1"), MSC_ONE_V_ONE_PLACEMENT);
-  assert.equal(placementRulesFor(1, "2v2"), STANDARD_PLACEMENT);
-  assert.equal(placementRulesFor(2, "1v1"), STANDARD_PLACEMENT);
+test("MSC 1v1 placement from Chill 2026 starts at 1000; older seasons and other partitions at the default", () => {
+  assert.equal(placementRulesFor(1, "1v1", 4), MSC_ONE_V_ONE_PLACEMENT);
+  assert.equal(placementRulesFor(1, "1v1", 5), MSC_ONE_V_ONE_PLACEMENT);
+  assert.equal(placementRulesFor(1, "1v1", 3), STANDARD_PLACEMENT, "older MSC seasons keep their rules");
+  assert.equal(placementRulesFor(1, "2v2", 4), STANDARD_PLACEMENT);
+  assert.equal(placementRulesFor(2, "1v1", 4), STANDARD_PLACEMENT);
   assert.equal(startRating(MSC_ONE_V_ONE_PLACEMENT, THRESHOLDS), 1000);
   assert.equal(startRating(STANDARD_PLACEMENT, THRESHOLDS), 500);
 });

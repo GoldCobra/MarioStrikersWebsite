@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { silentLogger } from "../../lib/logger.ts";
+import { silentLogger, type Logger } from "../../lib/logger.ts";
 import type { RatingAttempt } from "../competitive/repository.ts";
 import {
+  IN_PROGRESS_RECHECK_MS,
   PROFILE_RECHECK_MS,
   RETRY_AFTER_FAILURE_MS,
   SEASON_RECHECK_MS,
@@ -14,7 +15,7 @@ import type { StoredMatchReport } from "./service.ts";
 const REPORT = { id: 7, matchId: "wfc-7" } as StoredMatchReport;
 
 /** Timers by hand: each one waits until the test fires it. */
-function harness(outcomes: (RatingAttempt | Error)[], pending: number[][] = []) {
+function harness(outcomes: (RatingAttempt | Error)[], pending: (number[] | Error)[] = [], log: Logger = silentLogger) {
   const timers: { run: () => void; ms: number; cleared: boolean }[] = [];
   const rated: number[] = [];
   let reloads = 0;
@@ -26,9 +27,12 @@ function harness(outcomes: (RatingAttempt | Error)[], pending: number[][] = []) 
         const next = outcomes.shift() ?? { status: "closed" };
         return next instanceof Error ? Promise.reject(next) : Promise.resolve(next);
       },
-      pendingReportIds: () => Promise.resolve(pending.shift() ?? []),
+      pendingReportIds: () => {
+        const next = pending.shift() ?? [];
+        return next instanceof Error ? Promise.reject(next) : Promise.resolve(next);
+      },
     },
-    log: silentLogger,
+    log,
     onRated: () => {
       reloads += 1;
     },
@@ -119,6 +123,69 @@ test("failures back off 5 s, 15 s, then every minute; a success resets that", as
   );
   await fire();
   assert.deepEqual(live(), []);
+});
+
+test("failures count per report: a new report's first failure waits 5 s, whatever another report's count", async () => {
+  const failure = new Error("Connection is closed.");
+  const { rater, live, fire } = harness([failure, failure, failure, failure], [[7], [7]]);
+  await rater.rate(REPORT);
+  await fire();
+  await fire();
+  assert.deepEqual(
+    live().map((timer) => timer.ms),
+    [RETRY_AFTER_FAILURE_MS[2]],
+    "report 7 failed three times",
+  );
+  await rater.rate({ id: 8, matchId: "wfc-8" } as StoredMatchReport);
+  assert.deepEqual(
+    live().map((timer) => timer.ms),
+    [RETRY_AFTER_FAILURE_MS[0]],
+    "report 8 failed once",
+  );
+});
+
+test("a failed read of the pending reports backs off on its own count", async () => {
+  const failure = new Error("Connection is closed.");
+  const { rater, live, fire } = harness([failure, failure, failure], [[7], [7], failure, failure]);
+  await rater.rate(REPORT);
+  await fire();
+  await fire();
+  await fire();
+  assert.deepEqual(
+    live().map((timer) => timer.ms),
+    [RETRY_AFTER_FAILURE_MS[0]],
+    "the read's first failure, not report 7's fourth",
+  );
+  await fire();
+  assert.deepEqual(
+    live().map((timer) => timer.ms),
+    [RETRY_AFTER_FAILURE_MS[1]],
+  );
+});
+
+test("a report held by a half-done rated match of futbot's is logged once and looked at hourly", async () => {
+  const errors: string[] = [];
+  const log: Logger = {
+    ...silentLogger,
+    error: (_details: unknown, message?: string) => {
+      errors.push(String(message));
+    },
+  };
+  const held: RatingAttempt = { status: "waiting", reason: "match_in_progress" };
+  const { rater, rated, live, fire } = harness([held, held, held], [[7], [7]], log);
+  await rater.rate(REPORT);
+  assert.deepEqual(
+    live().map((timer) => timer.ms),
+    [IN_PROGRESS_RECHECK_MS],
+  );
+  await fire();
+  await fire();
+  assert.deepEqual(rated, [7, 7, 7]);
+  assert.equal(errors.length, 1, "logged once, not on every look");
+  assert.deepEqual(
+    live().map((timer) => timer.ms),
+    [IN_PROGRESS_RECHECK_MS],
+  );
 });
 
 test("a missing profile is looked at every 5 minutes, and at once after a new profile", async () => {

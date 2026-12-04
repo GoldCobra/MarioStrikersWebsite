@@ -28,7 +28,7 @@ import { sql, t } from "../../db/sql.ts";
 import type { Logger } from "../../lib/logger.ts";
 import {
   MSC_GAME_ID,
-  MSC_ONE_V_ONE_PLACEMENT,
+  placementRulesFor,
   rateOneVOne,
   startRating,
   type PlayerRating,
@@ -633,6 +633,7 @@ export async function rateReportInTransaction(
       : { attempt: { status: "waiting", reason: "profile_missing" }, mirror: null };
   }
   const seasonId = context.season.season_id;
+  const rules = placementRulesFor(MSC_GAME_ID, MODE, seasonId);
   const sides: readonly [Side, Side] = [
     { teamNumber: 1, playerId: player1.player_id, discordId: player1.discord_id, score: report.player1_score },
     { teamNumber: 2, playerId: player2.player_id, discordId: player2.discord_id, score: report.player2_score },
@@ -641,7 +642,7 @@ export async function rateReportInTransaction(
     tx,
     seasonId,
     [player1.player_id, player2.player_id],
-    startRating(MSC_ONE_V_ONE_PLACEMENT, context.thresholds),
+    startRating(rules, context.thresholds),
   );
   const ratingOf = (side: Side): RatingRow => {
     const row = partition.ratings.get(side.playerId);
@@ -654,7 +655,7 @@ export async function rateReportInTransaction(
     toPlayerRating(second),
     report.player1_score > report.player2_score,
     context.thresholds,
-    MSC_ONE_V_ONE_PLACEMENT,
+    rules,
   );
   const rated: readonly [Rated, Rated] = [
     { side: sides[0], ratingId: first.id, result: result1 },
@@ -700,12 +701,6 @@ export async function rateRechargedReport(
   settings: RatingSettings,
 ): Promise<RatingAttempt> {
   const { attempt, mirror } = await rateInTransaction(db, reportId, settings);
-  if (attempt.status === "waiting" && attempt.reason === "match_in_progress") {
-    settings.log.error(
-      { recharged: { report_id: reportId } },
-      "[recharged] Report has a half-done rated match of futbot's; it waits until that is completed or cancelled",
-    );
-  }
   if (mirror) {
     try {
       await mirrorRatedMatch(db, mirror);

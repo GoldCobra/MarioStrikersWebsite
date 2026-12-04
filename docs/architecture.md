@@ -430,7 +430,7 @@ Everything lives under `apps/api/src/`:
 | `fixtures/` | The invented `DataSource` of local development and tests |
 | `modules/<domain>/` | `routes.ts`, `service.ts`, `repository.ts` (SQL), `mappers.ts` and their tests |
 | `cache/`, `db/`, `http/`, `integrations/`, `lib/` | Public data cache, SQL statements and the database (ADR 0014), reply helpers and errors, Discord REST, small utilities |
-| `ops/` | Maintenance commands (`npm run ops:*` in `apps/api`): `check-db`, `player-identity`, `player-titles`, `recharged-key`, `title-sync`, `title-test-unlocks` |
+| `ops/` | Maintenance commands (`npm run ops:*` in `apps/api`): `check-db`, `competitive-parity`, `player-identity`, `player-titles`, `recharged-key`, `title-sync`, `title-test-unlocks` |
 
 A new endpoint goes into the module of its domain: SQL in `repository.ts` (`sql` templates),
 shaping in `service.ts`/`mappers.ts`, the HTTP contract in `routes.ts`, which

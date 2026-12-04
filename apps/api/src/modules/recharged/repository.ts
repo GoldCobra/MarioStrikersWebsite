@@ -1,5 +1,5 @@
 // The Recharged API's store on the database (RechargedStore of service.ts, docs/adr/0016). Players and their MSC 1v1
-// rating of the active season come from futbot's tables, read only. Their title in Recharged is
+// rating of the active season come from the competitive tables, read here only. Their title in Recharged is
 // dbo.PlayerRechargedTitle, read like the profile reads its own (players/repository.ts PROFILE_TITLES,
 // titles/availability.ts decides what shows); a pick in Recharged writes it and the website's dbo.PlayerActiveTitle in
 // one transaction that locks the player first, as the profile editor's save does (profile/repository.ts). The match

@@ -103,8 +103,8 @@ login can therefore be repeated safely.
     "title_style": "",
     "stats_hidden": false,
     "msc_1v1": {
-      "season": { "id": 3, "name": "Dusk Season 2026", "ends_at": "2026-12-02T08:00:00.000Z" },
-      "elo": 500,
+      "season": { "id": 4, "name": "Chill Season 2026", "ends_at": "2027-03-03T08:00:00.000Z" },
+      "elo": 1000,
       "rank": { "number": 0, "name": "Unranked" },
       "placement": { "played": 0, "required": 5, "complete": false },
       "wins": 0,
