@@ -148,7 +148,6 @@ export const SECTION_MODELS: Readonly<Record<"games" | "competitive" | "players"
             key: "recharged-guide",
             label: "Recharged Guide",
             slug: "msc-recharged-guide",
-            hidden: true,
           },
           {
             key: "setup-guide",
