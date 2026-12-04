@@ -25,7 +25,14 @@ import {
 } from "./match-rating.ts";
 import { markRolledBack, type SyncRow } from "./mirror.ts";
 import { defaultRating } from "./rating.ts";
-import { replayPartition, type CompletedMatch, type StoredChange } from "./replay.ts";
+import {
+  replayPartition,
+  replayRewards,
+  type CompletedMatch,
+  type PartitionReplay,
+  type RewardChangeRow,
+  type StoredChange,
+} from "./replay.ts";
 
 /** Below the 15 s statement timeout, so a busy partition is refused instead of timing out. */
 export const ROLLBACK_LOCK_TIMEOUT_MS = 10_000;
@@ -241,20 +248,40 @@ export async function rebuildPartitionInTransaction(
     `);
   }
   // The season reward progress (and a completed season's earned tiers) of the partition, from the rewritten changes.
-  const progressRows = replay.progress.map(
+  await writeRewardRows(tx, partition, replay, options.writeFinalRewards);
+  return {
+    replayedMatchCount: matches.length,
+    recalculatedChangeCount: replay.changes.length,
+    recalculatedRewardProgressCount: replay.progressRowsTouched,
+    recalculatedRewardEarnedCount: replay.earned.length,
+    recalculatedRewardCount: options.writeFinalRewards ? replay.earned.length : replay.progressRowsTouched,
+  };
+}
+
+/**
+ * Replaces a partition's reward progress rows (and with writeFinalRewards its earned tiers) with replayed ones, inside
+ * the caller's transaction.
+ */
+async function writeRewardRows(
+  tx: Queries,
+  partition: Partition,
+  rewards: Pick<PartitionReplay, "progress" | "earned">,
+  writeFinalRewards: boolean,
+): Promise<void> {
+  const progressRows = rewards.progress.map(
     ({ playerId, progress }) => sql`(@seasonId, ${t.int(playerId)}, @gameId, @mode,
       ${t.nvarchar(progress.highestEarnedTier, 30)}, ${t.int(progress.highestEarnedTierOrder)},
       ${t.nvarchar(progress.currentTargetTier, 30)}, ${t.int(progress.currentTargetTierOrder)},
       ${t.int(progress.currentTargetWins)}, ${t.int(progress.requiredWins)})`,
   );
-  const earnedRows = replay.earned.map(
+  const earnedRows = rewards.earned.map(
     (earned) => sql`(@seasonId, ${t.int(earned.playerId)}, @gameId, @mode, ${t.nvarchar(earned.tier, 30)},
       ${t.int(earned.tierOrder)}, ${t.int(earned.ratedMatchId)}, ${t.int(earned.rankAfter)}, ${earned.eloAfter})`,
   );
   await tx.execute(sql`
     ${partitionVariables(partition)}
     ${
-      options.writeFinalRewards
+      writeFinalRewards
         ? sql`DELETE FROM rocci121_toby.CompetitiveSeasonRewardEarned
             WHERE SeasonId = @seasonId AND GameId = @gameId AND ModeCode = @mode;`
         : sql``
@@ -277,12 +304,58 @@ export async function rebuildPartitionInTransaction(
         : sql``
     }
   `);
+}
+
+/** What a reward rebuild did, in futbot's counts. */
+export interface RewardRebuildCounts {
+  readonly progressRowsTouched: number;
+  readonly earnedRowsInserted: number;
+}
+
+/**
+ * A partition's season reward progress rebuilt from its stored change rows, inside the caller's transaction (futbot's
+ * _rebuildRewardPartition); the season finalization writes the earned tiers with it. The caller holds the season
+ * transition lock, which keeps every rating and rollback out.
+ */
+export async function rebuildRewardsInTransaction(
+  tx: Queries,
+  partition: Partition,
+  options: { readonly writeFinalRewards: boolean },
+): Promise<RewardRebuildCounts> {
+  const thresholds = await readThresholds(tx);
+  const rows = await tx.rows<{
+    rated_match_id: number;
+    player_id: number;
+    outcome: string;
+    rank_after: number | null;
+    elo_after: number | null;
+    placement_before: number | null;
+    placement_after: number | null;
+  }>(sql`
+    ${partitionVariables(partition)}
+    SELECT crc.RatedMatchId AS rated_match_id, crc.PlayerId AS player_id, crc.Outcome AS outcome,
+      crc.RankAfter AS rank_after, crc.EloAfter AS elo_after, crc.PlacementBefore AS placement_before,
+      crc.PlacementAfter AS placement_after
+    FROM rocci121_toby.CompetitiveRatingChange crc
+    INNER JOIN rocci121_toby.RatedMatch rm ON rm.Id = crc.RatedMatchId
+    WHERE crc.SeasonId = @seasonId AND crc.GameId = @gameId AND crc.ModeCode = @mode AND rm.Status = 'completed'
+    ORDER BY rm.CompletedAtUtc ASC, rm.Id ASC, crc.Id ASC;
+  `);
+  // futbot read the numbers with toNumber(): a missing one counted as 0.
+  const changes: RewardChangeRow[] = rows.map((row) => ({
+    ratedMatchId: row.rated_match_id,
+    playerId: row.player_id,
+    outcome: row.outcome === "win" ? "win" : "loss",
+    rankAfter: row.rank_after ?? 0,
+    eloAfter: row.elo_after ?? 0,
+    placementBefore: row.placement_before ?? 0,
+    placementAfter: row.placement_after ?? 0,
+  }));
+  const rewards = replayRewards(changes, thresholds, options.writeFinalRewards);
+  await writeRewardRows(tx, partition, rewards, options.writeFinalRewards);
   return {
-    replayedMatchCount: matches.length,
-    recalculatedChangeCount: replay.changes.length,
-    recalculatedRewardProgressCount: replay.progressRowsTouched,
-    recalculatedRewardEarnedCount: replay.earned.length,
-    recalculatedRewardCount: options.writeFinalRewards ? replay.earned.length : replay.progressRowsTouched,
+    progressRowsTouched: rewards.progressRowsTouched,
+    earnedRowsInserted: options.writeFinalRewards ? rewards.earned.length : 0,
   };
 }
 

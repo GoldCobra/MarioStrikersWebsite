@@ -5,6 +5,7 @@ package-lock.json
 tests/e2e/golden/
 # Numbers recorded from futbot's rating code before its copy was removed (docs/adr/0020).
 apps/api/src/modules/competitive/futbot-vectors.json
+apps/api/src/modules/whr/futbot-whr-vectors.json
 
 # Legacy code keeps its current formatting until it is rewritten in TypeScript.
 apps/web/public/

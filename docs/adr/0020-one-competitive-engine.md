@@ -68,13 +68,25 @@ and it must not become unstable, because many players depend on it.
 
   futbot treats any answer without an engine code the same as busy, for example a route that is off or a backend
   being replaced. So a misconfiguration can never lose a queue result.
+- **The background work moves too**, as jobs of the API (`jobs.ts`), each switched on by its name in
+  `COMPETITIVE_JOBS` and run every minute in futbot's tick order:
+  - `seasons`: futbot's ending, finalization and activation (`seasons.ts`), statement for statement. Each step is one
+    transaction under `competitive-season-transition`, exclusive and without waiting;
+  - `mirror`: the legacy mirror's fallback, which also takes back the mirror of a rolled-back match that was left;
+  - `whr`: futbot's WHR runner (`modules/whr/`). The math runs in a worker thread, held to numbers recorded from futbot
+    (`futbot-whr-vectors.json`); the app lock `competitive-whr-runner` keeps two runners apart.
+- **Discord effects go through an outbox**, `rocci121_toby.CompetitiveDiscordEvent`. A season step writes what futbot
+  has to do in its own transaction: close the searches, the notice in a cancelled match's thread, the rank-role wipe.
+  The jobs write their log lines there too. futbot works the events off in `Id` order, at most once each, like
+  `CompetitiveRankRoleSync`.
 - **Maintenance moves along:** `npm run ops:competitive-rebuild` covers a partition rebuild, a season's awards, and a
-  late legacy result rated with its real date.
+  late legacy result rated with its real date; `npm run ops:whr` covers WHR recalculations and its status.
 
 ## Consequences
 
 - futbot's rating copy, its rollback and rebuild code and its backfill scripts go. The rules can no longer diverge.
 - futbot needs the backend for a rating. A backend release or restart delays a queue result: futbot keeps it in its
   persisted pending writes and sends it again, as it does when the database is away.
-- Still to move: the season transitions with their Discord effects (an outbox futbot works off), the WHR runner in a
-  worker thread, and the mirror fallback. Until then futbot keeps those, with the same rules.
+- The jobs ship switched off. futbot keeps running its season steps, WHR runner and mirror fallback until it works off
+  the outbox. Then the backend gets `COMPETITIVE_JOBS=seasons,mirror,whr`, futbot first and the backend second, so two
+  runners never overlap, and futbot's copies go.

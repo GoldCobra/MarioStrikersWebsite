@@ -417,7 +417,10 @@ with the shared `COMPETITIVE_INTERNAL_SECRET` (404 otherwise; nginx never proxie
 `/internal/competitive/matches/:id/complete` rates a finished queue match (`match-rating.ts`), `/internal/competitive/reports`
 stores a tournament report with its legacy row in one transaction (`reports.ts`), `/internal/competitive/rollbacks`
 rolls a match back and replays its partition (`rollback.ts`, `replay.ts`, a completed season's `awards.ts`). The legacy
-mirror (`mirror.ts`) follows each rating in a transaction of its own; every write reloads the lists it changed.
+mirror (`mirror.ts`) follows each rating in a transaction of its own; every write reloads the lists it changed. Its
+background jobs (`jobs.ts`, each on by its name in `COMPETITIVE_JOBS`, none yet: futbot still runs them) are the season
+steps (`seasons.ts`), which leave futbot's Discord work in `CompetitiveDiscordEvent` (`outbox.ts`), the mirror fallback,
+and WHR (`modules/whr/`, the math in a worker thread).
 
 Responses use snake_case keys throughout; code inside the API uses camelCase
 and converts at the route (the season route shows how, since its cached
@@ -439,7 +442,7 @@ Everything lives under `apps/api/src/`:
 | `fixtures/` | The invented `DataSource` of local development and tests |
 | `modules/<domain>/` | `routes.ts`, `service.ts`, `repository.ts` (SQL), `mappers.ts` and their tests |
 | `cache/`, `db/`, `http/`, `integrations/`, `lib/` | Public data cache, SQL statements and the database (ADR 0014), reply helpers and errors, Discord REST, small utilities |
-| `ops/` | Maintenance commands (`npm run ops:*` in `apps/api`): `check-db`, `competitive-parity`, `competitive-rebuild`, `player-identity`, `player-titles`, `recharged-key`, `title-sync`, `title-test-unlocks` |
+| `ops/` | Maintenance commands (`npm run ops:*` in `apps/api`): `check-db`, `competitive-engine-schema` (one-off), `competitive-parity`, `competitive-rebuild`, `player-identity`, `player-titles`, `recharged-key`, `title-sync`, `title-test-unlocks`, `whr` |
 
 A new endpoint goes into the module of its domain: SQL in `repository.ts` (`sql` templates),
 shaping in `service.ts`/`mappers.ts`, the HTTP contract in `routes.ts`, which
