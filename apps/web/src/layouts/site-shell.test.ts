@@ -43,7 +43,11 @@ test("content tabs list visible leaves and skip leaderboards", () => {
   assert.match(tabs, /aria-label="MSC tabs"/);
   assert.match(
     tabs,
-    /<a class="global-tab is-active" href="\/msc-recharged" aria-label="Recharged" aria-current="page"><span class="global-tab-label">RECHARGED<\/span><\/a>/,
+    /<a class="global-tab is-active" href="\/msc-recharged" aria-label="Recharged" aria-current="page"><span class="global-tab-label">RECHARGED<\/span><\/a><a class="global-tab" href="\/msc-recharged-guide" aria-label="Recharged Guide"><span class="global-tab-label">RECHARGED GUIDE<\/span><\/a><\/div>/,
+  );
+  assert.match(
+    renderContentTabs(resolvePageState("msc-recharged-guide")),
+    /<a class="global-tab is-active" href="\/msc-recharged-guide" aria-label="Recharged Guide" aria-current="page">/,
   );
   // The Setup Guide, Save Editor and Wiimmfi pages exist but have no tab; on them no tab is active.
   assert.doesNotMatch(tabs, /setup-guide|save-editor|wiimmfi/);

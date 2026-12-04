@@ -68,6 +68,11 @@
               #text "RECHARGED"
             </span>
           </a>
+          <a class="global-tab" href="/msc-recharged-guide" aria-label="Recharged Guide">
+            <span class="global-tab-label">
+              #text "RECHARGED GUIDE"
+            </span>
+          </a>
         </div>
       </section>
     </div>
