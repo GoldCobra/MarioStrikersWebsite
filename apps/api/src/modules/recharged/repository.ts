@@ -99,7 +99,7 @@ interface ReportRecord extends Row {
 }
 
 interface ChangeRecord extends Row {
-  discord_id: string;
+  team_number: number;
   elo_before: number;
   elo_after: number;
 }
@@ -348,8 +348,9 @@ async function saveReport(db: Queries, report: MatchReport): Promise<{ created: 
 }
 
 /**
- * Both players of a rated report: each as GET /players reads them now, with what the report's rated match changed
- * (one CompetitiveRatingChange row per player; none once staff rolled the match back).
+ * Both players of a rated report: each as GET /players reads them now, with what the report's rated match changed:
+ * one CompetitiveRatingChange row per team (futbot's team 1 is the report's player 1), read only while the match is
+ * completed, as a match staff rolled back keeps its rows but no longer counts.
  */
 async function findStandings(
   db: Queries,
@@ -360,13 +361,13 @@ async function findStandings(
     report.ratedMatchId === null
       ? []
       : await db.rows<ChangeRecord>(sql`
-          SELECT player.DiscordID AS discord_id, crc.EloBefore AS elo_before, crc.EloAfter AS elo_after
+          SELECT crc.TeamNumber AS team_number, crc.EloBefore AS elo_before, crc.EloAfter AS elo_after
           FROM rocci121_toby.CompetitiveRatingChange crc
-          INNER JOIN dbo.Player player ON player.ID = crc.PlayerId
+          INNER JOIN rocci121_toby.RatedMatch rm ON rm.Id = crc.RatedMatchId AND rm.Status = 'completed'
           WHERE crc.RatedMatchId = ${t.int(report.ratedMatchId)};
         `);
-  const changeOf = (discordId: string): RatingChange | null => {
-    const row = changes.find((entry) => entry.discord_id === discordId);
+  const changeOf = (team: number): RatingChange | null => {
+    const row = changes.find((entry) => entry.team_number === team);
     return row ? { eloBefore: row.elo_before, eloAfter: row.elo_after } : null;
   };
   const [player1, player2] = await Promise.all([
@@ -374,8 +375,8 @@ async function findStandings(
     findPlayer(db, titles, report.player2.discordId),
   ]);
   return {
-    player1: { discordId: report.player1.discordId, record: player1, change: changeOf(report.player1.discordId) },
-    player2: { discordId: report.player2.discordId, record: player2, change: changeOf(report.player2.discordId) },
+    player1: { discordId: report.player1.discordId, record: player1, change: changeOf(1) },
+    player2: { discordId: report.player2.discordId, record: player2, change: changeOf(2) },
   };
 }
 

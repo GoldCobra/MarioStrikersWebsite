@@ -22,6 +22,11 @@ const MAX_AGE_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** How often a report's answer looks whether futbot has rated it. */
 export const REPORT_POLL_MS = 200;
+/**
+ * A report rated this recently has just changed the MSC ladder and the players list, so an answer that shows it
+ * reloads them; the public data cache's own minute refresh has caught up with anything older.
+ */
+export const FRESH_RATING_MS = 60_000;
 
 export type ReportStatus = "pending" | "rated" | "rejected";
 
@@ -112,7 +117,7 @@ export interface MatchStanding {
   readonly discordId: string;
   /** Null when no player is linked to the Discord account (any more). */
   readonly record: RechargedPlayerRecord | null;
-  /** Null when the match has no rating change for the player (rolled back by staff). */
+  /** Null when the match no longer counts for the player (staff rolled it back). */
   readonly change: RatingChange | null;
 }
 
@@ -229,21 +234,57 @@ export async function submitMatchReport(
 }
 
 /**
- * The report once futbot has rated or rejected it: looks again every `pollMs` until it is no longer pending or
- * `waitMs` has passed, then answers with the latest stored report (still pending when futbot took longer).
+ * The report once futbot has rated or rejected it: looks again every `pollMs` until it is no longer pending or the
+ * `waitMs` deadline (on the monotonic clock `now`) would pass, then answers with the latest stored report: still
+ * pending when futbot took longer, and the last one read when a look fails (the report is stored either way).
  */
 export async function settleReport(
   store: Pick<RechargedStore, "findReport">,
   report: StoredMatchReport,
-  options: { readonly waitMs: number; readonly pollMs: number; readonly sleep: (ms: number) => Promise<unknown> },
+  options: {
+    readonly waitMs: number;
+    readonly pollMs: number;
+    readonly sleep: (ms: number) => Promise<unknown>;
+    readonly now: () => number;
+  },
 ): Promise<StoredMatchReport> {
   let current = report;
-  const polls = options.pollMs > 0 ? Math.ceil(Math.max(0, options.waitMs) / options.pollMs) : 0;
-  for (let poll = 0; poll < polls && current.status === "pending"; poll += 1) {
+  if (options.pollMs <= 0) return current;
+  const deadline = options.now() + Math.max(0, options.waitMs);
+  while (current.status === "pending" && options.now() + options.pollMs <= deadline) {
     await options.sleep(options.pollMs);
-    current = (await store.findReport(report.matchId)) ?? current;
+    try {
+      current = (await store.findReport(report.matchId)) ?? current;
+    } catch {
+      return current;
+    }
   }
   return current;
+}
+
+/** Whether a report was rated within FRESH_RATING_MS before `now`. */
+export function isFreshlyRated(report: StoredMatchReport, now: number): boolean {
+  return (
+    report.status === "rated" && report.processedAt !== null && now - report.processedAt.getTime() <= FRESH_RATING_MS
+  );
+}
+
+/**
+ * The reload of the lists a rating changes, once per freshly rated report: the first answer that shows the rating
+ * reloads them; later answers about the same report do not, as the lists hold that rating already. It remembers the
+ * reports rated within FRESH_RATING_MS only.
+ */
+export function createRatingRefresher(reload: () => void, now: () => number): (report: StoredMatchReport) => void {
+  const reloaded = new Map<string, number>();
+  return (report) => {
+    const at = now();
+    for (const [matchId, processedAt] of reloaded) {
+      if (at - processedAt > FRESH_RATING_MS) reloaded.delete(matchId);
+    }
+    if (!isFreshlyRated(report, at) || reloaded.has(report.matchId)) return;
+    reloaded.set(report.matchId, report.processedAt?.getTime() ?? at);
+    reload();
+  };
 }
 
 function toIso(date: Date | null): string | null {

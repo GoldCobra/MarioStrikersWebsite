@@ -229,7 +229,9 @@ statement slower than 500 ms logged). Each module keeps its SQL in `repository.t
 
 Public leaderboard, player-list, club-list, season and season-rewards responses come from a
 cache in memory that is refreshed in the background (`cache/public-data-cache.ts`)
-and read again at start. Club logos given as a link are cached under
+and read again at start. A Recharged answer that shows a report just rated reloads the MSC
+1v1 ladder and the player list at once (`RECHARGED_RATING_DATASET_KEYS`), and the MSC 1v1
+ladder is sent `no-cache` (ADR 0016). Club logos given as a link are cached under
 `.cache/club-logos` in the API's working directory (`apps/api/.cache/` locally,
 `/app/.cache` in the container, a named Docker volume in production); they are
 runtime data, not source data. Account/profile responses use `no-store`. Season

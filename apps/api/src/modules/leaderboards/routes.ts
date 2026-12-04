@@ -1,9 +1,11 @@
 import type { FastifyInstance } from "fastify";
 import {
   PUBLIC_LEADERBOARD_LIMIT,
+  isLiveLeaderboard,
   isPublicLeaderboardVariant,
   leaderboardCacheKey,
 } from "../../cache/public-data-keys.ts";
+import { LIVE_DATA_CACHE_CONTROL, PUBLIC_DATA_CACHE_CONTROL } from "../../http/cache-control.ts";
 import { rateLimit, sendPublicData, type RouteContext } from "../../http/route-context.ts";
 import { assertGameAndMode, parseLimit, parseOffset } from "./params.ts";
 
@@ -21,6 +23,11 @@ function slicePayload(
   return { game: record.game, mode: record.mode, count: rows.length, rows };
 }
 
+/** The MSC 1v1 ladder changes with every Recharged RANKED match, so browsers do not keep it. */
+function cacheControlOf(game: string, mode: string): string {
+  return isLiveLeaderboard(game, mode) ? LIVE_DATA_CACHE_CONTROL : PUBLIC_DATA_CACHE_CONTROL;
+}
+
 export function registerLeaderboardRoutes(app: FastifyInstance, { config, data }: RouteContext): void {
   // The first 100 rows of the public ladders come from the shared cache; other slices read the database.
   app.get<LeaderboardRequest>("/api/leaderboards/:game/:mode", rateLimit(config, 120), async (request, reply) => {
@@ -29,7 +36,7 @@ export function registerLeaderboardRoutes(app: FastifyInstance, { config, data }
     const offset = parseOffset(request.query.offset);
     if (offset === 0 && limit <= PUBLIC_LEADERBOARD_LIMIT && isPublicLeaderboardVariant(game, mode)) {
       const cached = await data.publicData.get(leaderboardCacheKey(game, mode));
-      return sendPublicData(reply, cached, slicePayload(cached.payload, limit));
+      return sendPublicData(reply, cached, slicePayload(cached.payload, limit), cacheControlOf(game, mode));
     }
     const rows = await data.getLeaderboardRows({
       gameCode: game,
@@ -45,7 +52,12 @@ export function registerLeaderboardRoutes(app: FastifyInstance, { config, data }
     const limit = parseLimit(request.query.limit, 25, config.leaderboardMaxLimit);
     if (isPublicLeaderboardVariant(game, mode)) {
       const cached = await data.publicData.get(leaderboardCacheKey(game, mode));
-      return sendPublicData(reply, cached, slicePayload(cached.payload, Math.min(limit, PUBLIC_LEADERBOARD_LIMIT)));
+      return sendPublicData(
+        reply,
+        cached,
+        slicePayload(cached.payload, Math.min(limit, PUBLIC_LEADERBOARD_LIMIT)),
+        cacheControlOf(game, mode),
+      );
     }
     const rows = await data.getLeaderboardRows({
       gameCode: game,

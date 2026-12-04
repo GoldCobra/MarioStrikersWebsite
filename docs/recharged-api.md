@@ -4,7 +4,9 @@ The API the Recharged WFC server uses for MSC rated on mariostrikers.gg: a
 player's title, rating and rank, the titles they can pick, the rank ladder, and
 match results ([ADR 0016](adr/0016-recharged-api-with-keys.md)).
 
-**Rating:** every report is rated about a second after it arrives: it becomes
+**Rating:** a report is normally rated about a second after it arrives (right
+at a season's start it waits until the new season is activated, a minute or
+two): it becomes
 a rated MSC 1v1 match of the season in which it was played (ELO, placement,
 rank, wins and losses). The answer to `POST /matches` waits for that and
 carries both players' new rating, so the game can show it when the match
@@ -259,7 +261,7 @@ Content-Type: application/json
 | `played_at` | When the match ended: ISO 8601 with seconds and an offset (`Z` or `+02:00`); at most 5 minutes ahead of our clock and 30 days back; stored in whole seconds |
 | `player1`, `player2` | `discord_id`: the player's Discord id as a string of 15 to 20 digits; `score`: the games the player won, a whole number 0 to 99 (RANKED is one game: 1 and 0). Two different players, never a draw |
 
-The report is rated about a second after it arrives. The answer waits for
+The report is normally rated about a second after it arrives. The answer waits for
 that, up to 5 seconds, and then carries the result:
 
 ```json
@@ -317,9 +319,10 @@ that, up to 5 seconds, and then carries the result:
   exactly what `GET /players/{discord_id}` answers now, so it can replace the
   player data you keep (the new ELO, rank, placement and title).
   `elo_before` and `elo_change` are the match's: the ELO before it and the
-  change, as the whole numbers shown (`elo_before + elo_change` is the new
-  `elo`). Both are `null` while the player hides their statistics, as
-  `msc_1v1` is.
+  change, as the whole numbers shown (right after the match,
+  `elo_before + elo_change` is the player's `elo`; later matches move `elo`
+  on). Both are `null` while the player hides their statistics, as
+  `msc_1v1` is, and once staff took the match back.
 - A match counts in the season in which it was played (`played_at`), until
   that season is finalized one hour after its end.
 - `reject_reason` is `null` unless the report was rejected:
@@ -342,7 +345,8 @@ without waiting): `standings` once it is rated.
 These public routes need no key:
 
 - `GET https://mariostrikers.gg/api/leaderboards/msc/elo1v1?limit=100&offset=0`:
-  the MSC 1v1 ladder of the current season, players with a rank only. Each row
+  the MSC 1v1 ladder of the current season, players with a rank only, updated
+  moments after a match is rated (at the latest within a minute). Each row
   has `rank`, `player_id`, `discord_user_id`, `display_name`, `rating`,
   `competitive_rank`, `total_wins`, `total_losses` and `total_matches`.
   `limit` goes up to 500.

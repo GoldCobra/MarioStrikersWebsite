@@ -17,6 +17,8 @@ export interface CacheResult<T = unknown> {
 /** What the routes need from the cache; the fixtures provide their own. */
 export interface PublicDataSource {
   get(key: string): Promise<CacheResult>;
+  /** Loads the datasets again now, in the background, because their data changed; later reads get it. */
+  invalidate(keys: readonly string[]): void;
 }
 
 interface Entry {
@@ -75,6 +77,21 @@ export class PublicDataCache implements PublicDataSource {
       return this.toResult(entry, "stale");
     }
     return this.toResult(await this.refresh(key), "miss");
+  }
+
+  /**
+   * Loads each dataset again now, in the background. A load already running may have read the database before the
+   * change, so a new load follows it instead of sharing it.
+   */
+  invalidate(keys: readonly string[]): void {
+    for (const key of keys) {
+      if (!this.loaders.has(key)) continue;
+      const reload = (): Promise<Entry> => this.refresh(key);
+      const running = this.inFlight.get(key);
+      (running ? running.then(reload, reload) : reload()).catch((err: unknown) => {
+        this.log.warn({ err, key }, "[public-data-cache] Refresh failed");
+      });
+    }
   }
 
   /** The dataset as it is in memory, without loading or waiting; null before its first load. */

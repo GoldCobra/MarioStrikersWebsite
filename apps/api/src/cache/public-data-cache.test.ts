@@ -127,3 +127,38 @@ test("logs slow refreshes and warmup duration", async () => {
   assert.ok(warnings.some((message) => /Slow refresh for alpha: \d+ms/.test(message)));
   assert.ok(infos.some((message) => /Warmup complete: 1\/1 datasets refreshed in \d+ms/.test(message)));
 });
+
+test("invalidate loads a dataset again now, after a load already running, and skips unknown keys", async () => {
+  let loads = 0;
+  let release = (): void => undefined;
+  const cache = createCache({
+    loaders: {
+      ladder: async () => {
+        loads += 1;
+        const load = loads;
+        if (load === 1) {
+          await new Promise<void>((resolve) => {
+            release = resolve;
+          });
+        }
+        return { load };
+      },
+    },
+  });
+
+  const running = cache.refresh("ladder");
+  // The first load starts in the next turn of the event loop; it is running (and waiting) after this.
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(loads, 1);
+  cache.invalidate(["ladder", "unknown"]);
+  release();
+  await running;
+  await cache.inFlight.get("ladder");
+  assert.equal(loads, 2, "a new load followed the one that may have read the old data");
+  assert.deepEqual(cache.peek("ladder"), { load: 2 });
+
+  cache.invalidate(["ladder"]);
+  await cache.inFlight.get("ladder");
+  assert.equal(loads, 3);
+  assert.deepEqual(cache.peek("ladder"), { load: 3 });
+});
