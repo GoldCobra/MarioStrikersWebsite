@@ -3,6 +3,7 @@
 
 import {
   COMPETITIVE_SEASON_KEY,
+  competitiveDatasetKeys,
   MSBL_CLUBS_KEY,
   PLAYERS_LIST_KEY,
   PUBLIC_LEADERBOARD_LIMIT,
@@ -46,6 +47,7 @@ import { createSqlProfileStore } from "./modules/profile/repository.ts";
 import { createProfileService, type ProfileService } from "./modules/profile/service.ts";
 import { getProfileStatsByDiscordId } from "./modules/profile/stats-repository.ts";
 import type { ProfileStats } from "./modules/profile/stats.ts";
+import { createCompetitiveEngine, type CompetitiveEngine } from "./modules/competitive/service.ts";
 import { createSqlRechargedStore } from "./modules/recharged/repository.ts";
 import type { RechargedStore } from "./modules/recharged/service.ts";
 import { getCompetitiveSeasonStatus } from "./modules/season/service.ts";
@@ -89,6 +91,8 @@ export interface DataSource {
   readonly clubs: ClubManagement | null;
   /** The Recharged API's data (docs/adr/0016); its routes exist only with RECHARGED_API_KEYS. */
   readonly recharged: RechargedStore;
+  /** The competitive rating engine futbot's internal routes use (docs/adr/0020); absent with the fixtures. */
+  readonly competitive: CompetitiveEngine | null;
   /**
    * Discord's answer about a user's access token (GET /oauth2/@me) for the Recharged login: null when Discord refuses
    * the token; throws DiscordUnavailableError when Discord cannot be asked.
@@ -299,6 +303,14 @@ export function createLiveDataSource(config: Config, log: Logger): DataSource {
     admin,
     playerAdmin,
     clubs,
+    // Every rating, report and rollback reloads the lists it changed at once.
+    competitive: createCompetitiveEngine({
+      database,
+      log,
+      onChange: (change) => {
+        publicData.invalidate(competitiveDatasetKeys(change.gameCode, change.mode, change.seasonCompleted));
+      },
+    }),
     recharged: createSqlRechargedStore(database, () => titleCatalog.get(), {
       guildId: config.discord.guildId || null,
       now: () => Date.now(),

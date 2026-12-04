@@ -2,22 +2,18 @@
 // website's rating code (modules/competitive/rating.ts) and reports where the stored numbers differ, two ways:
 // - per row, each change of a completed or rolled back match from its own stored rating before the match: the proof
 //   that the website rates as futbot does;
-// - chained, each partition as futbot's rollback rebuild replays it (competitiveRatingDao _rebuildRatingPartitionCore):
-//   every player starts from their first change row, the completed matches follow in completion order, each from the
-//   ratings the matches before it left: the proof that a rebuild would not move a stored rating.
+// - chained, each partition replayed exactly as a rollback rebuilds it (modules/competitive/replay.ts, futbot's
+//   _rebuildRatingPartitionCore): every player starts from their first change row, the completed matches follow in
+//   completion order, each from the ratings the matches before it left: the proof that a rebuild would not move a
+//   stored rating.
 // Each partition follows its placement rules (placementRulesFor, docs/adr/0019). Placement counts are compared while
 // placement runs only: a finished placement keeps the count as stored. Ranks are compared in the active season only:
 // the thresholds changed in the past without rewriting older rows.
 
 import type { Row } from "../db/database.ts";
 import { sql } from "../db/sql.ts";
-import {
-  PLACEMENT_MATCHES,
-  placementRulesFor,
-  ratePlayer,
-  type PlayerRating,
-  type RankThreshold,
-} from "../modules/competitive/rating.ts";
+import { PLACEMENT_MATCHES, placementRulesFor, ratePlayer, type RankThreshold } from "../modules/competitive/rating.ts";
+import { replayPartition, type CompletedMatch } from "../modules/competitive/replay.ts";
 import { runOperation } from "./run-operation.ts";
 
 /** The decimal(10,4) columns round to 4 places; futbot's rebuild chains unrounded values, a little more. */
@@ -108,76 +104,99 @@ function checkRows(rows: readonly ChangeRow[], thresholds: readonly RankThreshol
   }
 }
 
-/** The partition replayed as futbot's rebuild replays it; rows in its order (completion time, match, change). */
-function checkChain(rows: readonly ChangeRow[], thresholds: readonly RankThreshold[], report: PartitionReport): void {
+/** The partition replayed as a rollback rebuilds it (replay.ts), against the stored change rows. */
+function checkChain(
+  rows: readonly ChangeRow[],
+  matches: readonly CompletedMatch[],
+  thresholds: readonly (RankThreshold & { tier: string | null })[],
+  report: PartitionReport,
+): void {
   const [first] = rows;
   if (!first) return;
-  const rules = placementRulesFor(first.game_id, first.mode, first.season_id);
-  const states = new Map<number, PlayerRating>();
-  for (const row of rows) {
-    if (states.has(row.player_id)) continue;
-    states.set(row.player_id, {
-      elo: row.elo_before,
-      rankNumber: row.rank_before,
-      placementPlayed: row.placement_before,
-      placementComplete: row.placement_before >= PLACEMENT_MATCHES,
-      peakElo: row.elo_before,
-      peakRankNumber: row.rank_before,
-    });
-  }
-  const stateOf = (playerId: number): PlayerRating => {
-    const state = states.get(playerId);
-    if (!state) throw new Error(`Player ${String(playerId)} has no rating to replay from`);
-    return state;
-  };
-  const matches = new Map<number, ChangeRow[]>();
-  for (const row of rows) {
-    if (row.status === "completed") matches.set(row.match_id, [...(matches.get(row.match_id) ?? []), row]);
-  }
-  for (const [matchId, sides] of matches) {
-    const average = (team: number): number => {
-      const members = sides.filter((side) => side.team === team);
-      return members.reduce((sum, side) => sum + stateOf(side.player_id).elo, 0) / members.length;
-    };
-    const results = sides.map((side) => {
-      const state = stateOf(side.player_id);
-      const result = ratePlayer(state, average(side.team === 1 ? 2 : 1), side.outcome === "win", thresholds, rules);
-      const difference = Math.abs(result.eloAfter - side.elo_after);
-      report.max_chain_difference = Math.max(report.max_chain_difference, rounded(difference));
-      const placementOff = state.placementPlayed < PLACEMENT_MATCHES && result.placementAfter !== side.placement_after;
-      if (difference > CHAIN_TOLERANCE || placementOff) {
-        report.chain_mismatches += 1;
-        sample(
-          report,
-          `chain: match ${String(matchId)} player ${String(side.player_id)}: stored ${String(side.elo_after)}, ` +
-            `rebuilt ${result.eloAfter.toFixed(4)}`,
-        );
-      }
-      return { side, result };
-    });
-    for (const { side, result } of results) {
-      states.set(side.player_id, {
-        elo: result.eloAfter,
-        rankNumber: result.rankAfter,
-        placementPlayed: result.placementAfter,
-        placementComplete: result.placementCompleteAfter,
-        peakElo: result.peakEloAfter,
-        peakRankNumber: result.peakRankAfter,
-      });
+  const replay = replayPartition({
+    seasonId: first.season_id,
+    gameId: first.game_id,
+    mode: first.mode,
+    thresholds,
+    changes: rows.map((row) => ({
+      ratedMatchId: row.match_id,
+      playerId: row.player_id,
+      eloBefore: row.elo_before,
+      rankBefore: row.rank_before,
+      placementBefore: row.placement_before,
+    })),
+    matches,
+    writeFinalRewards: false,
+  });
+  const stored = new Map(rows.map((row) => [`${String(row.match_id)}:${String(row.player_id)}`, row]));
+  for (const change of replay.changes) {
+    const row = stored.get(`${String(change.ratedMatchId)}:${String(change.playerId)}`);
+    if (!row) {
+      report.chain_mismatches += 1;
+      sample(
+        report,
+        `chain: match ${String(change.ratedMatchId)} player ${String(change.playerId)}: no stored change row`,
+      );
+      continue;
+    }
+    const difference = Math.abs(change.eloAfter - row.elo_after);
+    report.max_chain_difference = Math.max(report.max_chain_difference, rounded(difference));
+    const placementOff = change.placementBefore < PLACEMENT_MATCHES && change.placementAfter !== row.placement_after;
+    if (difference > CHAIN_TOLERANCE || placementOff) {
+      report.chain_mismatches += 1;
+      sample(
+        report,
+        `chain: match ${String(change.ratedMatchId)} player ${String(change.playerId)}: stored ${String(row.elo_after)}, ` +
+          `rebuilt ${change.eloAfter.toFixed(4)}`,
+      );
     }
   }
 }
 
 await runOperation("ops:competitive-parity", async ({ database }) => {
-  const thresholdRows = await database.rows<{ rank_number: number; min_elo: number }>(sql`
-    SELECT RankNumber AS rank_number, MinElo AS min_elo
+  const thresholdRows = await database.rows<{ rank_number: number; min_elo: number; tier: string | null }>(sql`
+    SELECT RankNumber AS rank_number, MinElo AS min_elo, Tier AS tier
     FROM rocci121_toby.CompetitiveRankThreshold WHERE IsActive = 1 ORDER BY RankNumber;
   `);
-  const thresholds: RankThreshold[] = thresholdRows.map((row) => ({
+  const thresholds = thresholdRows.map((row) => ({
     rankNumber: row.rank_number,
     minElo: row.min_elo,
+    tier: row.tier,
     isActive: true,
   }));
+  const participantRows = await database.rows<{
+    match_id: number;
+    winner: number;
+    season_id: number;
+    game_id: number;
+    mode: string;
+    participant_id: number;
+    player_id: number;
+    team: number;
+  }>(sql`
+    SELECT rated.Id AS match_id, rated.WinnerTeamNumber AS winner, rated.SeasonId AS season_id, rated.GameId AS game_id,
+      rated.ModeCode AS mode, participant.Id AS participant_id, participant.PlayerId AS player_id,
+      participant.TeamNumber AS team
+    FROM rocci121_toby.RatedMatch rated
+    INNER JOIN rocci121_toby.RatedMatchParticipant participant ON participant.RatedMatchId = rated.Id
+    WHERE rated.Status = 'completed'
+    ORDER BY rated.CompletedAtUtc, rated.Id, participant.TeamNumber, participant.Id;
+  `);
+  const matchesByPartition = new Map<string, CompletedMatch[]>();
+  const matchById = new Map<
+    number,
+    { id: number; winnerTeamNumber: number; participants: CompletedMatch["participants"][number][] }
+  >();
+  for (const row of participantRows) {
+    let match = matchById.get(row.match_id);
+    if (!match) {
+      match = { id: row.match_id, winnerTeamNumber: row.winner, participants: [] };
+      matchById.set(row.match_id, match);
+      const key = `season ${String(row.season_id)} game ${String(row.game_id)} ${row.mode}`;
+      matchesByPartition.set(key, [...(matchesByPartition.get(key) ?? []), match]);
+    }
+    match.participants.push({ participantId: row.participant_id, playerId: row.player_id, teamNumber: row.team });
+  }
   const rows = await database.rows<ChangeRow>(sql`
     SELECT change.RatedMatchId AS match_id, change.PlayerId AS player_id, change.TeamNumber AS team,
       change.Outcome AS outcome, change.EloBefore AS elo_before, change.EloAfter AS elo_after,
@@ -207,7 +226,7 @@ await runOperation("ops:competitive-parity", async ({ database }) => {
       samples: [],
     };
     checkRows(partitionRows, thresholds, report);
-    checkChain(partitionRows, thresholds, report);
+    checkChain(partitionRows, matchesByPartition.get(key) ?? [], thresholds, report);
     partitions[key] = report;
   }
   const reports = Object.values(partitions);

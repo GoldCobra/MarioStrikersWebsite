@@ -27,3 +27,24 @@ export function isDeadlock(error: unknown): boolean {
   const number = record.number ?? record.originalError?.info?.number;
   return number === 1205 || number === 1222;
 }
+
+/** Connection-level failures (the server unreachable, a lost or closed connection, a login that failed). */
+const UNAVAILABLE_CODES = new Set([
+  "ETIMEOUT",
+  "ESOCKET",
+  "ECONNRESET",
+  "ECONNCLOSED",
+  "ENOTOPEN",
+  "ELOGIN",
+  "EAI_AGAIN",
+]);
+
+/**
+ * The database could not be used right now, not a fault of the statement: the connection failed, or a deadlock or lock
+ * timeout remained after the retries. A request that hits one may simply be sent again.
+ */
+export function isDatabaseUnavailable(error: unknown): boolean {
+  const record = (error ?? {}) as { code?: unknown; originalError?: { code?: unknown } };
+  const code = record.code ?? record.originalError?.code;
+  return (typeof code === "string" && UNAVAILABLE_CODES.has(code)) || isDeadlock(error);
+}

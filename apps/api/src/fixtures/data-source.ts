@@ -1323,6 +1323,8 @@ export function createFixtureDataSource(options: FixtureOptions = {}): DataSourc
     playerAdmin,
     clubs: clubManagement,
     recharged,
+    // futbot's internal routes need the live database; with the fixtures they do not exist.
+    competitive: null,
     // Discord is never asked with fixtures: every access token counts as refused.
     readDiscordAuthorization: () => Promise.resolve(null),
     start: () => undefined,

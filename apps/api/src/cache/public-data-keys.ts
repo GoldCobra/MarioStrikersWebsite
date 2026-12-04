@@ -31,6 +31,19 @@ export const RECHARGED_RATING_DATASET_KEYS: readonly string[] = Object.freeze([
   PLAYERS_LIST_KEY,
 ]);
 
+/**
+ * What a competitive rating, report or rollback changes (docs/adr/0020): its partition's ladder (when it is a public
+ * one), the players list and, when a completed season was rewritten, the season status and its rewards.
+ */
+export function competitiveDatasetKeys(gameCode: string, mode: string, seasonCompleted = false): string[] {
+  const game = gameCode.toLowerCase();
+  const ladder = `elo${mode.toLowerCase()}`;
+  const keys = isPublicLeaderboardVariant(game, ladder) ? [leaderboardCacheKey(game, ladder)] : [];
+  keys.push(PLAYERS_LIST_KEY);
+  if (seasonCompleted) keys.push(SEASON_REWARDS_KEY, COMPETITIVE_SEASON_KEY);
+  return keys;
+}
+
 /** The ladder every Recharged RANKED match changes: browsers ask for it each time instead of keeping it. */
 export function isLiveLeaderboard(game: string, mode: string): boolean {
   return leaderboardCacheKey(game, mode) === leaderboardCacheKey("msc", "elo1v1");

@@ -410,6 +410,15 @@ Discord access token, asks Discord whose it is and which application issued it
 `dbo.EnsurePlayer`, like the website's login. The title pick (`PUT /players/title`, the same token check)
 sets the player's Recharged title and website title in one transaction.
 
+The competitive rating engine ([ADR 0020](adr/0020-one-competitive-engine.md), `modules/competitive/`) is the only code
+that rates a match, rolls one back or rebuilds a partition; `rating.ts` and `rewards.ts` are its rules, held to numbers
+recorded from futbot (`futbot-vectors.json`). futbot runs its Discord match threads and calls it through internal routes
+with the shared `COMPETITIVE_INTERNAL_SECRET` (404 otherwise; nginx never proxies `/internal/`):
+`/internal/competitive/matches/:id/complete` rates a finished queue match (`match-rating.ts`), `/internal/competitive/reports`
+stores a tournament report with its legacy row in one transaction (`reports.ts`), `/internal/competitive/rollbacks`
+rolls a match back and replays its partition (`rollback.ts`, `replay.ts`, a completed season's `awards.ts`). The legacy
+mirror (`mirror.ts`) follows each rating in a transaction of its own; every write reloads the lists it changed.
+
 Responses use snake_case keys throughout; code inside the API uses camelCase
 and converts at the route (the season route shows how, since its cached
 data keeps the service's shape).
@@ -430,7 +439,7 @@ Everything lives under `apps/api/src/`:
 | `fixtures/` | The invented `DataSource` of local development and tests |
 | `modules/<domain>/` | `routes.ts`, `service.ts`, `repository.ts` (SQL), `mappers.ts` and their tests |
 | `cache/`, `db/`, `http/`, `integrations/`, `lib/` | Public data cache, SQL statements and the database (ADR 0014), reply helpers and errors, Discord REST, small utilities |
-| `ops/` | Maintenance commands (`npm run ops:*` in `apps/api`): `check-db`, `competitive-parity`, `player-identity`, `player-titles`, `recharged-key`, `title-sync`, `title-test-unlocks` |
+| `ops/` | Maintenance commands (`npm run ops:*` in `apps/api`): `check-db`, `competitive-parity`, `competitive-rebuild`, `player-identity`, `player-titles`, `recharged-key`, `title-sync`, `title-test-unlocks` |
 
 A new endpoint goes into the module of its domain: SQL in `repository.ts` (`sql` templates),
 shaping in `service.ts`/`mappers.ts`, the HTTP contract in `routes.ts`, which
