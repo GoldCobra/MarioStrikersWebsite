@@ -38,6 +38,17 @@ const LIVE_LEADERBOARD_PATH = /^\/api\/leaderboards\/msc\/elo1v1(\/top)?(\?|$)/i
 const LIVE_DATA_CACHE_CONTROL = "public, no-cache";
 const PUBLIC_DATA_CACHE_CONTROL = "public, max-age=30, stale-while-revalidate=60";
 
+// 2026-12-04: the rank and reward icons' cache tag (?v=, RANK_ICON_ASSET_VERSION) changes whenever an icon file does
+// (the platinum icons' colour); tools/src/assets-lock.ts guards the tag, so it is not compared here.
+const ICON_CACHE_TAG = /(\/assets\/(?:leaderboards\/rankicons|players\/rewardlevel)\/[^"?]+\.png)\?v=[^"&]+/g;
+
+function withoutIconCacheTag(value: unknown): unknown {
+  if (typeof value === "string") return value.replace(ICON_CACHE_TAG, "$1?v=<tag>");
+  if (Array.isArray(value)) return value.map(withoutIconCacheTag);
+  if (!value || typeof value !== "object") return value;
+  return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, withoutIconCacheTag(entry)]));
+}
+
 function withoutPlayerName(profile: unknown): unknown {
   const player = (profile as { player?: unknown } | null)?.player;
   if (!player || typeof player !== "object") return profile;
@@ -94,7 +105,7 @@ export function normalizeContract(record: ContractRecord): ContractRecord {
     headers["cache-control"] = PUBLIC_DATA_CACHE_CONTROL;
   }
 
-  let body = SNAKE_CASED_PATHS.has(record.path) ? snakeCaseKeys(record.body) : record.body;
+  let body = withoutIconCacheTag(SNAKE_CASED_PATHS.has(record.path) ? snakeCaseKeys(record.body) : record.body);
   if (record.status >= 400 && body && typeof body === "object" && "code" in body) {
     const { code, ...rest } = body as Record<string, unknown>;
     if (typeof code === "string" && NEW_ERROR_CODES.has(code)) body = rest;

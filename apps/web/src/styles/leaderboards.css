@@ -274,7 +274,8 @@
 
 /* The ELO tabs' rank icon stands in one column in every row, whatever the rating's width: centred in a slot
    as wide as the widest icon (diamond, 1.25 x its height), 0.3em of the points left of where the widest
-   4-digit rating ("0000" with its spacing, 2.71em) starts, and centred on the box's face. */
+   4-digit rating ("0000" with its spacing, 2.71em) starts, and centred on the box's face. Its visible part is
+   equally tall in every tier (is-rank-tier-<n>, base.css). */
 .lb-rank-icon {
   position: absolute;
   top: calc(9.92 * var(--u));
@@ -283,6 +284,7 @@
   width: calc(45 * var(--u));
   height: calc(36 * var(--u));
   object-fit: contain;
+  transform: translateY(var(--rank-icon-shift, 0%)) scale(var(--rank-icon-scale, 1));
 }
 
 /* An image in place of the rank (players list: the flag; events list: the game's ball), centred where the

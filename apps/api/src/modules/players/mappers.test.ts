@@ -100,12 +100,15 @@ test("profile rating cards use Competitive ELO, sets and rank icons", () => {
   assert.equal(ratings.sms.whr, 1641);
   assert.equal(ratings.sms.games, "259-159");
   assert.equal(ratings.sms.competitive_rank, "Master I");
-  assert.equal(ratings.sms.rank_icon_url, "/assets/leaderboards/rankicons/6-master-I.png?v=20260608-rank-crop-v1");
+  assert.equal(
+    ratings.sms.rank_icon_url,
+    "/assets/leaderboards/rankicons/6-master-I.png?v=20261204-platinum-turquoise",
+  );
   assert.equal(ratings.sms.rank_emoji, "");
   assert.deepEqual(ratings.sms.season_reward_level, {
     order: 1,
     name: "Bronze",
-    image_url: "/assets/players/rewardlevel/1-bronze.png?v=20260608-rank-crop-v1",
+    image_url: "/assets/players/rewardlevel/1-bronze.png?v=20261204-platinum-turquoise",
     current_wins: 0,
     required_wins: 5,
   });
@@ -113,7 +116,10 @@ test("profile rating cards use Competitive ELO, sets and rank icons", () => {
   assert.equal(ratings.msbl2v2.rating, 1029);
   assert.equal(ratings.msbl2v2.sets, "3-0");
   assert.equal(ratings.msbl2v2.tst, 983);
-  assert.equal(ratings.msbl2v2.rank_icon_url, "/assets/leaderboards/rankicons/3-gold-II.png?v=20260608-rank-crop-v1");
+  assert.equal(
+    ratings.msbl2v2.rank_icon_url,
+    "/assets/leaderboards/rankicons/3-gold-II.png?v=20261204-platinum-turquoise",
+  );
   assert.deepEqual(ratings.msc, {});
 });
 
@@ -163,14 +169,14 @@ test("profile rating cards attach per-game current season reward progress", () =
   assert.deepEqual(ratings.sms.season_reward_level, {
     order: 2,
     name: "Silver",
-    image_url: "/assets/players/rewardlevel/2-silver.png?v=20260608-rank-crop-v1",
+    image_url: "/assets/players/rewardlevel/2-silver.png?v=20261204-platinum-turquoise",
     current_wins: 2,
     required_wins: 5,
   });
   assert.deepEqual(ratings.msbl2v2.season_reward_level, {
     order: 7,
     name: "Strikers Titan",
-    image_url: "/assets/players/rewardlevel/7-strikerstitan-b.png?v=20260608-rank-crop-v1",
+    image_url: "/assets/players/rewardlevel/7-strikerstitan-b.png?v=20261204-platinum-turquoise",
     current_wins: 5,
     required_wins: 5,
   });
@@ -226,14 +232,14 @@ test("profile rating cards show a just-completed tier at full until the next tie
   assert.deepEqual(ratings.msc.season_reward_level, {
     order: 1,
     name: "Bronze",
-    image_url: "/assets/players/rewardlevel/1-bronze.png?v=20260608-rank-crop-v1",
+    image_url: "/assets/players/rewardlevel/1-bronze.png?v=20261204-platinum-turquoise",
     current_wins: 5,
     required_wins: 5,
   });
   assert.deepEqual(ratings.sms.season_reward_level, {
     order: 2,
     name: "Silver",
-    image_url: "/assets/players/rewardlevel/2-silver.png?v=20260608-rank-crop-v1",
+    image_url: "/assets/players/rewardlevel/2-silver.png?v=20261204-platinum-turquoise",
     current_wins: 3,
     required_wins: 5,
   });
@@ -281,14 +287,14 @@ test("profile rating cards show the current bronze reward target after placement
   assert.deepEqual(ratings.msc.season_reward_level, {
     order: 1,
     name: "Bronze",
-    image_url: "/assets/players/rewardlevel/1-bronze.png?v=20260608-rank-crop-v1",
+    image_url: "/assets/players/rewardlevel/1-bronze.png?v=20261204-platinum-turquoise",
     current_wins: 0,
     required_wins: 5,
   });
   assert.deepEqual(ratings.sms.season_reward_level, {
     order: 1,
     name: "Bronze",
-    image_url: "/assets/players/rewardlevel/1-bronze.png?v=20260608-rank-crop-v1",
+    image_url: "/assets/players/rewardlevel/1-bronze.png?v=20261204-platinum-turquoise",
     current_wins: 0,
     required_wins: 5,
   });
@@ -316,12 +322,12 @@ test("profile rating cards show an unranked icon for competitive rank zero", () 
   );
 
   assert.equal(ratings.msbl.rating, 500);
-  assert.equal(ratings.msbl.rank_icon_url, "/assets/players/rewardlevel/0-unranked.png?v=20260608-rank-crop-v1");
+  assert.equal(ratings.msbl.rank_icon_url, "/assets/players/rewardlevel/0-unranked.png?v=20261204-platinum-turquoise");
   assert.equal(ratings.msbl.competitive_rank, "Unranked");
   assert.deepEqual(ratings.msbl.season_reward_level, {
     order: 0,
     name: "Unranked",
-    image_url: "/assets/players/rewardlevel/0-unranked.png?v=20260608-rank-crop-v1",
+    image_url: "/assets/players/rewardlevel/0-unranked.png?v=20261204-platinum-turquoise",
     current_wins: 1,
     required_wins: 5,
   });
@@ -347,7 +353,7 @@ test("1v1 rating cards stay up for a legacy record without any rated match", () 
   assert.deepEqual(ratings.msc.season_reward_level, {
     order: 0,
     name: "Unranked",
-    image_url: "/assets/players/rewardlevel/0-unranked.png?v=20260608-rank-crop-v1",
+    image_url: "/assets/players/rewardlevel/0-unranked.png?v=20261204-platinum-turquoise",
     current_wins: 0,
     required_wins: 5,
   });
@@ -380,7 +386,10 @@ test("1v1 rating cards show the rating carried into a season before its first ma
   assert.equal(ratings.msbl.sets, "0-0");
   assert.equal(ratings.msbl.games, "888-211");
   assert.equal(ratings.msbl.competitive_rank, "Silver III");
-  assert.equal(ratings.msbl.rank_icon_url, "/assets/leaderboards/rankicons/2-silver-III.png?v=20260608-rank-crop-v1");
+  assert.equal(
+    ratings.msbl.rank_icon_url,
+    "/assets/leaderboards/rankicons/2-silver-III.png?v=20261204-platinum-turquoise",
+  );
 });
 
 test("1v1 rating cards count rated matches from earlier seasons as history", () => {
@@ -447,12 +456,12 @@ test("season reward level falls back to unranked and maps earned tiers", () => {
   assert.deepEqual(buildSeasonRewardLevel(null), {
     order: 0,
     name: "Unranked",
-    image_url: "/assets/players/rewardlevel/0-unranked.png?v=20260608-rank-crop-v1",
+    image_url: "/assets/players/rewardlevel/0-unranked.png?v=20261204-platinum-turquoise",
   });
   assert.deepEqual(buildSeasonRewardLevel(7), {
     order: 7,
     name: "Strikers Titan",
-    image_url: "/assets/players/rewardlevel/7-strikerstitan-b.png?v=20260608-rank-crop-v1",
+    image_url: "/assets/players/rewardlevel/7-strikerstitan-b.png?v=20261204-platinum-turquoise",
   });
 });
 
@@ -615,7 +624,7 @@ test("profile batch recordsets map to the existing profile DTO shape", () => {
   assert.equal(profile.ratings.msbl.whr, 2112);
   assert.equal(
     profile.ratings.msbl.rank_icon_url,
-    "/assets/leaderboards/rankicons/1-bronze-III.png?v=20260608-rank-crop-v1",
+    "/assets/leaderboards/rankicons/1-bronze-III.png?v=20261204-platinum-turquoise",
   );
   assert.equal(profile.ratings.msbl.season_reward_level?.name, "Bronze");
   assert.equal(profile.ratings.msbl.season_reward_level.current_wins, 2);

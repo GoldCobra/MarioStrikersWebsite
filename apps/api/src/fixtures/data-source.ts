@@ -59,7 +59,7 @@ import { changesRechargedTitle, createMemoryRechargedStore, rechargedTitle } fro
 import { TITLE_CATEGORIES, TITLE_CATEGORY, seededCatalog } from "../modules/titles/catalog.ts";
 
 const DAY_MS = 86_400_000;
-const ASSET_VERSION = "20260608-rank-crop-v1";
+const ASSET_VERSION = "20261204-platinum-turquoise";
 
 /** The admin role and admin page path of fixture mode (the "sample-admin" login holds the role). */
 export const FIXTURE_ADMIN_ROLE = "900000000000000900";

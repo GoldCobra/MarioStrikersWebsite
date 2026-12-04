@@ -126,8 +126,9 @@ function ratingLine(prefix: string, label: string, value: string | number, leadi
 }
 
 function classicBody(prefix: string, card: Card): string {
+  const tier = rankTier(card.rankIconUrl);
   const rankIcon = card.rankIconUrl
-    ? `<img class="${prefix}-rank-icon" src="${escapeHtml(card.rankIconUrl)}" alt="" aria-hidden="true" loading="lazy">`
+    ? `<img class="${prefix}-rank-icon${tier ? ` is-rank-tier-${tier}` : ""}" src="${escapeHtml(card.rankIconUrl)}" alt="" aria-hidden="true" loading="lazy">`
     : "";
   const lines: string[] = [];
   if (card.ratingValue !== null) lines.push(ratingLine(prefix, "Rating", card.ratingValue, rankIcon));
@@ -142,7 +143,8 @@ function classicBody(prefix: string, card: Card): string {
 }
 
 /** Tier of a competitive rank icon from its file name ("3-gold-I.png": 1 Bronze … 7 Strikers Titan); 0 for
- * any other icon, such as the unranked one. The icon glows in its tier's colour (rating-cards.css). */
+ * any other icon, such as the unranked one. The icon glows in its tier's colour (rating-cards.css) and is sized
+ * by its visible part (base.css). */
 function rankTier(iconUrl: string): number {
   if (!iconUrl.startsWith(COMPETITIVE_RANK_ICON_BASE_URL)) return 0;
   const tier = Number(iconUrl.charAt(COMPETITIVE_RANK_ICON_BASE_URL.length));

@@ -143,7 +143,7 @@
             <span class="lb-player" aria-hidden="true">
               #text "Sample Player"
             </span>
-            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/7-strikerstitan-b.png" alt="" aria-hidden="true" loading="lazy"/>
+            <img class="lb-rank-icon is-rank-tier-7" src="/assets/leaderboards/rankicons/7-strikerstitan-b.png" alt="" aria-hidden="true" loading="lazy"/>
             <span class="lb-points">
               #text "1855"
             </span>
@@ -162,7 +162,7 @@
             <span class="lb-player" aria-hidden="true">
               #text "Training Rookie"
             </span>
-            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/7-strikerstitan-b.png" alt="" aria-hidden="true" loading="lazy"/>
+            <img class="lb-rank-icon is-rank-tier-7" src="/assets/leaderboards/rankicons/7-strikerstitan-b.png" alt="" aria-hidden="true" loading="lazy"/>
             <span class="lb-points">
               #text "1789"
             </span>
@@ -181,7 +181,7 @@
             <span class="lb-player" aria-hidden="true">
               #text "Pixel Piranha"
             </span>
-            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/7-strikerstitan-b.png" alt="" aria-hidden="true" loading="lazy"/>
+            <img class="lb-rank-icon is-rank-tier-7" src="/assets/leaderboards/rankicons/7-strikerstitan-b.png" alt="" aria-hidden="true" loading="lazy"/>
             <span class="lb-points">
               #text "1763"
             </span>
@@ -199,7 +199,7 @@
             <span class="lb-player" aria-hidden="true">
               #text "Banana Drift"
             </span>
-            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/6-master-III.png" alt="" aria-hidden="true" loading="lazy"/>
+            <img class="lb-rank-icon is-rank-tier-6" src="/assets/leaderboards/rankicons/6-master-III.png" alt="" aria-hidden="true" loading="lazy"/>
             <span class="lb-points">
               #text "1711"
             </span>
@@ -217,7 +217,7 @@
             <span class="lb-player" aria-hidden="true">
               #text "Chain Chomper"
             </span>
-            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/6-master-III.png" alt="" aria-hidden="true" loading="lazy"/>
+            <img class="lb-rank-icon is-rank-tier-6" src="/assets/leaderboards/rankicons/6-master-III.png" alt="" aria-hidden="true" loading="lazy"/>
             <span class="lb-points">
               #text "1682"
             </span>
@@ -235,7 +235,7 @@
             <span class="lb-player" aria-hidden="true">
               #text "Hyper Volley"
             </span>
-            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/6-master-II.png" alt="" aria-hidden="true" loading="lazy"/>
+            <img class="lb-rank-icon is-rank-tier-6" src="/assets/leaderboards/rankicons/6-master-II.png" alt="" aria-hidden="true" loading="lazy"/>
             <span class="lb-points">
               #text "1623"
             </span>
@@ -253,7 +253,7 @@
             <span class="lb-player" aria-hidden="true">
               #text "Koopa Kicker"
             </span>
-            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/6-master-I.png" alt="" aria-hidden="true" loading="lazy"/>
+            <img class="lb-rank-icon is-rank-tier-6" src="/assets/leaderboards/rankicons/6-master-I.png" alt="" aria-hidden="true" loading="lazy"/>
             <span class="lb-points">
               #text "1597"
             </span>
@@ -271,7 +271,7 @@
             <span class="lb-player" aria-hidden="true">
               #text "Cloud Keeper"
             </span>
-            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/6-master-I.png" alt="" aria-hidden="true" loading="lazy"/>
+            <img class="lb-rank-icon is-rank-tier-6" src="/assets/leaderboards/rankicons/6-master-I.png" alt="" aria-hidden="true" loading="lazy"/>
             <span class="lb-points">
               #text "1536"
             </span>
@@ -289,7 +289,7 @@
             <span class="lb-player" aria-hidden="true">
               #text "Zoë Ñandú"
             </span>
-            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/5-diamond-III.png" alt="" aria-hidden="true" loading="lazy"/>
+            <img class="lb-rank-icon is-rank-tier-5" src="/assets/leaderboards/rankicons/5-diamond-III.png" alt="" aria-hidden="true" loading="lazy"/>
             <span class="lb-points">
               #text "1502"
             </span>
@@ -307,7 +307,7 @@
             <span class="lb-player" aria-hidden="true">
               #text "dotted.sample"
             </span>
-            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/5-diamond-II.png" alt="" aria-hidden="true" loading="lazy"/>
+            <img class="lb-rank-icon is-rank-tier-5" src="/assets/leaderboards/rankicons/5-diamond-II.png" alt="" aria-hidden="true" loading="lazy"/>
             <span class="lb-points">
               #text "1446"
             </span>
@@ -325,7 +325,7 @@
             <span class="lb-player" aria-hidden="true">
               #text "<i>Escaped Name</i>"
             </span>
-            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/5-diamond-II.png" alt="" aria-hidden="true" loading="lazy"/>
+            <img class="lb-rank-icon is-rank-tier-5" src="/assets/leaderboards/rankicons/5-diamond-II.png" alt="" aria-hidden="true" loading="lazy"/>
             <span class="lb-points">
               #text "1420"
             </span>
@@ -343,7 +343,7 @@
             <span class="lb-player" aria-hidden="true">
               #text "Rocket Toad"
             </span>
-            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/5-diamond-I.png" alt="" aria-hidden="true" loading="lazy"/>
+            <img class="lb-rank-icon is-rank-tier-5" src="/assets/leaderboards/rankicons/5-diamond-I.png" alt="" aria-hidden="true" loading="lazy"/>
             <span class="lb-points">
               #text "1361"
             </span>
@@ -361,7 +361,7 @@
             <span class="lb-player" aria-hidden="true">
               #text "Midfield Mushroom"
             </span>
-            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/5-diamond-I.png" alt="" aria-hidden="true" loading="lazy"/>
+            <img class="lb-rank-icon is-rank-tier-5" src="/assets/leaderboards/rankicons/5-diamond-I.png" alt="" aria-hidden="true" loading="lazy"/>
             <span class="lb-points">
               #text "1331"
             </span>
@@ -379,7 +379,7 @@
             <span class="lb-player" aria-hidden="true">
               #text "Thunder Boot"
             </span>
-            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/4-platinum-III.png" alt="" aria-hidden="true" loading="lazy"/>
+            <img class="lb-rank-icon is-rank-tier-4" src="/assets/leaderboards/rankicons/4-platinum-III.png" alt="" aria-hidden="true" loading="lazy"/>
             <span class="lb-points">
               #text "1269"
             </span>
@@ -397,7 +397,7 @@
             <span class="lb-player" aria-hidden="true">
               #text "Crystal Cleat"
             </span>
-            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/4-platinum-III.png" alt="" aria-hidden="true" loading="lazy"/>
+            <img class="lb-rank-icon is-rank-tier-4" src="/assets/leaderboards/rankicons/4-platinum-III.png" alt="" aria-hidden="true" loading="lazy"/>
             <span class="lb-points">
               #text "1246"
             </span>
@@ -415,7 +415,7 @@
             <span class="lb-player" aria-hidden="true">
               #text "Sand Tomb Sam"
             </span>
-            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/4-platinum-II.png" alt="" aria-hidden="true" loading="lazy"/>
+            <img class="lb-rank-icon is-rank-tier-4" src="/assets/leaderboards/rankicons/4-platinum-II.png" alt="" aria-hidden="true" loading="lazy"/>
             <span class="lb-points">
               #text "1179"
             </span>
@@ -433,7 +433,7 @@
             <span class="lb-player" aria-hidden="true">
               #text "Stormship Sky"
             </span>
-            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/4-platinum-II.png" alt="" aria-hidden="true" loading="lazy"/>
+            <img class="lb-rank-icon is-rank-tier-4" src="/assets/leaderboards/rankicons/4-platinum-II.png" alt="" aria-hidden="true" loading="lazy"/>
             <span class="lb-points">
               #text "1160"
             </span>
@@ -451,7 +451,7 @@
             <span class="lb-player" aria-hidden="true">
               #text "Vice Versa"
             </span>
-            <img class="lb-rank-icon" src="/assets/leaderboards/rankicons/4-platinum-I.png" alt="" aria-hidden="true" loading="lazy"/>
+            <img class="lb-rank-icon is-rank-tier-4" src="/assets/leaderboards/rankicons/4-platinum-I.png" alt="" aria-hidden="true" loading="lazy"/>
             <span class="lb-points">
               #text "1097"
             </span>
