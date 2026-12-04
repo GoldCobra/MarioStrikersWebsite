@@ -36,6 +36,7 @@ export interface ReportRaterOptions {
   readonly log: Logger;
   /** After each rating: the MSC ladder and the players list reload. */
   readonly onRated: () => void;
+  /** A monotonic clock in ms (performance.now() by default), as the timers run: a wall clock jump moves no look. */
   readonly now?: () => number;
   readonly setTimer?: (run: () => void, ms: number) => unknown;
   readonly clearTimer?: (handle: unknown) => void;
@@ -50,7 +51,7 @@ function recheckDelay(attempt: RatingAttempt): number | null {
 
 export function createReportRater(options: ReportRaterOptions): ReportRater {
   const { store, log, onRated } = options;
-  const now = options.now ?? Date.now;
+  const now = options.now ?? (() => performance.now());
   const setTimer =
     options.setTimer ??
     ((run: () => void, ms: number) => {
