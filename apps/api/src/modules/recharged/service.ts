@@ -7,10 +7,13 @@
 
 import { HttpError, badRequest } from "../../http/errors.ts";
 import {
-  MSC_ONE_V_ONE_PLACEMENT,
+  MSC_GAME_ID,
   PLACEMENT_MATCHES,
+  RECHARGED_FIRST_SEASON_ID,
+  placementRulesFor,
   rateOneVOne,
   startRating,
+  type PlacementRules,
   type PlayerRating,
   type RankThreshold,
 } from "../competitive/rating.ts";
@@ -83,6 +86,12 @@ export interface RankRecord {
   readonly minElo: number;
 }
 
+/** The active ranks, rank 0 (Unranked) first, and the active season's id (null between two seasons). */
+export interface RankList {
+  readonly ranks: readonly RankRecord[];
+  readonly seasonId: number | null;
+}
+
 export interface MatchSide {
   readonly discordId: string;
   /** Games won (RANKED is one game: 1 and 0). */
@@ -141,8 +150,8 @@ export interface RechargedStore {
    * title, or none, becomes their title on the website as well (dbo.PlayerActiveTitle), and the pick is logged.
    */
   selectTitle(discordId: string, code: string): Promise<TitleSelection>;
-  /** The active ranks, rank 0 (Unranked) first. */
-  listRanks(): Promise<RankRecord[]>;
+  /** The active ranks, rank 0 (Unranked) first, and the active season. */
+  listRanks(): Promise<RankList>;
   /** Stores the report as pending unless its match id is taken; answers with the stored report either way. */
   saveReport(report: MatchReport): Promise<{ created: boolean; report: StoredMatchReport }>;
   findReport(matchId: string): Promise<StoredMatchReport | null>;
@@ -266,16 +275,24 @@ function toIso(date: Date | null): string | null {
   return date ? date.toISOString() : null;
 }
 
-/** Where a new MSC 1v1 player starts: the MSC placement start, else rank 0's minimum. */
-function rechargedStartElo(unrankedElo: number): number {
-  return MSC_ONE_V_ONE_PLACEMENT.startElo ?? unrankedElo;
+/**
+ * A season's MSC 1v1 placement rules, as the rating applies them (competitive/rating.ts); between two seasons the next
+ * one's, a Recharged season.
+ */
+function mscPlacementRules(seasonId: number | null): PlacementRules {
+  return placementRulesFor(MSC_GAME_ID, "1v1", seasonId ?? RECHARGED_FIRST_SEASON_ID);
+}
+
+/** Where a new MSC 1v1 player starts in the season: its placement start, else rank 0's minimum. */
+function startEloIn(seasonId: number | null, unrankedElo: number): number {
+  return mscPlacementRules(seasonId).startElo ?? unrankedElo;
 }
 
 /** A player without a rating this season stands where every new MSC 1v1 player starts: unranked, nothing played. */
-function newPlayerRating(unranked: RechargedPlayerRecord["unranked"]): RechargedRating {
+function newPlayerRating(seasonId: number, unranked: RechargedPlayerRecord["unranked"]): RechargedRating {
   if (!unranked) throw new Error("CompetitiveRankThreshold has no active rank 0; a new player has no ELO.");
   return {
-    elo: rechargedStartElo(unranked.elo),
+    elo: startEloIn(seasonId, unranked.elo),
     rankNumber: 0,
     rankName: unranked.name,
     placementPlayed: 0,
@@ -293,7 +310,7 @@ function placementOf(rating: RechargedRating): { played: number; required: numbe
 }
 
 function ratingResponse(season: RechargedSeason, record: RechargedPlayerRecord): Record<string, unknown> {
-  const rating = record.rating ?? newPlayerRating(record.unranked);
+  const rating = record.rating ?? newPlayerRating(season.id, record.unranked);
   return {
     season: { id: season.id, name: season.name, ends_at: toIso(season.endsAt) },
     elo: Math.round(rating.elo),
@@ -422,11 +439,11 @@ export function toMatchResponse(report: StoredMatchReport, standings: MatchStand
   };
 }
 
-export function toRanksResponse(ranks: readonly RankRecord[]): Record<string, unknown> {
+export function toRanksResponse({ ranks, seasonId }: RankList): Record<string, unknown> {
   const unranked = ranks.find((rank) => rank.rankNumber === 0);
   if (!unranked) throw new Error("CompetitiveRankThreshold has no active rank 0.");
   return {
-    default_elo: rechargedStartElo(unranked.minElo),
+    default_elo: startEloIn(seasonId, unranked.minElo),
     placement_matches: PLACEMENT_MATCHES,
     ranks: ranks.map((rank) => ({ number: rank.rankNumber, name: rank.name, tier: rank.tier, min_elo: rank.minElo })),
   };
@@ -479,9 +496,10 @@ function memoryPlayerRating(record: RechargedPlayerRecord | null, start: number)
 }
 
 /**
- * The store of local development and tests: reports and picks in memory, players, their selectable titles and ranks
- * given. A pick holds one title for the website and Recharged alike. A report is rated by the competitive rules
- * against the players' given ratings (which stay as given), unless options.rate decides otherwise.
+ * The store of local development and tests: reports and picks in memory, players, their selectable titles, ranks and
+ * the active season given. A pick holds one title for the website and Recharged alike. A report is rated by the
+ * competitive rules of that season against the players' given ratings (which stay as given), unless options.rate
+ * decides otherwise.
  */
 export function createMemoryRechargedStore(options: {
   readonly players: (discordId: string) => RechargedPlayerRecord | null;
@@ -496,6 +514,8 @@ export function createMemoryRechargedStore(options: {
     readonly pick: (discordId: string, title: CatalogTitle | null) => void;
   };
   readonly ranks: readonly RankRecord[];
+  /** The active season's id (its placement rules and the ranks' default_elo); null between two seasons. */
+  readonly seasonId: number | null;
   readonly now: () => number;
   /** How a pending report is rated; the default rates it as described above. */
   readonly rate?: (report: StoredMatchReport) => MemoryRating | Promise<MemoryRating>;
@@ -517,13 +537,14 @@ export function createMemoryRechargedStore(options: {
     isActive: true,
   }));
   const rateByRules = (report: StoredMatchReport): MemoryRating => {
-    const start = startRating(MSC_ONE_V_ONE_PLACEMENT, thresholds);
+    const rules = mscPlacementRules(options.seasonId);
+    const start = startRating(rules, thresholds);
     const [one, two] = rateOneVOne(
       memoryPlayerRating(findPlayer(report.player1.discordId), start),
       memoryPlayerRating(findPlayer(report.player2.discordId), start),
       report.player1.score > report.player2.score,
       thresholds,
-      MSC_ONE_V_ONE_PLACEMENT,
+      rules,
     );
     return {
       status: "rated",
@@ -552,7 +573,11 @@ export function createMemoryRechargedStore(options: {
       else picks.set(discordId, pick.title);
       return Promise.resolve("selected");
     },
-    listRanks: () => Promise.resolve([...options.ranks].sort((a, b) => a.rankNumber - b.rankNumber)),
+    listRanks: () =>
+      Promise.resolve({
+        ranks: [...options.ranks].sort((a, b) => a.rankNumber - b.rankNumber),
+        seasonId: options.seasonId,
+      }),
     saveReport: (report) => {
       const existing = reports.get(report.matchId);
       if (existing) return Promise.resolve({ created: false, report: existing });

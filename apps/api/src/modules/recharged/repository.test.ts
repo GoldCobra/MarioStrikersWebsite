@@ -320,19 +320,26 @@ test("an unknown Discord account is null; without an active season there is no r
   });
 });
 
-test("the active ranks are read in order", async () => {
-  const db = createFakeDatabase(() => [
+test("the active ranks are read in order, with the active season in the same batch", async () => {
+  const ranks = [
     { rank_number: 0, name: "Unranked", tier: "Unranked", min_elo: 500 },
     { rank_number: 1, name: "Bronze I", tier: "Bronze", min_elo: 500 },
-  ]);
-  assert.deepEqual(await createSqlRechargedStore(db, titles, RATING).listRanks(), [
-    { rankNumber: 0, name: "Unranked", tier: "Unranked", minElo: 500 },
-    { rankNumber: 1, name: "Bronze I", tier: "Bronze", minElo: 500 },
-  ]);
+  ];
+  const db = createFakeDatabase(() => ({ sets: [ranks, [{ season_id: 4 }]] }));
+  assert.deepEqual(await createSqlRechargedStore(db, titles, RATING).listRanks(), {
+    ranks: [
+      { rankNumber: 0, name: "Unranked", tier: "Unranked", minElo: 500 },
+      { rankNumber: 1, name: "Bronze I", tier: "Bronze", minElo: 500 },
+    ],
+    seasonId: 4,
+  });
+  assert.equal(db.statements.length, 1);
   assert.match(
     flat(db.statements[0]?.text),
-    /FROM rocci121_toby\.CompetitiveRankThreshold WHERE IsActive = 1 ORDER BY RankNumber;$/,
+    /FROM rocci121_toby\.CompetitiveRankThreshold WHERE IsActive = 1 ORDER BY RankNumber; SELECT TOP 1 season\.Id AS season_id FROM rocci121_toby\.CompetitiveSeason season WHERE season\.IsActive = 1 AND season\.LifecycleStatus = 'active' ORDER BY season\.Id DESC;$/,
   );
+  const between = createFakeDatabase(() => ({ sets: [ranks, []] }));
+  assert.equal((await createSqlRechargedStore(between, titles, RATING).listRanks()).seasonId, null);
 });
 
 test("a report is stored in one locked batch and answered with the stored row", async () => {

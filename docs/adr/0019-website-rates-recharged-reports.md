@@ -32,13 +32,17 @@ play through it.
   a partition when staff roll a match back, so both copies must stay equal.
   `npm run ops:competitive-parity` recomputes every stored change and shows any
   difference.
-- **MSC 1v1 placement** (owner, 2026-12-04), in both copies:
+- **MSC 1v1 placement** (owner, 2026-12-04), in both copies, from Chill Season
+  2026 on (the first Recharged season; older MSC seasons keep the rules they were
+  rated with, also when a rollback rebuilds them):
   - a new player starts at 1000, in the middle of the ladder, instead of on its
     floor;
   - placement K is 200, 175, 150, 125, 100 by the placement matches played;
   - placement alone never lifts a rating above 1500 (Diamond I).
 
   The season's earlier MSC 1v1 matches were re-rated by these rules at the switch.
+  The Recharged API takes a new player's ELO and `default_elo` from the same
+  rule for the active season (`placementRulesFor`).
 - **One transaction** (`modules/competitive/repository.ts`) writes the rating:
   - the completed rated match and its participants (MatchCode
     `recharged:<report id>`, with futbot's match numbers);
@@ -49,13 +53,13 @@ play through it.
 
   Its completion time is the rating time, as futbot's rebuild needs. Its locks
   come in a fixed order:
-  1. futbot's season transition app lock and the partition's rebuild app lock,
-     both shared and waiting 3 s at most;
+  1. futbot's season transition app lock, shared, waiting 3 s at most;
   2. the report row;
-  3. the match sequences;
-  4. the rating rows, in player order;
-  5. the change rows before the rating updates (their trigger locks `dbo.Player`);
-  6. the reward progress last.
+  3. the partition's rebuild app lock, shared, waiting 3 s at most;
+  4. the match sequences;
+  5. the rating rows, in player order;
+  6. the change rows before the rating updates (their trigger locks `dbo.Player`);
+  7. the reward progress, then the rank role requests; the report is closed last.
 - **Legacy mirror after the commit.** The `dbo.Match` row (robo's head to head),
   its `PlayerStats` records and the `CompetitiveWhrSync` row follow in a
   transaction of their own, so the legacy tables' triggers can never hold a
@@ -68,7 +72,9 @@ play through it.
   - every 15 s while its season is due;
   - every 5 minutes, and at once after a Recharged login creates a profile, while
     a player is missing; after 24 hours the report is rejected;
-  - 5 s, 15 s, then every minute after a failure;
+  - 5 s, 15 s, then every minute after a failure, counted per report;
+  - hourly, logged once, while a half-done rated match of futbot's from before
+    the switch holds it (staff have to complete or cancel that match);
   - once at start.
 
   Nothing runs while nothing waits.
@@ -78,9 +84,11 @@ play through it.
   transitions and deletes a row only by the `Version` it read.
 - **Goals.** A report may send each player's goals
   (`ExternalMatchReport.Player1Goals`, `Player2Goals`).
-  - MSC's Sweep Specialist counts wins without a goal against (10-0), read from
-    the goals.
-  - MSC has no Clutch Player, as every best-of-1 win would count.
+  - From Chill Season 2026 on, MSC 1v1's Sweep Specialist counts wins without a
+    goal against (10-0), read from the goals, and MSC 1v1 has no Clutch Player,
+    as every best-of-1 win would count. Older seasons, MSC 2v2 and the other games
+    keep the game-based rules. futbot reads the goals without range locks, so a
+    season's finalization never holds up new reports.
 
 ## Consequences
 

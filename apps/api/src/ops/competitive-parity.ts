@@ -1,20 +1,14 @@
-// npm run ops:competitive-parity [-- --msc-rules-from <season id>]: recomputes every stored rating change
-// (CompetitiveRatingChange of completed and rolled back matches) with the website's rating code
-// (modules/competitive/rating.ts) from the stored ratings before each match, read only, and reports where the stored
-// numbers differ: the proof that the website rates as futbot does, and that futbot's rollback rebuild, which recomputes
-// a whole partition, would not move a rating the website wrote. MSC 1v1 of seasons from --msc-rules-from on follows the
-// MSC 1v1 placement (docs/adr/0019); everything else futbot's standard placement. Ranks are compared in the active
-// season only: the thresholds changed in the past without rewriting older rows.
+// npm run ops:competitive-parity: recomputes every stored rating change (CompetitiveRatingChange of completed and
+// rolled back matches) with the website's rating code (modules/competitive/rating.ts) from the stored ratings before
+// each match, read only, and reports where the stored numbers differ: the proof that the website rates as futbot does,
+// and that futbot's rollback rebuild, which recomputes a whole partition, would not move a rating the website wrote.
+// Each partition follows its placement rules (placementRulesFor, docs/adr/0019). Placement counts are compared while
+// placement runs only: a finished placement keeps the count as stored. Ranks are compared in the active season only:
+// the thresholds changed in the past without rewriting older rows.
 
 import type { Row } from "../db/database.ts";
 import { sql } from "../db/sql.ts";
-import {
-  MSC_GAME_ID,
-  MSC_ONE_V_ONE_PLACEMENT,
-  STANDARD_PLACEMENT,
-  ratePlayer,
-  type RankThreshold,
-} from "../modules/competitive/rating.ts";
+import { PLACEMENT_MATCHES, placementRulesFor, ratePlayer, type RankThreshold } from "../modules/competitive/rating.ts";
 import { runOperation } from "./run-operation.ts";
 
 /** The decimal(10,4) columns round to 4 places; futbot's rebuild chains unrounded values, a little more. */
@@ -43,10 +37,6 @@ interface PartitionReport {
   rank_mismatches: number;
   samples: string[];
 }
-
-const argv = process.argv.slice(2);
-const fromIndex = argv.indexOf("--msc-rules-from");
-const mscRulesFrom = fromIndex >= 0 ? Number(argv[fromIndex + 1]) : Number.POSITIVE_INFINITY;
 
 await runOperation("ops:competitive-parity", async ({ database }) => {
   const thresholdRows = await database.rows<{ rank_number: number; min_elo: number }>(sql`
@@ -90,16 +80,13 @@ await runOperation("ops:competitive-parity", async ({ database }) => {
       continue;
     }
     const opponentElo = opponents.reduce((sum, other) => sum + other.elo_before, 0) / opponents.length;
-    const rules =
-      row.game_id === MSC_GAME_ID && row.mode === "1v1" && row.season_id >= mscRulesFrom
-        ? MSC_ONE_V_ONE_PLACEMENT
-        : STANDARD_PLACEMENT;
+    const rules = placementRulesFor(row.game_id, row.mode, row.season_id);
     const result = ratePlayer(
       {
         elo: row.elo_before,
         rankNumber: 0,
         placementPlayed: row.placement_before,
-        placementComplete: row.placement_before >= 5,
+        placementComplete: row.placement_before >= PLACEMENT_MATCHES,
         peakElo: row.elo_before,
         peakRankNumber: 0,
       },
@@ -111,7 +98,7 @@ await runOperation("ops:competitive-parity", async ({ database }) => {
     const difference = Math.abs(result.eloAfter - row.elo_after);
     report.max_elo_difference = Math.max(report.max_elo_difference, Number(difference.toFixed(6)));
     const eloOff = difference > ELO_TOLERANCE;
-    const placementOff = result.placementAfter !== row.placement_after;
+    const placementOff = row.placement_before < PLACEMENT_MATCHES && result.placementAfter !== row.placement_after;
     const rankOff = row.active_season && result.rankAfter !== row.rank_after;
     report.elo_mismatches += eloOff ? 1 : 0;
     report.placement_mismatches += placementOff ? 1 : 0;
@@ -131,7 +118,6 @@ await runOperation("ops:competitive-parity", async ({ database }) => {
     { rows: 0, mismatches: 0 },
   );
   return {
-    msc_rules_from: Number.isFinite(mscRulesFrom) ? mscRulesFrom : null,
     ...totals,
     partitions: Object.fromEntries(partitions),
   };

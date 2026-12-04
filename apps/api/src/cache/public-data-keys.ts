@@ -24,7 +24,7 @@ export function leaderboardCacheKey(game: string, mode: string): string {
 
 /**
  * What a rated Recharged RANKED match changes: the MSC 1v1 ladder and the players list (its game balls). The Recharged
- * API reloads them as soon as it sees a report rated (docs/adr/0016).
+ * API reloads them after each rating (docs/adr/0019).
  */
 export const RECHARGED_RATING_DATASET_KEYS: readonly string[] = Object.freeze([
   leaderboardCacheKey("msc", "elo1v1"),
