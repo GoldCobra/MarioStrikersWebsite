@@ -121,6 +121,7 @@ export const sql: SqlTag = Object.assign(
 /** Typed values, for columns whose type differs from what a plain value would be sent as. */
 export const t = {
   int: (value: number | null): TypedValue => new TypedValue(value, mssql.Int),
+  tinyInt: (value: number | null): TypedValue => new TypedValue(value, mssql.TinyInt),
   bigInt: (value: number | bigint | string | null): TypedValue => new TypedValue(value, mssql.BigInt),
   bit: (value: boolean | null): TypedValue => new TypedValue(value, mssql.Bit),
   float: (value: number | null): TypedValue => new TypedValue(value, mssql.Float),

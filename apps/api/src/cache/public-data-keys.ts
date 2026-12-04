@@ -44,6 +44,21 @@ export function competitiveDatasetKeys(gameCode: string, mode: string, seasonCom
   return keys;
 }
 
+/**
+ * What a season step changes (docs/adr/0020): every rated ladder (an activation carries the ratings over), the players
+ * list, the season status and the season rewards.
+ */
+export function seasonStepDatasetKeys(): string[] {
+  return [
+    ...PUBLIC_LEADERBOARD_VARIANTS.filter((variant) => variant.mode.startsWith("elo")).map((variant) =>
+      leaderboardCacheKey(variant.game, variant.mode),
+    ),
+    PLAYERS_LIST_KEY,
+    COMPETITIVE_SEASON_KEY,
+    SEASON_REWARDS_KEY,
+  ];
+}
+
 /** The ladder every Recharged RANKED match changes: browsers ask for it each time instead of keeping it. */
 export function isLiveLeaderboard(game: string, mode: string): boolean {
   return leaderboardCacheKey(game, mode) === leaderboardCacheKey("msc", "elo1v1");

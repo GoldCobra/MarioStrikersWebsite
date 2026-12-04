@@ -471,3 +471,151 @@ export async function markRolledBack(db: Database, ratedMatchId: number): Promis
     throw error;
   }
 }
+
+/** What a mirror sweep did with one match. */
+export interface MirrorSweepResult {
+  readonly ratedMatchId: number;
+  readonly syncStatus: string;
+  readonly error?: string;
+}
+
+function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+/**
+ * The mirror fallback (futbot's syncPendingCompletedMatches): completed matches without a mirror, or with a pending or
+ * failed one, are mirrored now, oldest first, at most `limit` per run.
+ */
+export async function syncPendingCompletedMatches(db: Database, limit = 50): Promise<MirrorSweepResult[]> {
+  const pending = await db.rows<{ RatedMatchId: number }>(sql`
+    SELECT TOP (${t.int(limit)}) rm.Id AS RatedMatchId
+    FROM rocci121_toby.RatedMatch rm
+    LEFT JOIN rocci121_toby.CompetitiveWhrSync sync ON sync.RatedMatchId = rm.Id
+    WHERE rm.Status = 'completed'
+      AND rm.CompletedAtUtc IS NOT NULL
+      AND (sync.Id IS NULL OR sync.SyncStatus IN ('pending','failed'))
+    ORDER BY rm.CompletedAtUtc ASC, rm.Id ASC;
+  `);
+  const results: MirrorSweepResult[] = [];
+  for (const { RatedMatchId } of pending) {
+    try {
+      const sync = await syncCompletedMatch(db, RatedMatchId);
+      results.push({ ratedMatchId: RatedMatchId, syncStatus: sync?.syncStatus ?? "skipped" });
+    } catch (error) {
+      results.push({ ratedMatchId: RatedMatchId, syncStatus: "failed", error: errorText(error) });
+    }
+  }
+  return results;
+}
+
+/**
+ * The mirror of a rolled-back match that was not taken back, because its removal failed or the process stopped right
+ * after the rollback, is taken back now (markRolledBack), at most `limit` per run.
+ */
+export async function retryRolledBackMirrors(db: Database, limit = 50): Promise<MirrorSweepResult[]> {
+  const pending = await db.rows<{ RatedMatchId: number }>(sql`
+    SELECT TOP (${t.int(limit)}) sync.RatedMatchId
+    FROM rocci121_toby.CompetitiveWhrSync sync
+    INNER JOIN rocci121_toby.RatedMatch rm ON rm.Id = sync.RatedMatchId
+    WHERE rm.Status = 'rolled_back' AND sync.SyncStatus <> 'rolled_back'
+    ORDER BY sync.RatedMatchId ASC;
+  `);
+  const results: MirrorSweepResult[] = [];
+  for (const { RatedMatchId } of pending) {
+    try {
+      const sync = await markRolledBack(db, RatedMatchId);
+      results.push({ ratedMatchId: RatedMatchId, syncStatus: sync?.syncStatus ?? "skipped" });
+    } catch (error) {
+      results.push({ ratedMatchId: RatedMatchId, syncStatus: "failed", error: errorText(error) });
+    }
+  }
+  return results;
+}
+
+/** futbot's applyPendingLegacyStats counts: sync rows stamped, of them mirrors counted (1v1, 2v2). */
+export interface LegacyStatsResult {
+  readonly stampedRows: number;
+  readonly countedSingles: number;
+  readonly countedDoubles: number;
+}
+
+/**
+ * Adds the engine's own legacy mirrors to the PlayerStats match and game records, exactly once per sync row (futbot's
+ * applyPendingLegacyStats). Rows linked to a ReportScore or ReportScore2 result are only stamped: the procedures
+ * counted them already.
+ */
+export async function applyPendingLegacyStats(db: Database): Promise<LegacyStatsResult> {
+  return db.transaction(async (tx) => {
+    const row = await tx.row<{ StampedRows: number; CountedSingles: number; CountedDoubles: number }>(sql`
+      DECLARE @appliedAtUtc DATETIME2 = SYSUTCDATETIME();
+
+      CREATE TABLE #PendingLegacyStats (
+        SyncId INT NOT NULL PRIMARY KEY,
+        ModeCode VARCHAR(10) NOT NULL,
+        IsMirror BIT NOT NULL,
+        LegacyMatchId INT NULL,
+        LegacyMultiMatchId INT NULL
+      );
+
+      INSERT INTO #PendingLegacyStats (SyncId, ModeCode, IsMirror, LegacyMatchId, LegacyMultiMatchId)
+      SELECT sync.Id,
+        sync.ModeCode,
+        CASE
+          WHEN sync.ModeCode = '1v1'
+            AND legacy.Notes = CONCAT('CompetitiveRatedMatch:', sync.RatedMatchId) THEN 1
+          WHEN sync.ModeCode = '2v2'
+            AND legacyMulti.Tournament = 'Competitive Rated'
+            AND legacyMulti.Channel = CONCAT('Competitive Rated ', game.Code, ' ', sync.ModeCode, ' #', sync.MatchNumber) THEN 1
+          ELSE 0
+        END,
+        sync.LegacyMatchId,
+        sync.LegacyMultiMatchId
+      FROM rocci121_toby.CompetitiveWhrSync sync WITH (UPDLOCK, HOLDLOCK)
+      INNER JOIN rocci121_toby.CompetitiveGame game ON game.Id = sync.GameId
+      LEFT JOIN dbo.Match legacy ON legacy.[Match] = sync.LegacyMatchId
+      LEFT JOIN dbo.MultiMatch legacyMulti ON legacyMulti.ID = sync.LegacyMultiMatchId
+      WHERE sync.SyncStatus = 'synced'
+        AND sync.LegacyStatsAppliedAtUtc IS NULL;
+
+      ${statsDeltaUpdate(sql`
+        SELECT m.GameType, m.Player1 AS Player, m.P1Wins AS GamesWon, m.P1Losses AS GamesLost
+        FROM #PendingLegacyStats p INNER JOIN dbo.Match m ON m.[Match] = p.LegacyMatchId
+        WHERE p.IsMirror = 1 AND p.ModeCode = '1v1'
+        UNION ALL
+        SELECT m.GameType, m.Player2, m.P1Losses, m.P1Wins
+        FROM #PendingLegacyStats p INNER JOIN dbo.Match m ON m.[Match] = p.LegacyMatchId
+        WHERE p.IsMirror = 1 AND p.ModeCode = '1v1'`)}
+
+      ${statsDeltaUpdate(
+        sql`
+        SELECT mm.GameType, team.Player, mm.Team1Wins AS GamesWon, mm.Team1Losses AS GamesLost
+        FROM #PendingLegacyStats p INNER JOIN dbo.MultiMatch mm ON mm.ID = p.LegacyMultiMatchId
+        CROSS APPLY (VALUES (mm.Player1), (mm.Player2)) team(Player)
+        WHERE p.IsMirror = 1 AND p.ModeCode = '2v2'
+        UNION ALL
+        SELECT mm.GameType, team.Player, mm.Team1Losses, mm.Team1Wins
+        FROM #PendingLegacyStats p INNER JOIN dbo.MultiMatch mm ON mm.ID = p.LegacyMultiMatchId
+        CROSS APPLY (VALUES (mm.Player5), (mm.Player6)) team(Player)
+        WHERE p.IsMirror = 1 AND p.ModeCode = '2v2'`,
+        { doubles: true },
+      )}
+
+      UPDATE sync
+      SET LegacyStatsAppliedAtUtc = @appliedAtUtc,
+        UpdatedAtUtc = @appliedAtUtc
+      FROM rocci121_toby.CompetitiveWhrSync sync
+      INNER JOIN #PendingLegacyStats p ON p.SyncId = sync.Id;
+
+      SELECT COUNT(*) AS StampedRows,
+        COALESCE(SUM(CASE WHEN IsMirror = 1 AND ModeCode = '1v1' THEN 1 ELSE 0 END), 0) AS CountedSingles,
+        COALESCE(SUM(CASE WHEN IsMirror = 1 AND ModeCode = '2v2' THEN 1 ELSE 0 END), 0) AS CountedDoubles
+      FROM #PendingLegacyStats;
+    `);
+    return {
+      stampedRows: row?.StampedRows ?? 0,
+      countedSingles: row?.CountedSingles ?? 0,
+      countedDoubles: row?.CountedDoubles ?? 0,
+    };
+  });
+}

@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createFakeDatabase, type RecordedStatement } from "../../test-support/fake-database.ts";
-import { linkLegacyRow, markRolledBack, statsDeltaUpdate, syncCompletedMatch } from "./mirror.ts";
+import {
+  applyPendingLegacyStats,
+  linkLegacyRow,
+  markRolledBack,
+  retryRolledBackMirrors,
+  statsDeltaUpdate,
+  syncCompletedMatch,
+  syncPendingCompletedMatches,
+} from "./mirror.ts";
 import { render, sql } from "../../db/sql.ts";
 
 const COMPLETED = new Date("2026-12-05T10:15:00.123Z");
@@ -170,4 +178,78 @@ test("the PlayerStats delta adds or removes, singles or doubles columns", () => 
   assert.ok(
     text(removed).includes("Wins2v2 = CASE WHEN ps.Wins2v2 < delta.Wins2v2 THEN 0 ELSE ps.Wins2v2 - delta.Wins2v2 END"),
   );
+});
+
+// The mirror job's fallback: missing mirrors written, rolled-back ones taken back, the mirrors counted once.
+const SESSION_SETTING = /\bSET\s+(NOCOUNT|XACT_ABORT|LOCK_TIMEOUT|TRANSACTION\s+ISOLATION)\b/i;
+
+test("the sweep mirrors completed matches without a mirror, oldest first; one failure does not stop the rest", async () => {
+  const db = createFakeDatabase((statement: RecordedStatement) => {
+    const { text, values } = statement;
+    if (text.includes("SELECT TOP (@p0) rm.Id AS RatedMatchId")) return [{ RatedMatchId: 1 }, { RatedMatchId: 2 }];
+    // Match 1 is gone meanwhile (null, "skipped"); match 2's lookup fails.
+    if (text.includes("SELECT rm.*, game.Code AS GameCode")) {
+      if (values.includes(2)) throw new Error("lookup failed");
+      return [];
+    }
+    return { affected: [1] };
+  });
+  const results = await syncPendingCompletedMatches(db);
+  assert.deepEqual(results, [
+    { ratedMatchId: 1, syncStatus: "skipped" },
+    { ratedMatchId: 2, syncStatus: "failed", error: "lookup failed" },
+  ]);
+  const select = db.statements[0];
+  assert.deepEqual(select?.values, [50]);
+  assert.ok(select.text.includes("AND (sync.Id IS NULL OR sync.SyncStatus IN ('pending','failed'))"));
+  assert.ok(select.text.includes("ORDER BY rm.CompletedAtUtc ASC, rm.Id ASC"));
+  // The failure was marked on the sync row, so the next sweep tries it again.
+  assert.ok(db.statements.some((statement) => statement.text.includes("MERGE rocci121_toby.CompetitiveWhrSync")));
+});
+
+test("a rolled-back match whose mirror is still there is taken back", async () => {
+  const db = createFakeDatabase((statement: RecordedStatement) => {
+    const { text } = statement;
+    if (text.includes("WHERE rm.Status = 'rolled_back' AND sync.SyncStatus <> 'rolled_back'")) {
+      return [{ RatedMatchId: 7 }];
+    }
+    if (text.includes("SELECT TOP 1 * FROM rocci121_toby.CompetitiveWhrSync WITH (UPDLOCK, HOLDLOCK)")) {
+      return [
+        {
+          Id: 70,
+          RatedMatchId: 7,
+          SeasonId: 4,
+          GameId: 2,
+          ModeCode: "1v1",
+          MatchNumber: 12,
+          SyncStatus: "failed",
+          LegacyMatchId: 3001,
+          LegacyMultiMatchId: null,
+          WhrRunnerStatus: "complete",
+          LastError: "deadlock",
+          LegacyStatsAppliedAtUtc: new Date("2026-12-01T00:00:00Z"),
+        },
+      ];
+    }
+    if (text.includes("SET SyncStatus = 'rolled_back'")) {
+      return [{ Id: 70, RatedMatchId: 7, SyncStatus: "rolled_back", WhrRunnerStatus: "pending_external_runner" }];
+    }
+    return { affected: [1] };
+  });
+  assert.deepEqual(await retryRolledBackMirrors(db), [{ ratedMatchId: 7, syncStatus: "rolled_back" }]);
+  assert.ok(db.statements.some((statement) => statement.text.includes("DELETE FROM dbo.Match WHERE [Match] = @p0")));
+});
+
+test("the legacy stats: futbot's single statement, without a session setting, in a transaction", async () => {
+  const db = createFakeDatabase(() => [{ StampedRows: 4, CountedSingles: 3, CountedDoubles: 1 }]);
+  assert.deepEqual(await applyPendingLegacyStats(db), { stampedRows: 4, countedSingles: 3, countedDoubles: 1 });
+  assert.deepEqual(db.transactions, ["begin", "commit"]);
+  const [statement] = db.statements;
+  assert.ok(statement);
+  assert.equal(SESSION_SETTING.test(statement.text), false);
+  assert.ok(statement.text.includes("FROM rocci121_toby.CompetitiveWhrSync sync WITH (UPDLOCK, HOLDLOCK)"));
+  assert.ok(statement.text.includes("WHERE sync.SyncStatus = 'synced'"));
+  assert.ok(statement.text.includes("MatchWins2v2 = ps.MatchWins2v2 + delta.MatchWins2v2"));
+  assert.ok(statement.text.includes("SET LegacyStatsAppliedAtUtc = @appliedAtUtc"));
+  assert.deepEqual(statement.values, []);
 });

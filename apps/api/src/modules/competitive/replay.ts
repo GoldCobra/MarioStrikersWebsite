@@ -233,13 +233,23 @@ export function replayPartition(input: PartitionInput): PartitionReplay {
     peakElo: state.peakElo,
     peakRank: state.peakRank,
   }));
-  return { changes, ratings, ...replayRewards(changes, input) };
+  return { changes, ratings, ...replayRewards(changes, input.thresholds, input.writeFinalRewards) };
 }
 
-/** The reward progress from the rewritten change rows of the completed matches, in their replay order. */
-function replayRewards(
-  changes: readonly ReplayedChange[],
-  input: PartitionInput,
+/** What the season reward progress reads of a change row of a completed match. */
+export type RewardChangeRow = Pick<
+  ReplayedChange,
+  "ratedMatchId" | "playerId" | "outcome" | "rankAfter" | "eloAfter" | "placementBefore" | "placementAfter"
+>;
+
+/**
+ * The season reward progress replayed from the change rows of a partition's completed matches, in completion order
+ * (futbot's _applySeasonRewardProgressForChanges from scratch); with writeFinalRewards also the earned tiers.
+ */
+export function replayRewards(
+  changes: readonly RewardChangeRow[],
+  thresholds: PartitionInput["thresholds"],
+  writeFinalRewards: boolean,
 ): Pick<PartitionReplay, "progress" | "earned" | "progressRowsTouched"> {
   const progress = new Map<number, RewardProgress>();
   const earned: EarnedTier[] = [];
@@ -256,9 +266,9 @@ function replayRewards(
     if (!progress.has(change.playerId)) progress.set(change.playerId, current);
     progressRowsTouched += 1;
     if (!countsAsRewardWin(rewardChange)) continue;
-    const advanced = advanceRewardProgress(current, rewardTierOrderForRank(change.rankAfter, input.thresholds));
+    const advanced = advanceRewardProgress(current, rewardTierOrderForRank(change.rankAfter, thresholds));
     if (!advanced) continue;
-    if (input.writeFinalRewards && advanced.highestEarnedTierOrder > current.highestEarnedTierOrder) {
+    if (writeFinalRewards && advanced.highestEarnedTierOrder > current.highestEarnedTierOrder) {
       const tier = REWARD_TIERS.find((entry) => entry.order === advanced.highestEarnedTierOrder);
       const key = `${String(change.playerId)}:${tier?.tier ?? ""}`;
       if (tier && !earnedKeys.has(key)) {

@@ -10,6 +10,7 @@ import {
   PUBLIC_LEADERBOARD_VARIANTS,
   SEASON_REWARDS_KEY,
   leaderboardCacheKey,
+  seasonStepDatasetKeys,
 } from "./cache/public-data-keys.ts";
 import { PublicDataCache, type PublicDataSource } from "./cache/public-data-cache.ts";
 import { clubNameKey } from "@ms/shared/clubs";
@@ -47,6 +48,7 @@ import { createSqlProfileStore } from "./modules/profile/repository.ts";
 import { createProfileService, type ProfileService } from "./modules/profile/service.ts";
 import { getProfileStatsByDiscordId } from "./modules/profile/stats-repository.ts";
 import type { ProfileStats } from "./modules/profile/stats.ts";
+import { createCompetitiveJobs } from "./modules/competitive/jobs.ts";
 import { createCompetitiveEngine, type CompetitiveEngine } from "./modules/competitive/service.ts";
 import { createSqlRechargedStore } from "./modules/recharged/repository.ts";
 import type { RechargedStore } from "./modules/recharged/service.ts";
@@ -278,6 +280,16 @@ export function createLiveDataSource(config: Config, log: Logger): DataSource {
     onChange: refreshClubLists,
   });
 
+  // The engine's background jobs (docs/adr/0020): season steps, mirror fallback, WHR, as COMPETITIVE_JOBS lists them.
+  const competitiveJobs = createCompetitiveJobs({
+    database,
+    log,
+    jobs: config.competitive.jobs,
+    onSeasonChange: () => {
+      publicData.invalidate(seasonStepDatasetKeys());
+    },
+  });
+
   return {
     source: "mssql",
     now: Date.now,
@@ -324,8 +336,10 @@ export function createLiveDataSource(config: Config, log: Logger): DataSource {
       events.start();
       titleSync.start();
       clubLifecycle.start();
+      competitiveJobs.start();
     },
     async stop() {
+      competitiveJobs.stop();
       clubLifecycle.stop();
       titleSync.stop();
       memberList.stop();

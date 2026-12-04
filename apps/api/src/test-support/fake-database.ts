@@ -2,12 +2,14 @@
 // answers from a handler. Transactions are recorded as "begin", "commit" and "rollback" in their own list.
 
 import type { Database, Queries, Row, TransactionOptions } from "../db/database.ts";
-import { render, type Statement } from "../db/sql.ts";
+import { render, type SqlType, type Statement } from "../db/sql.ts";
 
 export interface RecordedStatement {
   readonly text: string;
   /** The parameter values in order (@p0, @p1, …). */
   readonly values: readonly unknown[];
+  /** Their SQL types, in the same order (always recorded; a hand-made statement may leave them out). */
+  readonly types?: readonly SqlType[];
 }
 
 /** What a statement answers: rows (first result set), result sets of a batch, or changed rows. */
@@ -32,7 +34,11 @@ export function createFakeDatabase(handler: StatementHandler = () => undefined):
 
   async function answer(statement: Statement): Promise<FakeResult> {
     const { text, parameters } = render(statement);
-    const recorded = { text, values: parameters.map((parameter) => parameter.value) };
+    const recorded = {
+      text,
+      values: parameters.map((parameter) => parameter.value),
+      types: parameters.map((parameter) => parameter.type),
+    };
     statements.push(recorded);
     const result = await handler(recorded);
     return Array.isArray(result) ? { rows: result as readonly object[] } : ((result as FakeResult | undefined) ?? {});

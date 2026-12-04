@@ -65,6 +65,11 @@ export interface ClubConfig {
 export interface CompetitiveConfig {
   /** The shared secret of the internal routes futbot calls (/internal/competitive/…); "" switches them off. */
   readonly internalSecret: string;
+  /**
+   * COMPETITIVE_JOBS: the engine's background jobs this API runs (seasons, mirror, whr). Empty runs none, so the code
+   * ships switched off and futbot keeps them until the switch (docs/adr/0020).
+   */
+  readonly jobs: readonly string[];
 }
 
 /** The Recharged API (docs/adr/0016). */
@@ -199,6 +204,7 @@ export function loadConfig(env: Env, options: LoadConfigOptions = {}): Config {
     },
     competitive: {
       internalSecret: readString(env, "COMPETITIVE_INTERNAL_SECRET"),
+      jobs: readList(env, "COMPETITIVE_JOBS"),
     },
     recharged: {
       apiKeys: readList(env, "RECHARGED_API_KEYS"),
