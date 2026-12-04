@@ -9,8 +9,9 @@
 //       writes a completed season's awards again, partition by partition
 //   import-legacy [--season <id>] [--since <ISO date>] [--singles-only]
 //       rates legacy results reported late with their real date (dbo.Match / dbo.MultiMatch rows of the season without
-//       a rated match): each becomes manual:<1|2>:<legacy id> completed at its MatchDate, then every affected partition
-//       is rebuilt and futbot is asked to set the 1v1 players' rank roles (CompetitiveRankRoleSync).
+//       a rated match): every candidate is checked first, then in ONE transaction each becomes manual:<1|2>:<legacy id>
+//       completed at its MatchDate, every affected partition is rebuilt and futbot is asked to set the 1v1 players'
+//       rank roles (CompetitiveRankRoleSync); all of it or nothing.
 //       ⚠ A rebuild takes each player's season start from their earliest change: a player whose only earlier changes
 //       lie after an imported date gets the values of that later match as their start. Compare each affected player's
 //       first change before and after; fix a wrong start in that one row and rebuild again.
@@ -198,13 +199,11 @@ await runOperation("ops:competitive-rebuild", async ({ database }) => {
       date: candidate.match_date.toISOString(),
       score: `${String(candidate.team1_score)}-${String(candidate.team2_score)}`,
     }));
-    if (!apply) return { applied: false, season: season.name, since: since.toISOString(), candidates: listed };
-    const imported = [];
-    const partitions = new Map<string, Partition>();
-    const oneVOnePlayers = new Set<number>();
-    for (const candidate of candidates) {
-      if (candidate.team1_score === candidate.team2_score)
-        throw new Error(`Legacy ${String(candidate.legacy_id)} is a draw.`);
+    // Every candidate is checked before anything is written: a draw or a broken player list stops the whole import.
+    const prepared = candidates.map((candidate) => {
+      if (candidate.team1_score === candidate.team2_score) {
+        throw new Error(`Legacy ${candidate.kind} ${String(candidate.legacy_id)} is a draw and cannot be imported.`);
+      }
       const players: NewMatchPlayer[] = candidate.players.split(",").map((entry) => {
         const [playerId, discordId, teamNumber, representative] = entry.split(":");
         return {
@@ -214,43 +213,66 @@ await runOperation("ops:competitive-rebuild", async ({ database }) => {
           representative: representative === "1",
         };
       });
-      const partition: Partition = { seasonId: season.id, gameId: candidate.game_id, mode: candidate.kind };
-      const created = await database.transaction(async (tx) => {
+      if (
+        new Set(players.map((player) => player.playerId)).size !== players.length ||
+        players.some((p) => !p.discordId)
+      ) {
+        throw new Error(`Legacy ${candidate.kind} ${String(candidate.legacy_id)} has a missing or repeated player.`);
+      }
+      return {
+        candidate,
+        players,
+        partition: { seasonId: season.id, gameId: candidate.game_id, mode: candidate.kind },
+      };
+    });
+    // The imports, the rebuild of every partition they touch and the rank role requests in ONE transaction: all of it
+    // or nothing. Without --apply it runs completely and is rolled back at its end.
+    const result = await run(
+      async (tx) => {
         await takeAppLock(tx, SEASON_TRANSITION_LOCK, "Shared", RATING_LOCK_TIMEOUT_MS);
-        return createRatedMatch(tx, {
-          partition,
-          matchCode: `manual:${candidate.kind === "1v1" ? "1" : "2"}:${String(candidate.legacy_id)}`,
-          players,
-          team1Score: candidate.team1_score,
-          team2Score: candidate.team2_score,
-          guildId: candidate.server_id,
-          channelId: null,
-          completedAt: candidate.match_date,
-          legacy:
-            candidate.kind === "1v1"
-              ? { legacyMatchId: candidate.legacy_id, legacyMultiMatchId: null }
-              : { legacyMatchId: null, legacyMultiMatchId: candidate.legacy_id },
-        });
-      });
-      imported.push({ legacyId: candidate.legacy_id, ratedMatchId: created.matchId, matchNumber: created.matchNumber });
-      partitions.set(`${String(partition.gameId)}:${partition.mode}`, partition);
-      if (candidate.kind === "1v1") for (const player of players) oneVOnePlayers.add(player.playerId);
-    }
-    const rebuilds = [];
-    for (const partition of partitions.values()) {
-      rebuilds.push(await database.transaction((tx) => rebuildOne(tx, partition), { skipPlayerActivity: true }));
-    }
-    // futbot sets the rank roles of the players whose 1v1 ratings moved (its tick works the requests off).
-    for (const playerId of oneVOnePlayers) {
-      await database.execute(sql`
-        UPDATE rocci121_toby.CompetitiveRankRoleSync WITH (UPDLOCK, HOLDLOCK)
-        SET SeasonId = ${t.int(season.id)}, RequestedAtUtc = SYSUTCDATETIME()
-        WHERE PlayerId = ${t.int(playerId)};
-        IF @@ROWCOUNT = 0
-          INSERT INTO rocci121_toby.CompetitiveRankRoleSync (PlayerId, SeasonId) VALUES (${t.int(playerId)}, ${t.int(season.id)});
-      `);
-    }
-    return { applied: true, season: season.name, imported, rebuilds, rankRoleRequests: oneVOnePlayers.size };
+        const imported = [];
+        const partitions = new Map<string, Partition>();
+        const oneVOnePlayers = new Set<number>();
+        for (const { candidate, players, partition } of prepared) {
+          const created = await createRatedMatch(tx, {
+            partition,
+            matchCode: `manual:${candidate.kind === "1v1" ? "1" : "2"}:${String(candidate.legacy_id)}`,
+            players,
+            team1Score: candidate.team1_score,
+            team2Score: candidate.team2_score,
+            guildId: candidate.server_id,
+            channelId: null,
+            completedAt: candidate.match_date,
+            legacy:
+              candidate.kind === "1v1"
+                ? { legacyMatchId: candidate.legacy_id, legacyMultiMatchId: null }
+                : { legacyMatchId: null, legacyMultiMatchId: candidate.legacy_id },
+          });
+          imported.push({
+            legacyId: candidate.legacy_id,
+            ratedMatchId: created.matchId,
+            matchNumber: created.matchNumber,
+          });
+          partitions.set(`${String(partition.gameId)}:${partition.mode}`, partition);
+          if (candidate.kind === "1v1") for (const player of players) oneVOnePlayers.add(player.playerId);
+        }
+        const rebuilds = [];
+        for (const partition of partitions.values()) rebuilds.push(await rebuildOne(tx, partition));
+        // futbot sets the rank roles of the players whose 1v1 ratings moved (its tick works the requests off).
+        for (const playerId of oneVOnePlayers) {
+          await tx.execute(sql`
+            UPDATE rocci121_toby.CompetitiveRankRoleSync WITH (UPDLOCK, HOLDLOCK)
+            SET SeasonId = ${t.int(season.id)}, RequestedAtUtc = SYSUTCDATETIME()
+            WHERE PlayerId = ${t.int(playerId)};
+            IF @@ROWCOUNT = 0
+              INSERT INTO rocci121_toby.CompetitiveRankRoleSync (PlayerId, SeasonId) VALUES (${t.int(playerId)}, ${t.int(season.id)});
+          `);
+        }
+        return { imported, rebuilds, rankRoleRequests: oneVOnePlayers.size };
+      },
+      { skipPlayerActivity: true },
+    );
+    return { applied: apply, season: season.name, since: since.toISOString(), candidates: listed, ...result };
   }
 
   throw new Error("Use: partition --season <id> --game <id> --mode <1v1|2v2> | awards --season <id> | import-legacy");
