@@ -5,10 +5,12 @@
 // that check. The routes that act for a player, the Recharged login (POST /players, docs/adr/0017) and the title pick
 // (PUT /players/title), need that player's Discord access token as well and exist only with
 // RECHARGED_DISCORD_CLIENT_IDS. A new report's answer waits up to RECHARGED_REPORT_WAIT_MS for futbot to rate it, so
-// it can carry both players' new standings.
+// it can carry both players' new standings; an answer that shows a report just rated reloads the MSC ladder and the
+// players list at once.
 
 import { setTimeout as sleep } from "node:timers/promises";
 import type { FastifyInstance, FastifyRequest } from "fastify";
+import { RECHARGED_RATING_DATASET_KEYS } from "../../cache/public-data-keys.ts";
 import type { Config } from "../../config.ts";
 import { NO_STORE } from "../../http/cache-control.ts";
 import { HttpError, badRequest } from "../../http/errors.ts";
@@ -20,6 +22,7 @@ import {
   DISCORD_ID,
   MATCH_ID,
   REPORT_POLL_MS,
+  isFreshlyRated,
   settleReport,
   submitMatchReport,
   titleCodeOf,
@@ -51,9 +54,14 @@ export function registerRechargedRoutes(app: FastifyInstance, { config, data }: 
   const presented = new WeakMap<FastifyRequest, ApiKey>();
   const playerNotFound = (): HttpError =>
     new HttpError(404, "PLAYER_NOT_FOUND", "No player is linked to this Discord account.");
-  /** A report's answer: the report, and both players' standings once futbot has rated it. */
-  const matchAnswer = async (report: StoredMatchReport): Promise<Record<string, unknown>> =>
-    toMatchResponse(report, report.status === "rated" ? await store.findStandings(report) : null);
+  /**
+   * A report's answer: the report, and both players' standings once futbot has rated it. A report rated just now has
+   * changed the MSC ladder and the players list: they reload at once, not at the cache's next minute.
+   */
+  const matchAnswer = async (report: StoredMatchReport): Promise<Record<string, unknown>> => {
+    if (isFreshlyRated(report, data.now())) data.publicData.invalidate(RECHARGED_RATING_DATASET_KEYS);
+    return toMatchResponse(report, report.status === "rated" ? await store.findStandings(report) : null);
+  };
 
   /**
    * The Discord user an access token belongs to, as Discord confirms it for one of Recharged's applications (login.ts

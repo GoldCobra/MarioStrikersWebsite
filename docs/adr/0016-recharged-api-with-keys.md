@@ -89,7 +89,10 @@ by Discord id, and the rank ladder is not served at all.
   `standings`: each player as `GET /players` sends them now, plus the match's
   `elo_before` and `elo_change` (from `CompetitiveRatingChange`, hidden like
   the statistics); `GET /matches` carries them too. The API still only reads
-  futbot's tables: it polls its own report row.
+  futbot's tables: it polls its own report row. An answer that shows a report
+  rated within the last minute reloads the MSC 1v1 ladder and the players list
+  at once, and browsers ask for the MSC 1v1 ladder each time (`no-cache`), so
+  the leaderboard is current as soon as the match counts.
 
 ## Consequences
 

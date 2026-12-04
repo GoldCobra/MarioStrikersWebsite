@@ -9,6 +9,7 @@ import {
   decideTitlePick,
   parseMatchReport,
   rechargedTitleChoice,
+  isFreshlyRated,
   rechargedTitles,
   settleReport,
   submitMatchReport,
@@ -567,6 +568,22 @@ test("a rated report's answer carries both players as GET /players sends them, w
   for (const status of ["pending", "rejected"] as const) {
     assert.equal(toMatchResponse({ ...rated, status }, standings).standings, null, status);
   }
+});
+
+test("a report counts as freshly rated for a minute after futbot rated it", () => {
+  const report = parseMatchReport(VALID, NOW);
+  const rated: StoredMatchReport = {
+    ...report,
+    status: "rated",
+    receivedAt: new Date(NOW),
+    processedAt: new Date(NOW),
+    rejectReason: null,
+    ratedMatchId: 9,
+  };
+  assert.equal(isFreshlyRated(rated, NOW + 60_000), true);
+  assert.equal(isFreshlyRated(rated, NOW + 60_001), false);
+  assert.equal(isFreshlyRated({ ...rated, status: "rejected" }, NOW), false);
+  assert.equal(isFreshlyRated({ ...rated, status: "pending", processedAt: null }, NOW), false);
 });
 
 test("the memory store settles a report as futbot would, once", async () => {

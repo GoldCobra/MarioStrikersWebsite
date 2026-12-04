@@ -22,6 +22,20 @@ export function leaderboardCacheKey(game: string, mode: string): string {
   return `leaderboard:${game.toLowerCase()}:${mode.toLowerCase()}`;
 }
 
+/**
+ * What a rated Recharged RANKED match changes: the MSC 1v1 ladder and the players list (its game balls). The Recharged
+ * API reloads them as soon as it sees a report rated (docs/adr/0016).
+ */
+export const RECHARGED_RATING_DATASET_KEYS: readonly string[] = Object.freeze([
+  leaderboardCacheKey("msc", "elo1v1"),
+  PLAYERS_LIST_KEY,
+]);
+
+/** The ladder every Recharged RANKED match changes: browsers ask for it each time instead of keeping it. */
+export function isLiveLeaderboard(game: string, mode: string): boolean {
+  return leaderboardCacheKey(game, mode) === leaderboardCacheKey("msc", "elo1v1");
+}
+
 export function isPublicLeaderboardVariant(game: string, mode: string): boolean {
   const key = leaderboardCacheKey(game, mode);
   return PUBLIC_LEADERBOARD_VARIANTS.some((variant) => leaderboardCacheKey(variant.game, variant.mode) === key);

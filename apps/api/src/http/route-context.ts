@@ -34,12 +34,17 @@ export function rateLimit(
   return config.rateLimitEnabled ? { config: { rateLimit: { max, timeWindow: 60_000 } } } : {};
 }
 
-/** A shared dataset with its cache state, cacheable by browsers for 30 s. */
-export function sendPublicData(reply: FastifyReply, cached: CacheResult, payload: unknown): FastifyReply {
+/** A shared dataset with its cache state, cacheable by browsers for 30 s unless it is a live one. */
+export function sendPublicData(
+  reply: FastifyReply,
+  cached: CacheResult,
+  payload: unknown,
+  cacheControl: string = PUBLIC_DATA_CACHE_CONTROL,
+): FastifyReply {
   return reply
     .header("X-Data-Cache", cached.cacheStatus)
     .header("X-Data-Generated-At", cached.generatedAt)
-    .header("Cache-Control", PUBLIC_DATA_CACHE_CONTROL)
+    .header("Cache-Control", cacheControl)
     .send(payload);
 }
 

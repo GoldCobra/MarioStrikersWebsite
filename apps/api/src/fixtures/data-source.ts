@@ -1265,6 +1265,8 @@ export function createFixtureDataSource(options: FixtureOptions = {}): DataSourc
     publicData: {
       get: (key): Promise<CacheResult> =>
         Promise.resolve({ payload: structuredClone(publicPayload(key)), cacheStatus: "fixture", generatedAt }),
+      // The fixtures' datasets never change.
+      invalidate: () => undefined,
     },
     getLeaderboardRows: (query) => {
       const { game, mode } = assertGameAndMode(query.gameCode, query.modeCode);

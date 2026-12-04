@@ -22,6 +22,11 @@ const MAX_AGE_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** How often a report's answer looks whether futbot has rated it. */
 export const REPORT_POLL_MS = 200;
+/**
+ * A report rated this recently has just changed the MSC ladder and the players list, so an answer that shows it
+ * reloads them; the public data cache's own minute refresh has caught up with anything older.
+ */
+export const FRESH_RATING_MS = 60_000;
 
 export type ReportStatus = "pending" | "rated" | "rejected";
 
@@ -244,6 +249,13 @@ export async function settleReport(
     current = (await store.findReport(report.matchId)) ?? current;
   }
   return current;
+}
+
+/** Whether a report was rated within FRESH_RATING_MS before `now`. */
+export function isFreshlyRated(report: StoredMatchReport, now: number): boolean {
+  return (
+    report.status === "rated" && report.processedAt !== null && now - report.processedAt.getTime() <= FRESH_RATING_MS
+  );
 }
 
 function toIso(date: Date | null): string | null {

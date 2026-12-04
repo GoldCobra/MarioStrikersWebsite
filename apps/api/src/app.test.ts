@@ -55,6 +55,7 @@ test("season responses keep cached data but send a fresh clock without mutating 
           assert.equal(key, COMPETITIVE_SEASON_KEY);
           return Promise.resolve({ payload, generatedAt: oldTime, cacheStatus: "stale" });
         },
+        invalidate: () => undefined,
       },
     },
   });
@@ -88,7 +89,10 @@ test("the season image redirects to the shown season's artwork, never cached", a
     const { app } = await createTestApp({
       data: {
         now: () => Date.parse("2026-09-13T12:00:00.000Z"),
-        publicData: { get: () => Promise.resolve({ payload, generatedAt: "", cacheStatus: "hit" }) },
+        publicData: {
+          get: () => Promise.resolve({ payload, generatedAt: "", cacheStatus: "hit" }),
+          invalidate: () => undefined,
+        },
       },
     });
     const response = await app.inject("/api/competitive-season/current/image");
@@ -99,7 +103,7 @@ test("the season image redirects to the shown season's artwork, never cached", a
   const { app } = await createTestApp({
     data: {
       now: () => Date.parse("2026-12-24T12:00:00.000Z"),
-      publicData: { get: () => Promise.reject(new Error("Database unavailable.")) },
+      publicData: { get: () => Promise.reject(new Error("Database unavailable.")), invalidate: () => undefined },
     },
   });
   const unavailable = await app.inject("/api/competitive-season/current/image");

@@ -32,6 +32,12 @@ const PLAYER_PROFILE_PATH = /^\/api\/players\/\d+\/profile$/;
 const PLAYERS_LIST_PATH = "/api/players";
 const SHARED_NAME_PROFILE_PATHS = new Set(["/api/players/18/profile", "/api/players/24/profile"]);
 
+// 2026-12-04 (docs/adr/0016): the MSC 1v1 ladder changes with every Recharged RANKED match, so browsers ask for it each
+// time (no-cache, answered 304 by its ETag) instead of keeping it for 30 s.
+const LIVE_LEADERBOARD_PATH = /^\/api\/leaderboards\/msc\/elo1v1(\/top)?(\?|$)/i;
+const LIVE_DATA_CACHE_CONTROL = "public, no-cache";
+const PUBLIC_DATA_CACHE_CONTROL = "public, max-age=30, stale-while-revalidate=60";
+
 function withoutPlayerName(profile: unknown): unknown {
   const player = (profile as { player?: unknown } | null)?.player;
   if (!player || typeof player !== "object") return profile;
@@ -84,6 +90,9 @@ export function normalizeContract(record: ContractRecord): ContractRecord {
   if (headers.etag?.startsWith("W/")) headers.etag = "W/<hash>";
   // P2a: error responses are never cached.
   if (record.status >= 400 && headers["cache-control"] === "no-store") delete headers["cache-control"];
+  if (LIVE_LEADERBOARD_PATH.test(record.path) && headers["cache-control"] === LIVE_DATA_CACHE_CONTROL) {
+    headers["cache-control"] = PUBLIC_DATA_CACHE_CONTROL;
+  }
 
   let body = SNAKE_CASED_PATHS.has(record.path) ? snakeCaseKeys(record.body) : record.body;
   if (record.status >= 400 && body && typeof body === "object" && "code" in body) {

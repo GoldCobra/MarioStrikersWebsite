@@ -342,7 +342,8 @@ without waiting): `standings` once it is rated.
 These public routes need no key:
 
 - `GET https://mariostrikers.gg/api/leaderboards/msc/elo1v1?limit=100&offset=0`:
-  the MSC 1v1 ladder of the current season, players with a rank only. Each row
+  the MSC 1v1 ladder of the current season, players with a rank only, current
+  as soon as a match is rated. Each row
   has `rank`, `player_id`, `discord_user_id`, `display_name`, `rating`,
   `competitive_rank`, `total_wins`, `total_losses` and `total_matches`.
   `limit` goes up to 500.

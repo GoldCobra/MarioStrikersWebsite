@@ -5,6 +5,7 @@ import pino from "pino";
 import { buildApp } from "../../app.ts";
 import { loadConfig } from "../../config.ts";
 import { createFixtureDataSource } from "../../fixtures/data-source.ts";
+import { RECHARGED_RATING_DATASET_KEYS } from "../../cache/public-data-keys.ts";
 import { TEST_NOW, createTestApp } from "../../test-support/app.ts";
 import { DiscordUnavailableError, type DiscordAuthorization } from "../auth/discord-oauth.ts";
 import type { ProfileService } from "../profile/service.ts";
@@ -337,6 +338,53 @@ test("a new report's answer waits for futbot's rating and carries both players' 
   const read = await app.inject({ url: `${BASE}/matches/wfc-000123`, headers: AUTH });
   assert.deepEqual(read.json(), { report: body.report, standings: body.standings });
   await app.close();
+});
+
+test("an answer that shows a report just rated reloads the MSC ladder and the players list, once that is fresh", async () => {
+  for (const [lateBy, expected] of [
+    [0, [RECHARGED_RATING_DATASET_KEYS]],
+    [61_000, []],
+  ] as const) {
+    const invalidated: (readonly string[])[] = [];
+    const store = createMemoryRechargedStore({
+      players: (discordId) => (discordId === ALICE ? ALICE_RECORD : null),
+      ranks: LADDER,
+      now: () => Date.parse(TEST_NOW),
+    });
+    const { app } = await createTestApp({
+      env: { ...KEYS_ENV, RECHARGED_REPORT_WAIT_MS: "600" },
+      data: {
+        recharged: store,
+        now: () => Date.parse(TEST_NOW) + lateBy,
+        publicData: {
+          get: () => Promise.reject(new Error("unused")),
+          invalidate: (keys) => {
+            invalidated.push(keys);
+          },
+        },
+      },
+    });
+    const pending = await app.inject({
+      method: "POST",
+      url: `${BASE}/matches`,
+      headers: AUTH,
+      payload: { ...REPORT, match_id: "wfc-pending", played_at: TEST_NOW },
+    });
+    assert.equal(pending.statusCode, 201);
+    assert.deepEqual(invalidated, [], "a pending answer reloads nothing");
+
+    const rating = setTimeout(() => store.settle("wfc-000123", { status: "rated" }), 100);
+    const rated = await app.inject({
+      method: "POST",
+      url: `${BASE}/matches`,
+      headers: AUTH,
+      payload: { ...REPORT, played_at: TEST_NOW },
+    });
+    clearTimeout(rating);
+    assert.equal(rated.json<{ report: { status: string } }>().report.status, "rated");
+    assert.deepEqual(invalidated, expected, `rated ${String(lateBy)} ms ago`);
+    await app.close();
+  }
 });
 
 test("a report futbot has not rated within the wait is answered pending; one it rejects carries no standings", async () => {
