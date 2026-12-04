@@ -41,6 +41,8 @@ play through it.
   - placement alone never lifts a rating above 1500 (Diamond I).
 
   The season's earlier MSC 1v1 matches were re-rated by these rules at the switch.
+  The Recharged API takes a new player's ELO and `default_elo` from the same
+  rule for the active season (`placementRulesFor`).
 - **One transaction** (`modules/competitive/repository.ts`) writes the rating:
   - the completed rated match and its participants (MatchCode
     `recharged:<report id>`, with futbot's match numbers);

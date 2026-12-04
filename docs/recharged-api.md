@@ -245,8 +245,9 @@ The rank ladder.
 ```
 
 The example is shortened; the answer lists every rank from 0 to 19.
-`default_elo` is where a new MSC 1v1 player starts; rank 0's `min_elo` is the
-floor no rating falls below.
+`default_elo` is where a new MSC 1v1 player starts in the active season (1000
+from Chill Season 2026 on); rank 0's `min_elo` is the floor no rating falls
+below.
 
 ## POST /matches
 

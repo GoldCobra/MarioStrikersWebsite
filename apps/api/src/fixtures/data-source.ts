@@ -1199,6 +1199,7 @@ export function createFixtureDataSource(options: FixtureOptions = {}): DataSourc
   const rechargedSeason = { id: 3, name: "Dusk Season 2026", endsAt: new Date(now + 50 * DAY_MS + 5 * 3600000) };
   const playerOfDiscordId = (discordId: string) => players.find((entry) => discordIdFor(entry) === discordId);
   const recharged = createMemoryRechargedStore({
+    seasonId: rechargedSeason.id,
     now: nowFn,
     titles: (discordId) => {
       const player = playerOfDiscordId(discordId);

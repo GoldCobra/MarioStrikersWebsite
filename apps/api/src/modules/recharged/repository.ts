@@ -22,7 +22,7 @@ import {
   rechargedTitleChoice,
   rechargedTitles,
   type MatchReport,
-  type RankRecord,
+  type RankList,
   type RechargedPlayerRecord,
   type RechargedStore,
   type MatchStandings,
@@ -298,14 +298,27 @@ async function selectTitle(
   });
 }
 
-async function listRanks(db: Queries): Promise<RankRecord[]> {
-  const rows = await db.rows<RankRow>(sql`
+/** The active ranks and, in the same batch, the active season, whose placement rules give the default ELO. */
+async function listRanks(db: Queries): Promise<RankList> {
+  const [ranks = [], seasons = []] = await db.sets(sql`
     SELECT RankNumber AS rank_number, Name AS name, Tier AS tier, MinElo AS min_elo
     FROM rocci121_toby.CompetitiveRankThreshold
     WHERE IsActive = 1
     ORDER BY RankNumber;
+    SELECT TOP 1 season.Id AS season_id
+    FROM rocci121_toby.CompetitiveSeason season
+    WHERE ${ACTIVE_SEASON}
+    ORDER BY season.Id DESC;
   `);
-  return rows.map((row) => ({ rankNumber: row.rank_number, name: row.name, tier: row.tier, minElo: row.min_elo }));
+  return {
+    ranks: (ranks as RankRow[]).map((row) => ({
+      rankNumber: row.rank_number,
+      name: row.name,
+      tier: row.tier,
+      minElo: row.min_elo,
+    })),
+    seasonId: (seasons[0] as { season_id: number } | undefined)?.season_id ?? null,
+  };
 }
 
 async function findReport(db: Queries, matchId: string): Promise<StoredMatchReport | null> {

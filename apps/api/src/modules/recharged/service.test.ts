@@ -42,7 +42,7 @@ const LADDER: readonly RankRecord[] = [
   { rankNumber: 2, name: "Bronze II", tier: "Bronze", minElo: 570 },
 ];
 
-const SEASON = { id: 3, name: "Dusk Season 2026", endsAt: new Date("2026-12-02T08:00:00.000Z") };
+const SEASON = { id: 4, name: "Chill Season 2026", endsAt: new Date("2027-03-03T08:00:00.000Z") };
 
 function player(overrides: Partial<RechargedPlayerRecord> = {}): RechargedPlayerRecord {
   return {
@@ -215,7 +215,7 @@ test("goals are optional, for both players or neither; in one game the winner sc
 });
 
 test("a report is stored once: the same again is answered with it, other values with 409", async () => {
-  const store = createMemoryRechargedStore({ players: () => null, ranks: LADDER, now: () => NOW });
+  const store = createMemoryRechargedStore({ players: () => null, ranks: LADDER, seasonId: SEASON.id, now: () => NOW });
   const first = await submitMatchReport(store, VALID, NOW);
   assert.equal(first.created, true);
   assert.equal(first.report.status, "pending");
@@ -253,7 +253,7 @@ test("a player's MSC 1v1 rating of the season, and the profile's placement rule"
       title_style: "",
       stats_hidden: false,
       msc_1v1: {
-        season: { id: 3, name: "Dusk Season 2026", ends_at: "2026-12-02T08:00:00.000Z" },
+        season: { id: 4, name: "Chill Season 2026", ends_at: "2027-03-03T08:00:00.000Z" },
         elo: 812,
         rank: { number: 5, name: "Silver II" },
         placement: { played: 5, required: 5, complete: true },
@@ -283,7 +283,7 @@ test("a player's MSC 1v1 rating of the season, and the profile's placement rule"
 test("a player without a rating this season is unranked at the MSC placement start, hidden statistics stay hidden", () => {
   const fresh = toPlayerResponse(BOB, player({ rating: null })).player as Record<string, unknown>;
   assert.deepEqual(fresh.msc_1v1, {
-    season: { id: 3, name: "Dusk Season 2026", ends_at: "2026-12-02T08:00:00.000Z" },
+    season: { id: 4, name: "Chill Season 2026", ends_at: "2027-03-03T08:00:00.000Z" },
     elo: 1000,
     rank: { number: 0, name: "Unranked" },
     placement: { played: 0, required: 5, complete: false },
@@ -431,6 +431,7 @@ test("the memory store's picks: refused, written, already held, and none", async
     players: (discordId) => (discordId === ALICE ? player({ title: FREE }) : null),
     titles: () => AVAILABLE,
     ranks: LADDER,
+    seasonId: SEASON.id,
     now: () => NOW,
   });
   assert.deepEqual(await store.findTitles(ALICE), { playerId: 223, titles: [MSC_SPRING, FREE], selected: FREE });
@@ -463,6 +464,7 @@ test("with the fixtures' slots, a pick compares with the website's title and set
       },
     },
     ranks: LADDER,
+    seasonId: SEASON.id,
     now: () => NOW,
   });
   // Recharged holds the Free Title already, the website does not: the pick sets it there too.
@@ -476,7 +478,7 @@ test("with the fixtures' slots, a pick compares with the website's title and set
 });
 
 test("the ladder, and a report, as the routes answer them", () => {
-  assert.deepEqual(toRanksResponse(LADDER), {
+  assert.deepEqual(toRanksResponse({ ranks: LADDER, seasonId: SEASON.id }), {
     default_elo: 1000,
     placement_matches: 5,
     ranks: [
@@ -485,7 +487,7 @@ test("the ladder, and a report, as the routes answer them", () => {
       { number: 2, name: "Bronze II", tier: "Bronze", min_elo: 570 },
     ],
   });
-  assert.throws(() => toRanksResponse(LADDER.slice(1)), /no active rank 0/);
+  assert.throws(() => toRanksResponse({ ranks: LADDER.slice(1), seasonId: SEASON.id }), /no active rank 0/);
 
   const report = parseMatchReport(VALID, NOW);
   const pending = {
@@ -573,6 +575,7 @@ test("the memory store rates a report by the competitive rules, once", async () 
   const store = createMemoryRechargedStore({
     players: (discordId) => (discordId === ALICE ? player() : null),
     ranks: LADDER,
+    seasonId: SEASON.id,
     now: () => NOW,
   });
   const { report } = await submitMatchReport(store, VALID, NOW);
@@ -592,6 +595,26 @@ test("the memory store rates a report by the competitive rules, once", async () 
   assert.ok(newcomer.eloAfter < 1000);
 });
 
+test("before the first Recharged season and between seasons, a new MSC player starts where the rating starts them", async () => {
+  const dusk = { id: 3, name: "Dusk Season 2026", endsAt: new Date("2026-12-02T08:00:00.000Z") };
+  const fresh = toPlayerResponse(BOB, player({ season: dusk, rating: null })).player as Record<string, unknown>;
+  assert.equal((fresh.msc_1v1 as { elo: number }).elo, 500, "Dusk keeps the standard placement: rank 0's minimum");
+  assert.equal(toRanksResponse({ ranks: LADDER, seasonId: dusk.id }).default_elo, 500);
+  assert.equal(toRanksResponse({ ranks: LADDER, seasonId: null }).default_elo, 1000, "between seasons: the next one's");
+  const store = createMemoryRechargedStore({
+    players: (discordId) => (discordId === ALICE ? player({ season: dusk }) : null),
+    ranks: LADDER,
+    seasonId: dusk.id,
+    now: () => NOW,
+  });
+  const { report } = await submitMatchReport(store, VALID, NOW);
+  assert.deepEqual(await store.rateReport(report.id), { status: "rated", ratedMatchId: 1 });
+  const rated = await store.findReport(report.matchId);
+  assert.equal(rated?.status, "rated");
+  const standings = await store.findStandings(rated);
+  assert.equal(standings.player2.change?.eloBefore, 500, "the new player starts at Dusk's start");
+});
+
 test("the memory store's rating can be decided: waiting stays pending, rejected closes", async () => {
   const decisions = [
     { status: "waiting", reason: "season_not_active_yet" },
@@ -601,6 +624,7 @@ test("the memory store's rating can be decided: waiting stays pending, rejected 
   const store = createMemoryRechargedStore({
     players: () => null,
     ranks: LADDER,
+    seasonId: SEASON.id,
     now: () => NOW,
     rate: () => decisions[call++] ?? assert.fail("rated more than twice"),
   });
@@ -618,12 +642,15 @@ test("the memory store lists the ranks in order and finds players through its lo
   const store = createMemoryRechargedStore({
     players: (discordId) => (discordId === ALICE ? player() : null),
     ranks: [...LADDER].reverse(),
+    seasonId: SEASON.id,
     now: () => NOW,
   });
+  const { ranks, seasonId } = await store.listRanks();
   assert.deepEqual(
-    (await store.listRanks()).map((rank) => rank.rankNumber),
+    ranks.map((rank) => rank.rankNumber),
     [0, 1, 2],
   );
+  assert.equal(seasonId, SEASON.id);
   assert.equal((await store.findPlayer(ALICE))?.playerId, 223);
   assert.equal(await store.findPlayer(BOB), null);
 });

@@ -77,11 +77,12 @@ const MSBL_CHAMPION: CatalogTitle = {
 };
 /** The titles Alice can select, as titles/availability.ts lists them. */
 const ALICE_TITLES = [RECHARGED_DEV, MSBL_CHAMPION, MSC_CHAMPION];
+const SEASON = { id: 4, name: "Chill Season 2026", endsAt: new Date("2027-03-03T08:00:00.000Z") };
 const ALICE_RECORD: RechargedPlayerRecord = {
   playerId: 223,
   name: "GoldCobra",
   hideStats: false,
-  season: { id: 3, name: "Dusk Season 2026", endsAt: new Date("2026-12-02T08:00:00.000Z") },
+  season: SEASON,
   rating: {
     elo: 812.4,
     rankNumber: 5,
@@ -113,6 +114,7 @@ async function createRechargedApp(
     players: (discordId) => (discordId === ALICE ? ALICE_RECORD : null),
     titles: (discordId) => (discordId === ALICE ? ALICE_TITLES : []),
     ranks: LADDER,
+    seasonId: SEASON.id,
     now: () => Date.parse(TEST_NOW),
     rate,
   });
@@ -207,7 +209,7 @@ test("a player's MSC 1v1 rating by Discord id", async () => {
       title_style: "developer",
       stats_hidden: false,
       msc_1v1: {
-        season: { id: 3, name: "Dusk Season 2026", ends_at: "2026-12-02T08:00:00.000Z" },
+        season: { id: 4, name: "Chill Season 2026", ends_at: "2027-03-03T08:00:00.000Z" },
         elo: 812,
         rank: { number: 5, name: "Silver II" },
         placement: { played: 5, required: 5, complete: true },
@@ -316,6 +318,7 @@ async function createRatingApp(
     players: (discordId) => (discordId === ALICE ? ALICE_RECORD : null),
     titles: (discordId) => (discordId === ALICE ? ALICE_TITLES : []),
     ranks: LADDER,
+    seasonId: SEASON.id,
     now: () => Date.parse(TEST_NOW),
     rate,
   });
@@ -506,6 +509,7 @@ async function createLoginApp(
     players: (discordId) => profiles.get(discordId) ?? null,
     titles: (discordId) => (discordId === ALICE ? ALICE_TITLES : []),
     ranks: LADDER,
+    seasonId: SEASON.id,
     now: () => Date.parse(TEST_NOW),
   });
   const profileService: ProfileService = {
@@ -571,7 +575,7 @@ test("the login gives a player's Discord account its profile: created once (201)
       title_style: "",
       stats_hidden: false,
       msc_1v1: {
-        season: { id: 3, name: "Dusk Season 2026", ends_at: "2026-12-02T08:00:00.000Z" },
+        season: { id: 4, name: "Chill Season 2026", ends_at: "2027-03-03T08:00:00.000Z" },
         elo: 1000,
         rank: { number: 0, name: "Unranked" },
         placement: { played: 0, required: 5, complete: false },
