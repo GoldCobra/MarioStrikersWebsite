@@ -87,6 +87,8 @@ and it must not become unstable, because many players depend on it.
 - futbot's rating copy, its rollback and rebuild code and its backfill scripts go. The rules can no longer diverge.
 - futbot needs the backend for a rating. A backend release or restart delays a queue result: futbot keeps it in its
   persisted pending writes and sends it again, as it does when the database is away.
-- The jobs ship switched off. futbot keeps running its season steps, WHR runner and mirror fallback until it works off
-  the outbox. Then the backend gets `COMPETITIVE_JOBS=seasons,mirror,whr`, futbot first and the backend second, so two
-  runners never overlap, and futbot's copies go.
+- Since 2026-12-04 the backend runs `COMPETITIVE_JOBS=seasons,mirror,whr`. futbot works off the outbox in a 5-second
+  loop, and its copies of the season steps, the WHR runner and the mirror fallback are gone. The switch went futbot
+  first, the backend second, so two runners never overlapped.
+- Exactly one API process runs the jobs. A release briefly runs two; the season transition lock, the mirror's row
+  locks and the WHR runner lock keep their work single then too.
