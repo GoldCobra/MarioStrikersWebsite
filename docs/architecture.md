@@ -418,9 +418,9 @@ with the shared `COMPETITIVE_INTERNAL_SECRET` (404 otherwise; nginx never proxie
 stores a tournament report with its legacy row in one transaction (`reports.ts`), `/internal/competitive/rollbacks`
 rolls a match back and replays its partition (`rollback.ts`, `replay.ts`, a completed season's `awards.ts`). The legacy
 mirror (`mirror.ts`) follows each rating in a transaction of its own; every write reloads the lists it changed. Its
-background jobs (`jobs.ts`, each on by its name in `COMPETITIVE_JOBS`, none yet: futbot still runs them) are the season
-steps (`seasons.ts`), which leave futbot's Discord work in `CompetitiveDiscordEvent` (`outbox.ts`), the mirror fallback,
-and WHR (`modules/whr/`, the math in a worker thread).
+background jobs (`jobs.ts`, each on by its name in `COMPETITIVE_JOBS`; production runs all three) are the season steps
+(`seasons.ts`), which leave futbot's Discord work in `CompetitiveDiscordEvent` (`outbox.ts`), the mirror fallback, and
+WHR (`modules/whr/`, the math in a worker thread).
 
 Responses use snake_case keys throughout; code inside the API uses camelCase
 and converts at the route (the season route shows how, since its cached
@@ -442,7 +442,7 @@ Everything lives under `apps/api/src/`:
 | `fixtures/` | The invented `DataSource` of local development and tests |
 | `modules/<domain>/` | `routes.ts`, `service.ts`, `repository.ts` (SQL), `mappers.ts` and their tests |
 | `cache/`, `db/`, `http/`, `integrations/`, `lib/` | Public data cache, SQL statements and the database (ADR 0014), reply helpers and errors, Discord REST, small utilities |
-| `ops/` | Maintenance commands (`npm run ops:*` in `apps/api`): `check-db`, `competitive-engine-schema` (one-off), `competitive-parity`, `competitive-rebuild`, `player-identity`, `player-titles`, `recharged-key`, `title-sync`, `title-test-unlocks`, `whr` |
+| `ops/` | Maintenance commands (`npm run ops:*` in `apps/api`): `check-db`, `competitive-parity`, `competitive-rebuild`, `player-identity`, `player-titles`, `recharged-key`, `title-sync`, `title-test-unlocks`, `whr` |
 
 A new endpoint goes into the module of its domain: SQL in `repository.ts` (`sql` templates),
 shaping in `service.ts`/`mappers.ts`, the HTTP contract in `routes.ts`, which
@@ -523,7 +523,7 @@ All endpoints below use the same origin as the website.
 Leaderboard games are `msbl`, `msc` and `sms`; modes are `elo1v1`,
 `elo2v2` and `whr`. The tab strip offers `elo1v1` and `whr` for all three
 games; the `msbl-elo2v2` page and route still exist but have no tab.
-WHR is the all-time 1v1 rating that futbot recalculates from every reported
-result; the backend only reads it.
+WHR is the all-time 1v1 rating, recalculated from every reported result by
+the engine's `whr` job ([ADR 0020](adr/0020-one-competitive-engine.md)).
 The route modules in `apps/api/src/modules/` and their tests define response
 fields and validation.

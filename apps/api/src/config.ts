@@ -66,8 +66,8 @@ export interface CompetitiveConfig {
   /** The shared secret of the internal routes futbot calls (/internal/competitive/…); "" switches them off. */
   readonly internalSecret: string;
   /**
-   * COMPETITIVE_JOBS: the engine's background jobs this API runs (seasons, mirror, whr). Empty runs none, so the code
-   * ships switched off and futbot keeps them until the switch (docs/adr/0020).
+   * COMPETITIVE_JOBS: the engine's background jobs this API runs (seasons, mirror, whr; docs/adr/0020). Empty runs none,
+   * as in local development; production runs all three.
    */
   readonly jobs: readonly string[];
 }

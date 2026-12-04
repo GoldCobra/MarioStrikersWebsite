@@ -3,7 +3,7 @@
 // literal in the statements) and written back as midnight datetimes. Input rule: every reported 1v1 result of the game
 // (all tournaments and report paths), except FutureMatch rows and results without a single game.
 
-import type { Database, Queries } from "../../db/database.ts";
+import type { Database, Queries, Row } from "../../db/database.ts";
 import { sql, t, type Statement } from "../../db/sql.ts";
 import type { StoredDay, WhrDiff, WhrMatch } from "./math.ts";
 
@@ -27,7 +27,7 @@ const FINGERPRINT_SELECT = sql.raw(`
   FROM dbo.Match
   WHERE GameType = @gameType`);
 
-interface FingerprintRow {
+interface FingerprintRow extends Row {
   MatchCount: string | number | null;
   MaxMatchId: number | null;
   MatchChecksum: number | null;
@@ -116,7 +116,7 @@ export const NOTHING_WRITTEN: WhrWriteCounts = Object.freeze({
   ratingsUpdated: 0,
 });
 
-interface CountsRow {
+interface CountsRow extends Row {
   HistoryDeleted: number;
   HistoryUpdated: number;
   HistoryInserted: number;
