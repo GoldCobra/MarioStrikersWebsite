@@ -246,6 +246,8 @@ export async function settleReport(
     readonly pollMs: number;
     readonly sleep: (ms: number) => Promise<unknown>;
     readonly now: () => number;
+    /** Told when a look fails, before the wait ends with the last report read. */
+    readonly onLookFailed?: (error: unknown) => void;
   },
 ): Promise<StoredMatchReport> {
   let current = report;
@@ -255,7 +257,8 @@ export async function settleReport(
     await options.sleep(options.pollMs);
     try {
       current = (await store.findReport(report.matchId)) ?? current;
-    } catch {
+    } catch (error) {
+      options.onLookFailed?.(error);
       return current;
     }
   }

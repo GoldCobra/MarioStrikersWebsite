@@ -165,6 +165,12 @@ export function registerRechargedRoutes(app: FastifyInstance, { config, data }: 
           pollMs: REPORT_POLL_MS,
           sleep,
           now: () => performance.now(),
+          onLookFailed: (error) => {
+            request.log.warn(
+              { err: error, recharged: { match_id: outcome.report.matchId } },
+              "[recharged] Report not read",
+            );
+          },
         });
         request.log.info(
           { recharged: { match_id: report.matchId, created: outcome.created, status: report.status } },

@@ -537,6 +537,9 @@ test("a report's answer waits for futbot's rating, looking again at each poll, u
   clock.now = 0;
   const failing = { findReport: () => Promise.reject(new Error("Connection is closed.")) };
   assert.equal(await settleReport(failing, pending, options(5000)), pending, "a failed look answers the stored report");
+  const failures: unknown[] = [];
+  await settleReport(failing, pending, { ...options(5000), onLookFailed: (error) => failures.push(error) });
+  assert.equal(failures.length, 1, "the failed look is reported once");
 });
 
 test("a rated report's answer carries both players as GET /players sends them, with the match's ELO change", () => {
