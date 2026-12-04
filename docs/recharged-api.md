@@ -5,8 +5,8 @@ player's title, rating and rank, the titles they can pick, the rank ladder, and
 match results ([ADR 0016](adr/0016-recharged-api-with-keys.md)).
 
 **Rating:** a report is normally rated about a second after it arrives (right
-at a season's start it waits until the new season is activated, a minute or
-two): it becomes
+at a season's start it waits until the new season is activated, with its reset
+of the Discord rank roles, a few minutes at most): it becomes
 a rated MSC 1v1 match of the season in which it was played (ELO, placement,
 rank, wins and losses). The answer to `POST /matches` waits for that and
 carries both players' new rating, so the game can show it when the match
@@ -315,7 +315,9 @@ that, up to 5 seconds, and then carries the result:
 - `status` is `rated` (the match counts), `rejected` (it does not, see
   below), or still `pending` when the rating took longer than the wait:
   then `standings` is `null`; read the report again with `GET /matches`.
-- `standings` is set only for a `rated` report. Each side's `player` is
+- `standings` is set only for a `rated` report, and is `null` there too in the
+  rare case it could not be read: then read `GET /matches` again. Each side's
+  `player` is
   exactly what `GET /players/{discord_id}` answers now, so it can replace the
   player data you keep (the new ELO, rank, placement and title).
   `elo_before` and `elo_change` are the match's: the ELO before it and the

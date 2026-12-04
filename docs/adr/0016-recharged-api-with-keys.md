@@ -68,9 +68,9 @@ by Discord id, and the rank ladder is not served at all.
   showed, so nothing changed for anyone at the switch; it was deleted once
   applied, as ADR 0014 says.
 - **futbot rates the reports** (since 2026-12-03, futbot
-  `services/rechargedReports.js`) and stays the only writer of ratings. On its
-  minute tick, right after the season transitions, each pending report becomes
-  a completed rated MSC 1v1 match, as a queue match does (MatchCode
+  `services/rechargedReports.js`) and stays the only writer of ratings. Each
+  pending report becomes a completed rated MSC 1v1 match, as a queue match does,
+  completed at the time it is rated (MatchCode
   `recharged:<Id>`; ELO, placement, rank, season rewards, the Discord rank role
   and the legacy mirror for WHR). It counts in the season in which it was
   played, while that season is not finalized. The score is the games each
