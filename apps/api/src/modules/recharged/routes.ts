@@ -4,12 +4,10 @@
 // otherwise), checked in the scope's first hook, so a route added later cannot skip it. Limits count per key, after
 // that check. The routes that act for a player, the Recharged login (POST /players, docs/adr/0017) and the title pick
 // (PUT /players/title), need that player's Discord access token as well and exist only with
-// RECHARGED_DISCORD_CLIENT_IDS. A new report's answer waits up to RECHARGED_REPORT_WAIT_MS for futbot to rate it, so
-// it can carry both players' new standings; an answer that shows a report just rated reloads the MSC ladder and the
-// players list at once.
+// RECHARGED_DISCORD_CLIENT_IDS. A new report is rated in its own request (docs/adr/0019), so its answer carries both
+// players' new standings, and each rating reloads the MSC ladder and the players list at once; a report that cannot be
+// rated yet stays pending and is rated as soon as it can be (rater.ts).
 
-import { performance } from "node:perf_hooks";
-import { setTimeout as sleep } from "node:timers/promises";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { RECHARGED_RATING_DATASET_KEYS } from "../../cache/public-data-keys.ts";
 import type { Config } from "../../config.ts";
@@ -19,12 +17,10 @@ import { sendNoStore, type RouteContext } from "../../http/route-context.ts";
 import { DiscordUnavailableError, type DiscordAuthorization } from "../auth/discord-oauth.ts";
 import { findApiKey, parseApiKeys, type ApiKey } from "./keys.ts";
 import { accessTokenOf, checkAuthorization, parseDiscordClientIds, type LoginUser } from "./login.ts";
+import { createReportRater } from "./rater.ts";
 import {
   DISCORD_ID,
   MATCH_ID,
-  REPORT_POLL_MS,
-  createRatingRefresher,
-  settleReport,
   submitMatchReport,
   titleCodeOf,
   toMatchResponse,
@@ -55,19 +51,27 @@ export function registerRechargedRoutes(app: FastifyInstance, { config, data }: 
   const presented = new WeakMap<FastifyRequest, ApiKey>();
   const playerNotFound = (): HttpError =>
     new HttpError(404, "PLAYER_NOT_FOUND", "No player is linked to this Discord account.");
-  /** A report rated just now has changed the MSC ladder and the players list: they reload once, at once. */
-  const refreshAfterRating = createRatingRefresher(
-    () => {
+  /** Each rating has changed the MSC ladder and the players list: they reload at once. */
+  const rater = createReportRater({
+    store,
+    log: app.log,
+    onRated: () => {
       data.publicData.invalidate(RECHARGED_RATING_DATASET_KEYS);
     },
-    () => data.now(),
-  );
+  });
+  app.addHook("onReady", (done) => {
+    rater.start();
+    done();
+  });
+  app.addHook("onClose", (_instance, done) => {
+    rater.stop();
+    done();
+  });
   /**
-   * A report's answer: the report, and both players' standings once futbot has rated it. The report is stored and
-   * rated either way, so standings that cannot be read are left out (logged) rather than failing the answer.
+   * A report's answer: the report, and both players' standings once it is rated. The report is stored and rated
+   * either way, so standings that cannot be read are left out (logged) rather than failing the answer.
    */
   const matchAnswer = async (request: FastifyRequest, report: StoredMatchReport): Promise<Record<string, unknown>> => {
-    refreshAfterRating(report);
     if (report.status !== "rated") return toMatchResponse(report, null);
     try {
       return toMatchResponse(report, await store.findStandings(report));
@@ -160,18 +164,16 @@ export function registerRechargedRoutes(app: FastifyInstance, { config, data }: 
           throw new HttpError(415, "UNSUPPORTED_MEDIA_TYPE", "Send the report as JSON.");
         }
         const outcome = await submitMatchReport(store, request.body, data.now());
-        const report = await settleReport(store, outcome.report, {
-          waitMs: config.recharged.reportWaitMs,
-          pollMs: REPORT_POLL_MS,
-          sleep,
-          now: () => performance.now(),
-          onLookFailed: (error) => {
-            request.log.warn(
-              { err: error, recharged: { match_id: outcome.report.matchId } },
-              "[recharged] Report not read",
-            );
-          },
-        });
+        let report = outcome.report;
+        // A new report (or one a repeat finds still pending) is rated now; the answer shows the report as stored then.
+        const attempt = report.status === "pending" ? await rater.rate(report) : null;
+        if (attempt && attempt.status !== "waiting") {
+          try {
+            report = (await store.findReport(report.matchId)) ?? report;
+          } catch (error) {
+            request.log.warn({ err: error, recharged: { match_id: report.matchId } }, "[recharged] Report not read");
+          }
+        }
         request.log.info(
           { recharged: { match_id: report.matchId, created: outcome.created, status: report.status } },
           "[recharged] Match report",
@@ -209,6 +211,8 @@ export function registerRechargedRoutes(app: FastifyInstance, { config, data }: 
           if (!token) throw badRequest("discord_access_token must be the player's Discord access token.");
           const user = await confirmedUser(request, token);
           const ensured = await data.profiles.ensureDiscordUser(user, "recharged-login");
+          // A new profile can be what a pending report waited for.
+          if (ensured.created) rater.sweepSoon();
           const record = await store.findPlayer(user.id);
           if (!record) throw new Error("The profile is missing right after the Recharged login.");
           request.log.info(

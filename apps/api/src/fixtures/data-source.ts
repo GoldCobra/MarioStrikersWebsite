@@ -54,12 +54,8 @@ import {
   type CatalogTitle,
 } from "../modules/titles/availability.ts";
 import { buildProfileStats, type ProfileStats } from "../modules/profile/stats.ts";
-import {
-  PLACEMENT_MATCHES,
-  changesRechargedTitle,
-  createMemoryRechargedStore,
-  rechargedTitle,
-} from "../modules/recharged/service.ts";
+import { PLACEMENT_MATCHES } from "../modules/competitive/rating.ts";
+import { changesRechargedTitle, createMemoryRechargedStore, rechargedTitle } from "../modules/recharged/service.ts";
 import { TITLE_CATEGORIES, TITLE_CATEGORY, seededCatalog } from "../modules/titles/catalog.ts";
 
 const DAY_MS = 86_400_000;

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { silentLogger } from "../../lib/logger.ts";
 import { createFakeDatabase } from "../../test-support/fake-database.ts";
 import type { CatalogTitle } from "../titles/availability.ts";
 import { TITLE_CATEGORY } from "../titles/catalog.ts";
@@ -12,22 +13,26 @@ const flat = (text = ""): string => text.replace(/\s+/g, " ").trim();
 const ALICE = "195905866527014912";
 const BOB = "329703291980087296";
 const PLAYED_AT = new Date("2026-11-27T17:54:11.000Z");
+const RATING = { guildId: "268737069939949569", now: () => Date.parse("2026-11-27T18:00:00Z"), log: silentLogger };
 const RECEIVED_AT = new Date("2026-11-27T18:00:00.123Z");
 
 const REPORT: MatchReport = {
   matchId: "wfc-000123",
   playedAt: PLAYED_AT,
-  player1: { discordId: ALICE, score: 2 },
-  player2: { discordId: BOB, score: 1 },
+  player1: { discordId: ALICE, score: 2, goals: null },
+  player2: { discordId: BOB, score: 1, goals: null },
 };
 
 const STORED_ROW = {
+  id: 31,
   match_id: "wfc-000123",
   played_at: PLAYED_AT,
   player1_discord_id: ALICE,
   player1_score: 2,
+  player1_goals: null,
   player2_discord_id: BOB,
   player2_score: 1,
+  player2_goals: null,
   status: "pending",
   received_at: RECEIVED_AT,
   processed_at: null,
@@ -37,6 +42,7 @@ const STORED_ROW = {
 
 const STORED = {
   ...REPORT,
+  id: 31,
   status: "pending",
   receivedAt: RECEIVED_AT,
   processedAt: null,
@@ -104,7 +110,7 @@ test("a player is read in one batch: the player, the season, the MSC 1v1 rating,
       [],
     ],
   }));
-  assert.deepEqual(await createSqlRechargedStore(db, titles).findPlayer(ALICE), {
+  assert.deepEqual(await createSqlRechargedStore(db, titles, RATING).findPlayer(ALICE), {
     playerId: 223,
     name: "GoldCobra",
     hideStats: false,
@@ -166,6 +172,7 @@ test("the title is the Recharged one, while an unlock or a test unlock offers it
       await createSqlRechargedStore(
         createFakeDatabase(() => ({ sets: [...playerSets, selected, unlocked, tests] })),
         countedTitles,
+        RATING,
       ).findPlayer(ALICE)
     )?.title;
 
@@ -194,7 +201,7 @@ test("the Recharged titles are read in one batch: the selectable ones Recharged 
   const db = createFakeDatabase(() => ({
     sets: [[{ player_id: 223 }], [{ title_id: 281 }], [{ title_id: 300 }, { title_id: 281 }], []],
   }));
-  assert.deepEqual(await createSqlRechargedStore(db, pickTitles).findTitles(ALICE), {
+  assert.deepEqual(await createSqlRechargedStore(db, pickTitles, RATING).findTitles(ALICE), {
     playerId: 223,
     titles: [MSC_TITLE, FREE_TITLE],
     selected: MSC_TITLE,
@@ -211,7 +218,7 @@ test("the Recharged titles are read in one batch: the selectable ones Recharged 
   assert.match(text, /FROM dbo\.PlayerTitleTestUnlock test WHERE test\.PlayerId = @playerId;$/);
 
   const unknown = createFakeDatabase(() => ({ sets: [[], [], [], []] }));
-  assert.equal(await createSqlRechargedStore(unknown, pickTitles).findTitles(BOB), null);
+  assert.equal(await createSqlRechargedStore(unknown, pickTitles, RATING).findTitles(BOB), null);
 });
 
 /**
@@ -237,7 +244,7 @@ function pickDatabase(held: { website?: number; recharged?: number; player?: boo
 test("a pick locks the player, then both titles, and writes both and the log in one transaction", async () => {
   const db = pickDatabase({ website: 300, recharged: 281 });
   assert.equal(
-    await createSqlRechargedStore(db, pickTitles).selectTitle(ALICE, "msl-2026-spring-champion-msc"),
+    await createSqlRechargedStore(db, pickTitles, RATING).selectTitle(ALICE, "msl-2026-spring-champion-msc"),
     "selected",
   );
   assert.deepEqual(db.transactions, ["begin", "commit"], "the player's activity counts: no paused trigger");
@@ -266,7 +273,7 @@ test("a pick locks the player, then both titles, and writes both and the log in 
 
 test("none clears both titles; what both hold already, a title Recharged does not offer, or no player write nothing", async () => {
   const cleared = pickDatabase({ website: 300, recharged: 281 });
-  assert.equal(await createSqlRechargedStore(cleared, pickTitles).selectTitle(ALICE, ""), "selected");
+  assert.equal(await createSqlRechargedStore(cleared, pickTitles, RATING).selectTitle(ALICE, ""), "selected");
   const text = flat(cleared.statements[1]?.text);
   assert.match(
     text,
@@ -285,7 +292,11 @@ test("none clears both titles; what both hold already, a title Recharged does no
   ];
   for (const [held, code, outcome] of cases) {
     const db = pickDatabase(held);
-    assert.equal(await createSqlRechargedStore(db, pickTitles).selectTitle(ALICE, code), outcome, `${code} ${outcome}`);
+    assert.equal(
+      await createSqlRechargedStore(db, pickTitles, RATING).selectTitle(ALICE, code),
+      outcome,
+      `${code} ${outcome}`,
+    );
     assert.equal(db.statements.length, 1, `${outcome}: only the read`);
     assert.deepEqual(db.transactions, ["begin", "commit"]);
   }
@@ -293,12 +304,12 @@ test("none clears both titles; what both hold already, a title Recharged does no
 
 test("an unknown Discord account is null; without an active season there is no rating", async () => {
   const unknown = createFakeDatabase(() => ({ sets: [[], [], [], [{ elo: 500, name: "Unranked" }]] }));
-  assert.equal(await createSqlRechargedStore(unknown, titles).findPlayer(BOB), null);
+  assert.equal(await createSqlRechargedStore(unknown, titles, RATING).findPlayer(BOB), null);
 
   const between = createFakeDatabase(() => ({
     sets: [[{ player_id: 7, name: "Hidden", hide_stats: true }], [], [], []],
   }));
-  assert.deepEqual(await createSqlRechargedStore(between, titles).findPlayer(BOB), {
+  assert.deepEqual(await createSqlRechargedStore(between, titles, RATING).findPlayer(BOB), {
     playerId: 7,
     name: "Hidden",
     hideStats: true,
@@ -314,7 +325,7 @@ test("the active ranks are read in order", async () => {
     { rank_number: 0, name: "Unranked", tier: "Unranked", min_elo: 500 },
     { rank_number: 1, name: "Bronze I", tier: "Bronze", min_elo: 500 },
   ]);
-  assert.deepEqual(await createSqlRechargedStore(db, titles).listRanks(), [
+  assert.deepEqual(await createSqlRechargedStore(db, titles, RATING).listRanks(), [
     { rankNumber: 0, name: "Unranked", tier: "Unranked", minElo: 500 },
     { rankNumber: 1, name: "Bronze I", tier: "Bronze", minElo: 500 },
   ]);
@@ -326,7 +337,10 @@ test("the active ranks are read in order", async () => {
 
 test("a report is stored in one locked batch and answered with the stored row", async () => {
   const db = createFakeDatabase(() => [{ created: true, ...STORED_ROW }]);
-  assert.deepEqual(await createSqlRechargedStore(db, titles).saveReport(REPORT), { created: true, report: STORED });
+  assert.deepEqual(await createSqlRechargedStore(db, titles, RATING).saveReport(REPORT), {
+    created: true,
+    report: STORED,
+  });
   assert.equal(db.statements.length, 1);
   const [statement] = db.statements;
   const text = flat(statement?.text);
@@ -337,12 +351,12 @@ test("a report is stored in one locked batch and answered with the stored row", 
   );
   assert.match(
     text,
-    /VALUES \('recharged', 'live', @matchId, 1, '1v1', @p1, @p2, @p3, @p4, @p5, 'pending'\); SET @created = 1; END; COMMIT TRANSACTION;/,
+    /VALUES \('recharged', 'live', @matchId, 1, '1v1', @p1, @p2, @p3, @p4, @p5, @p6, @p7, 'pending'\); SET @created = 1; END; COMMIT TRANSACTION;/,
   );
-  assert.deepEqual(statement?.values, ["wfc-000123", ALICE, 2, BOB, 1, PLAYED_AT]);
+  assert.deepEqual(statement?.values, ["wfc-000123", ALICE, 2, null, BOB, 1, null, PLAYED_AT]);
 
   const repeated = createFakeDatabase(() => [{ created: false, ...STORED_ROW }]);
-  assert.equal((await createSqlRechargedStore(repeated, titles).saveReport(REPORT)).created, false);
+  assert.equal((await createSqlRechargedStore(repeated, titles, RATING).saveReport(REPORT)).created, false);
 });
 
 test("a parallel delivery that loses the race reads the stored report", async () => {
@@ -352,7 +366,10 @@ test("a parallel delivery that loses the race reads the stored report", async ()
     if (calls === 1) throw duplicateKeyError();
     return [STORED_ROW];
   });
-  assert.deepEqual(await createSqlRechargedStore(db, titles).saveReport(REPORT), { created: false, report: STORED });
+  assert.deepEqual(await createSqlRechargedStore(db, titles, RATING).saveReport(REPORT), {
+    created: false,
+    report: STORED,
+  });
   assert.equal(db.statements.length, 2);
   assert.deepEqual(db.statements[1]?.values, ["wfc-000123"]);
 
@@ -360,18 +377,21 @@ test("a parallel delivery that loses the race reads the stored report", async ()
     if (statement.text.includes("BEGIN TRANSACTION")) throw duplicateKeyError();
     return [];
   });
-  await assert.rejects(createSqlRechargedStore(vanished, titles).saveReport(REPORT), /UQ_ExternalMatchReport_Match/);
+  await assert.rejects(
+    createSqlRechargedStore(vanished, titles, RATING).saveReport(REPORT),
+    /UQ_ExternalMatchReport_Match/,
+  );
 
   const failing = createFakeDatabase(() => {
     throw new Error("Connection is closed.");
   });
-  await assert.rejects(createSqlRechargedStore(failing, titles).saveReport(REPORT), /Connection is closed/);
+  await assert.rejects(createSqlRechargedStore(failing, titles, RATING).saveReport(REPORT), /Connection is closed/);
   assert.equal(failing.statements.length, 1);
 });
 
 test("a live report is found by its match id; a stored status the API never writes is an error", async () => {
   const db = createFakeDatabase(() => [{ ...STORED_ROW, status: "rated" }]);
-  const found = await createSqlRechargedStore(db, titles).findReport("wfc-000123");
+  const found = await createSqlRechargedStore(db, titles, RATING).findReport("wfc-000123");
   assert.equal(found?.status, "rated");
   assert.equal(found.rejectReason, null);
   assert.deepEqual(db.statements[0]?.values, ["wfc-000123"]);
@@ -385,12 +405,17 @@ test("a live report is found by its match id; a stored status the API never writ
     await createSqlRechargedStore(
       createFakeDatabase(() => []),
       titles,
+      RATING,
     ).findReport("x"),
     null,
   );
   for (const status of ["lost", "test"]) {
     const odd = createFakeDatabase(() => [{ ...STORED_ROW, status }]);
-    await assert.rejects(createSqlRechargedStore(odd, titles).findReport("wfc-000123"), /unknown status/, status);
+    await assert.rejects(
+      createSqlRechargedStore(odd, titles, RATING).findReport("wfc-000123"),
+      /unknown status/,
+      status,
+    );
   }
 });
 
@@ -399,7 +424,7 @@ test("a report futbot rejected is read with its reason; a reason without a rejec
   const rejected = createFakeDatabase(() => [
     { ...STORED_ROW, status: "rejected", processed_at: processedAt, reject_reason: "season_closed" },
   ]);
-  assert.deepEqual(await createSqlRechargedStore(rejected, titles).findReport("wfc-000123"), {
+  assert.deepEqual(await createSqlRechargedStore(rejected, titles, RATING).findReport("wfc-000123"), {
     ...STORED,
     status: "rejected",
     processedAt,
@@ -409,7 +434,7 @@ test("a report futbot rejected is read with its reason; a reason without a rejec
   const rated = createFakeDatabase(() => [
     { ...STORED_ROW, status: "rated", processed_at: processedAt, reject_reason: "season_closed", rated_match_id: 812 },
   ]);
-  const ratedReport = await createSqlRechargedStore(rated, titles).findReport("wfc-000123");
+  const ratedReport = await createSqlRechargedStore(rated, titles, RATING).findReport("wfc-000123");
   assert.equal(ratedReport?.rejectReason, null);
   assert.equal(ratedReport.ratedMatchId, 812);
   assert.match(flat(rated.statements[0]?.text ?? ""), /RatedMatchId AS rated_match_id/);
@@ -426,7 +451,7 @@ test("a rated report's standings: both players as GET /players reads them, with 
     return [];
   });
   const report = { ...STORED, status: "rated" as const, ratedMatchId: 812 };
-  const standings = await createSqlRechargedStore(db, titles).findStandings(report);
+  const standings = await createSqlRechargedStore(db, titles, RATING).findStandings(report);
 
   assert.deepEqual(standings.player1.change, { eloBefore: 500, eloAfter: 550.25 });
   assert.deepEqual(standings.player2.change, { eloBefore: 512.5, eloAfter: 462.5 });
@@ -441,7 +466,7 @@ test("a rated report's standings: both players as GET /players reads them, with 
   assert.deepEqual(changeQuery.values, [812]);
 
   const unrated = createFakeDatabase(() => []);
-  const none = await createSqlRechargedStore(unrated, titles).findStandings({
+  const none = await createSqlRechargedStore(unrated, titles, RATING).findStandings({
     ...STORED,
     status: "pending" as const,
     ratedMatchId: null,
@@ -451,4 +476,31 @@ test("a rated report's standings: both players as GET /players reads them, with 
     unrated.statements.some((statement) => statement.text.includes("CompetitiveRatingChange")),
     false,
   );
+});
+
+test("the pending reports are read oldest match first; rating goes to the competitive module", async () => {
+  const db = createFakeDatabase(() => [{ id: 4 }, { id: 9 }]);
+  assert.deepEqual(await createSqlRechargedStore(db, titles, RATING).pendingReportIds(), [4, 9]);
+  assert.match(
+    flat(db.statements[0]?.text),
+    /FROM rocci121_toby\.ExternalMatchReport WHERE Status = 'pending' AND Source = 'recharged' AND Environment = 'live' ORDER BY PlayedAtUtc, Id;$/,
+  );
+  const rating = createFakeDatabase(() => ({ sets: [[{ lock_result: 0 }], []] }));
+  assert.deepEqual(await createSqlRechargedStore(rating, titles, RATING).rateReport(4), { status: "closed" });
+  assert.deepEqual(rating.transactions, ["begin", "commit"]);
+});
+
+test("goals are stored with the report and read back", async () => {
+  const withGoals = {
+    ...REPORT,
+    player1: { ...REPORT.player1, score: 1, goals: 10 },
+    player2: { ...REPORT.player2, score: 0, goals: 0 },
+  };
+  const db = createFakeDatabase(() => [
+    { created: true, ...STORED_ROW, player1_score: 1, player1_goals: 10, player2_score: 0, player2_goals: 0 },
+  ]);
+  const saved = await createSqlRechargedStore(db, titles, RATING).saveReport(withGoals);
+  assert.deepEqual([saved.report.player1.goals, saved.report.player2.goals], [10, 0]);
+  assert.deepEqual(db.statements[0]?.values, ["wfc-000123", ALICE, 1, 10, BOB, 0, 0, PLAYED_AT]);
+  assert.match(flat(db.statements[0].text), /Player1Goals AS player1_goals/);
 });

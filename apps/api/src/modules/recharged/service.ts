@@ -1,15 +1,21 @@
-// The Recharged API's rules and answers (docs/adr/0016, docs/recharged-api.md), without database code: the fixtures
-// use them too. A player's title and MSC 1v1 rating of the active season, the titles they may pick in Recharged and
-// the pick, the rank ladder, and match reports: checked, stored once per match id as pending, and read back. futbot
-// rates the pending reports (its services/rechargedReports.js) about a second after they arrive and closes each as
-// rated or rejected, with a reason; a report's answer waits for that a few seconds and then carries both players'
-// standings, so Recharged shows the new ELO when the match ends.
+// The Recharged API's rules and answers (docs/adr/0016, 0019, docs/recharged-api.md), without database code: the
+// fixtures use them too. A player's title and MSC 1v1 rating of the active season, the titles they may pick in
+// Recharged and the pick, the rank ladder, and match reports: checked, stored once per match id, and rated in the same
+// request (competitive/repository.ts), so the answer carries both players' new standings and Recharged shows the new
+// ELO when the match ends. A report that cannot be rated yet (its season is not activated, a player has no profile,
+// a lock futbot holds) stays pending and is rated as soon as it can be (rater.ts).
 
 import { HttpError, badRequest } from "../../http/errors.ts";
+import {
+  MSC_ONE_V_ONE_PLACEMENT,
+  PLACEMENT_MATCHES,
+  rateOneVOne,
+  startRating,
+  type PlayerRating,
+  type RankThreshold,
+} from "../competitive/rating.ts";
+import type { RatingAttempt } from "../competitive/repository.ts";
 import { titleLook, titleText, type CatalogTitle } from "../titles/availability.ts";
-
-/** futbot's PLACEMENT_GAMES_REQUIRED (src/utils/competitiveConstants.js): rated matches before a player has a rank. */
-export const PLACEMENT_MATCHES = 5;
 /** 1 to 64 characters, compared exactly (the column's collation is binary). */
 export const MATCH_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/;
 export const DISCORD_ID = /^\d{15,20}$/;
@@ -17,16 +23,10 @@ export const DISCORD_ID = /^\d{15,20}$/;
 export const TITLE_CODE = /^[a-z0-9-]{1,64}$/;
 const PLAYED_AT = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?(?:Z|([+-])(\d{2}):(\d{2}))$/;
 const MAX_SCORE = 99;
+const MAX_GOALS = 99;
 const FUTURE_TOLERANCE_MS = 5 * 60 * 1000;
 const MAX_AGE_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
-/** How often a report's answer looks whether futbot has rated it. */
-export const REPORT_POLL_MS = 200;
-/**
- * A report rated this recently has just changed the MSC ladder and the players list, so an answer that shows it
- * reloads them; the public data cache's own minute refresh has caught up with anything older.
- */
-export const FRESH_RATING_MS = 60_000;
 
 export type ReportStatus = "pending" | "rated" | "rejected";
 
@@ -85,7 +85,10 @@ export interface RankRecord {
 
 export interface MatchSide {
   readonly discordId: string;
+  /** Games won (RANKED is one game: 1 and 0). */
   readonly score: number;
+  /** Goals scored in the match, when the report sends them (they make a 10-0 a sweep); null otherwise. */
+  readonly goals: number | null;
 }
 
 export interface MatchReport {
@@ -97,12 +100,14 @@ export interface MatchReport {
 }
 
 export interface StoredMatchReport extends MatchReport {
+  /** ExternalMatchReport.Id; never sent. */
+  readonly id: number;
   readonly status: ReportStatus;
   readonly receivedAt: Date;
   readonly processedAt: Date | null;
-  /** Why a rejected report does not count (futbot's code, e.g. season_closed); null unless rejected. */
+  /** Why a rejected report does not count (season_closed or player_not_found); null unless rejected. */
   readonly rejectReason: string | null;
-  /** futbot's rated match of a rated report (RatedMatch.Id); never sent. */
+  /** The rated match of a rated report (RatedMatch.Id); never sent. */
   readonly ratedMatchId: number | null;
 }
 
@@ -141,6 +146,13 @@ export interface RechargedStore {
   /** Stores the report as pending unless its match id is taken; answers with the stored report either way. */
   saveReport(report: MatchReport): Promise<{ created: boolean; report: StoredMatchReport }>;
   findReport(matchId: string): Promise<StoredMatchReport | null>;
+  /**
+   * Rates a pending report in one transaction (competitive/repository.ts), or says why it waits; rejects the ones
+   * that can never count. Throws when the database or a lock futbot holds says no, leaving the report pending.
+   */
+  rateReport(reportId: number): Promise<RatingAttempt>;
+  /** The ids of the reports still pending, oldest match first. */
+  pendingReportIds(): Promise<number[]>;
   /** Both players of a rated report: as GET /players reads them now, with the match's rating changes. */
   findStandings(report: StoredMatchReport): Promise<MatchStandings>;
 }
@@ -188,7 +200,12 @@ function parseSide(value: unknown, field: "player1" | "player2"): MatchSide {
   if (typeof score !== "number" || !Number.isInteger(score) || score < 0 || score > MAX_SCORE) {
     throw badRequest(`${field}.score must be a whole number from 0 to ${String(MAX_SCORE)}.`);
   }
-  return { discordId, score };
+  const goals = side.goals;
+  if (goals === undefined || goals === null) return { discordId, score, goals: null };
+  if (typeof goals !== "number" || !Number.isInteger(goals) || goals < 0 || goals > MAX_GOALS) {
+    throw badRequest(`${field}.goals must be a whole number from 0 to ${String(MAX_GOALS)}.`);
+  }
+  return { discordId, score, goals };
 }
 
 /** A report from the request body, checked; `now` limits played_at (at most 5 minutes ahead, 30 days back). */
@@ -203,6 +220,16 @@ export function parseMatchReport(body: unknown, now: number): MatchReport {
   const player2 = parseSide(body.player2, "player2");
   if (player1.discordId === player2.discordId) throw badRequest("player1 and player2 must be different players.");
   if (player1.score === player2.score) throw badRequest("A rated match has a winner: the scores must differ.");
+  if ((player1.goals === null) !== (player2.goals === null)) {
+    throw badRequest("Send goals for both players or for neither.");
+  }
+  // In a match of one game the game's winner scored more goals.
+  if (player1.goals !== null && player2.goals !== null && player1.score + player2.score === 1) {
+    const firstWon = player1.score > player2.score;
+    if (firstWon ? player1.goals <= player2.goals : player2.goals <= player1.goals) {
+      throw badRequest("The winner of a one-game match must have scored more goals.");
+    }
+  }
   return { matchId, playedAt, player1, player2 };
 }
 
@@ -212,7 +239,9 @@ function sameReport(stored: MatchReport, sent: MatchReport): boolean {
     stored.player1.discordId === sent.player1.discordId &&
     stored.player1.score === sent.player1.score &&
     stored.player2.discordId === sent.player2.discordId &&
-    stored.player2.score === sent.player2.score
+    stored.player2.score === sent.player2.score &&
+    stored.player1.goals === sent.player1.goals &&
+    stored.player2.goals === sent.player2.goals
   );
 }
 
@@ -233,72 +262,27 @@ export async function submitMatchReport(
   return saved;
 }
 
-/**
- * The report once futbot has rated or rejected it: looks again every `pollMs` until it is no longer pending or the
- * `waitMs` deadline (on the monotonic clock `now`) would pass, then answers with the latest stored report: still
- * pending when futbot took longer, and the last one read when a look fails (the report is stored either way).
- */
-export async function settleReport(
-  store: Pick<RechargedStore, "findReport">,
-  report: StoredMatchReport,
-  options: {
-    readonly waitMs: number;
-    readonly pollMs: number;
-    readonly sleep: (ms: number) => Promise<unknown>;
-    readonly now: () => number;
-    /** Told when a look fails, before the wait ends with the last report read. */
-    readonly onLookFailed?: (error: unknown) => void;
-  },
-): Promise<StoredMatchReport> {
-  let current = report;
-  if (options.pollMs <= 0) return current;
-  const deadline = options.now() + Math.max(0, options.waitMs);
-  while (current.status === "pending" && options.now() + options.pollMs <= deadline) {
-    await options.sleep(options.pollMs);
-    try {
-      current = (await store.findReport(report.matchId)) ?? current;
-    } catch (error) {
-      options.onLookFailed?.(error);
-      return current;
-    }
-  }
-  return current;
-}
-
-/** Whether a report was rated within FRESH_RATING_MS before `now`. */
-export function isFreshlyRated(report: StoredMatchReport, now: number): boolean {
-  return (
-    report.status === "rated" && report.processedAt !== null && now - report.processedAt.getTime() <= FRESH_RATING_MS
-  );
-}
-
-/**
- * The reload of the lists a rating changes, once per freshly rated report: the first answer that shows the rating
- * reloads them; later answers about the same report do not, as the lists hold that rating already. It remembers the
- * reports rated within FRESH_RATING_MS only.
- */
-export function createRatingRefresher(reload: () => void, now: () => number): (report: StoredMatchReport) => void {
-  const reloaded = new Map<string, number>();
-  return (report) => {
-    const at = now();
-    for (const [matchId, processedAt] of reloaded) {
-      if (at - processedAt > FRESH_RATING_MS) reloaded.delete(matchId);
-    }
-    if (!isFreshlyRated(report, at) || reloaded.has(report.matchId)) return;
-    reloaded.set(report.matchId, report.processedAt?.getTime() ?? at);
-    reload();
-  };
-}
-
 function toIso(date: Date | null): string | null {
   return date ? date.toISOString() : null;
 }
 
-/** A player without a rating this season stands where futbot starts everyone: rank 0, its ELO, nothing played. */
+/** Where a new MSC 1v1 player starts: the MSC placement start, else rank 0's minimum. */
+function rechargedStartElo(unrankedElo: number): number {
+  return MSC_ONE_V_ONE_PLACEMENT.startElo ?? unrankedElo;
+}
+
+/** A player without a rating this season stands where every new MSC 1v1 player starts: unranked, nothing played. */
 function newPlayerRating(unranked: RechargedPlayerRecord["unranked"]): RechargedRating {
   if (!unranked) throw new Error("CompetitiveRankThreshold has no active rank 0; a new player has no ELO.");
-  const { elo, name } = unranked;
-  return { elo, rankNumber: 0, rankName: name, placementPlayed: 0, placementComplete: false, wins: 0, losses: 0 };
+  return {
+    elo: rechargedStartElo(unranked.elo),
+    rankNumber: 0,
+    rankName: unranked.name,
+    placementPlayed: 0,
+    placementComplete: false,
+    wins: 0,
+    losses: 0,
+  };
 }
 
 /** The profile's placement rule (players/mappers.ts, normalizePlacementProgress), so both show the same. */
@@ -442,7 +426,7 @@ export function toRanksResponse(ranks: readonly RankRecord[]): Record<string, un
   const unranked = ranks.find((rank) => rank.rankNumber === 0);
   if (!unranked) throw new Error("CompetitiveRankThreshold has no active rank 0.");
   return {
-    default_elo: unranked.minElo,
+    default_elo: rechargedStartElo(unranked.minElo),
     placement_matches: PLACEMENT_MATCHES,
     ranks: ranks.map((rank) => ({ number: rank.rankNumber, name: rank.name, tier: rank.tier, min_elo: rank.minElo })),
   };
@@ -458,27 +442,46 @@ export function toReportResponse(report: StoredMatchReport): Record<string, unkn
     received_at: report.receivedAt.toISOString(),
     processed_at: toIso(report.processedAt),
     reject_reason: report.status === "rejected" ? report.rejectReason : null,
-    player1: { discord_id: report.player1.discordId, score: report.player1.score },
-    player2: { discord_id: report.player2.discordId, score: report.player2.score },
+    player1: { discord_id: report.player1.discordId, score: report.player1.score, goals: report.player1.goals },
+    player2: { discord_id: report.player2.discordId, score: report.player2.score, goals: report.player2.goals },
   };
 }
 
-/** How a test settles a report as futbot would: rated with the players' rating changes, or rejected. */
-export interface ReportSettlement {
-  readonly status: "rated" | "rejected";
-  readonly rejectReason?: string;
-  readonly changes?: { readonly player1?: RatingChange; readonly player2?: RatingChange };
-}
+/**
+ * What the memory store's rating does with a report: rated with both players' rating changes (the default computes
+ * them by the competitive rules from the players' ratings), rejected, or waiting. A test can decide, or throw.
+ */
+export type MemoryRating =
+  | { readonly status: "rated"; readonly changes: { readonly player1: RatingChange; readonly player2: RatingChange } }
+  | { readonly status: "rejected"; readonly reason: "season_closed" | "player_not_found" }
+  | { readonly status: "waiting"; readonly reason: "season_not_active_yet" | "profile_missing" };
 
-export interface MemoryRechargedStore extends RechargedStore {
-  /** Settles a pending report as futbot would; false when there is no such pending report. */
-  settle(matchId: string, settlement: ReportSettlement): boolean;
+function memoryPlayerRating(record: RechargedPlayerRecord | null, start: number): PlayerRating {
+  const rating = record?.rating;
+  if (!rating) {
+    return {
+      elo: start,
+      rankNumber: 0,
+      placementPlayed: 0,
+      placementComplete: false,
+      peakElo: start,
+      peakRankNumber: 0,
+    };
+  }
+  return {
+    elo: rating.elo,
+    rankNumber: rating.rankNumber,
+    placementPlayed: rating.placementPlayed,
+    placementComplete: rating.placementComplete,
+    peakElo: rating.elo,
+    peakRankNumber: rating.rankNumber,
+  };
 }
 
 /**
  * The store of local development and tests: reports and picks in memory, players, their selectable titles and ranks
- * given. A pick holds one title for the website and Recharged alike. Nothing rates its reports unless a test settles
- * one.
+ * given. A pick holds one title for the website and Recharged alike. A report is rated by the competitive rules
+ * against the players' given ratings (which stay as given), unless options.rate decides otherwise.
  */
 export function createMemoryRechargedStore(options: {
   readonly players: (discordId: string) => RechargedPlayerRecord | null;
@@ -494,9 +497,12 @@ export function createMemoryRechargedStore(options: {
   };
   readonly ranks: readonly RankRecord[];
   readonly now: () => number;
-}): MemoryRechargedStore {
+  /** How a pending report is rated; the default rates it as described above. */
+  readonly rate?: (report: StoredMatchReport) => MemoryRating | Promise<MemoryRating>;
+}): RechargedStore {
   const reports = new Map<string, StoredMatchReport>();
-  const changes = new Map<string, NonNullable<ReportSettlement["changes"]>>();
+  const changes = new Map<string, { readonly player1: RatingChange; readonly player2: RatingChange }>();
+  let reportIds = 0;
   let ratedMatchIds = 0;
   const picks = new Map<string, CatalogTitle | null>();
   const findPlayer = (discordId: string): RechargedPlayerRecord | null => {
@@ -505,6 +511,30 @@ export function createMemoryRechargedStore(options: {
   };
   const choiceOf = (discordId: string, record: RechargedPlayerRecord): RechargedTitleChoice =>
     rechargedTitleChoice(record.playerId, options.titles?.(discordId) ?? [], record.title?.id ?? null);
+  const thresholds: RankThreshold[] = options.ranks.map((rank) => ({
+    rankNumber: rank.rankNumber,
+    minElo: rank.minElo,
+    isActive: true,
+  }));
+  const rateByRules = (report: StoredMatchReport): MemoryRating => {
+    const start = startRating(MSC_ONE_V_ONE_PLACEMENT, thresholds);
+    const [one, two] = rateOneVOne(
+      memoryPlayerRating(findPlayer(report.player1.discordId), start),
+      memoryPlayerRating(findPlayer(report.player2.discordId), start),
+      report.player1.score > report.player2.score,
+      thresholds,
+      MSC_ONE_V_ONE_PLACEMENT,
+    );
+    return {
+      status: "rated",
+      changes: {
+        player1: { eloBefore: one.eloBefore, eloAfter: one.eloAfter },
+        player2: { eloBefore: two.eloBefore, eloAfter: two.eloAfter },
+      },
+    };
+  };
+  const byId = (reportId: number): StoredMatchReport | undefined =>
+    [...reports.values()].find((report) => report.id === reportId);
   return {
     findPlayer: (discordId) => Promise.resolve(findPlayer(discordId)),
     findTitles: (discordId) => {
@@ -526,8 +556,10 @@ export function createMemoryRechargedStore(options: {
     saveReport: (report) => {
       const existing = reports.get(report.matchId);
       if (existing) return Promise.resolve({ created: false, report: existing });
+      reportIds += 1;
       const stored: StoredMatchReport = {
         ...report,
+        id: reportIds,
         status: "pending",
         receivedAt: new Date(options.now()),
         processedAt: null,
@@ -538,6 +570,31 @@ export function createMemoryRechargedStore(options: {
       return Promise.resolve({ created: true, report: stored });
     },
     findReport: (matchId) => Promise.resolve(reports.get(matchId) ?? null),
+    rateReport: async (reportId) => {
+      const report = byId(reportId);
+      if (report?.status !== "pending") return { status: "closed" };
+      const outcome = await (options.rate ?? rateByRules)(report);
+      if (outcome.status === "waiting") return outcome;
+      const rated = outcome.status === "rated";
+      ratedMatchIds += rated ? 1 : 0;
+      reports.set(report.matchId, {
+        ...report,
+        status: outcome.status,
+        processedAt: new Date(options.now()),
+        rejectReason: rated ? null : outcome.reason,
+        ratedMatchId: rated ? ratedMatchIds : null,
+      });
+      if (!rated) return outcome;
+      changes.set(report.matchId, outcome.changes);
+      return { status: "rated", ratedMatchId: ratedMatchIds };
+    },
+    pendingReportIds: () =>
+      Promise.resolve(
+        [...reports.values()]
+          .filter((report) => report.status === "pending")
+          .sort((a, b) => a.playedAt.getTime() - b.playedAt.getTime() || a.id - b.id)
+          .map((report) => report.id),
+      ),
     findStandings: (report) => {
       const settled = changes.get(report.matchId);
       const side = (discordId: string, change: RatingChange | undefined): MatchStanding => ({
@@ -549,21 +606,6 @@ export function createMemoryRechargedStore(options: {
         player1: side(report.player1.discordId, settled?.player1),
         player2: side(report.player2.discordId, settled?.player2),
       });
-    },
-    settle: (matchId, settlement) => {
-      const report = reports.get(matchId);
-      if (report?.status !== "pending") return false;
-      const rated = settlement.status === "rated";
-      ratedMatchIds += rated ? 1 : 0;
-      reports.set(matchId, {
-        ...report,
-        status: settlement.status,
-        processedAt: new Date(options.now()),
-        rejectReason: rated ? null : (settlement.rejectReason ?? null),
-        ratedMatchId: rated ? ratedMatchIds : null,
-      });
-      if (rated) changes.set(matchId, settlement.changes ?? {});
-      return true;
     },
   };
 }

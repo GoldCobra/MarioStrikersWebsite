@@ -70,11 +70,6 @@ export interface RechargedConfig {
    * Recharged login accepts; none keeps the login route off (docs/adr/0017).
    */
   readonly discordClientIds: readonly string[];
-  /**
-   * RECHARGED_REPORT_WAIT_MS: how long POST /matches waits for futbot to rate a new report before it answers with the
-   * report still pending (0: it never waits).
-   */
-  readonly reportWaitMs: number;
 }
 
 export type LogLevel = "fatal" | "error" | "warn" | "info" | "debug" | "trace" | "silent";
@@ -198,7 +193,6 @@ export function loadConfig(env: Env, options: LoadConfigOptions = {}): Config {
     recharged: {
       apiKeys: readList(env, "RECHARGED_API_KEYS"),
       discordClientIds: readList(env, "RECHARGED_DISCORD_CLIENT_IDS"),
-      reportWaitMs: Math.min(Math.max(readInt(env, "RECHARGED_REPORT_WAIT_MS", 5000), 0), 15_000),
     },
     discord: {
       clientId: readString(env, "DISCORD_CLIENT_ID"),

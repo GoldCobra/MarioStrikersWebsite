@@ -3,7 +3,8 @@
 Status: accepted (2026-11-27), amended 2026-11-28 (the Recharged login,
 [ADR 0017](0017-everyone-who-logs-in-gets-a-profile.md); live keys only),
 2026-11-29 (the player's title; the title pick in Recharged), 2026-12-03
-(futbot rates the reports) and 2026-12-04 (the result in the report's answer)
+(futbot rates the reports) and 2026-12-04 (the result in the report's answer); its rating part is
+superseded by [ADR 0019](0019-website-rates-recharged-reports.md) (2026-12-04: the website rates the reports)
 
 ## Context
 

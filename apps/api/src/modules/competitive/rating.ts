@@ -1,0 +1,190 @@
+// The competitive rating rules for one rated match: expected score, K-factor, the floor at the default rating,
+// placement, rank and peaks. They are futbot's rules number for number (src/utils/competitiveConstants.js and
+// CompetitiveRatingDao.recordMatchCompletion), because futbot's rollback rebuild recomputes every rating of a
+// season's partition with its own copy of them, also the ones this backend wrote: any difference would make a
+// player's ELO jump at the next rollback. One exception, decided by the owner on 2026-12-04 for Recharged: MSC 1v1
+// placement starts in the middle of the ladder and moves fast, like a modern ranked placement (PlacementRules below);
+// futbot applies the same rule to MSC 1v1. Pure functions: the repository loads the ratings and the rank thresholds
+// and writes what these return.
+
+/** futbot's PLACEMENT_GAMES_REQUIRED: rated matches of a season before a player has a rank. */
+export const PLACEMENT_MATCHES = 5;
+export const ELO_DIVISOR = 400;
+/** K during placement, and by the rating before the match (futbot's K bands, independent of the rank thresholds). */
+export const K_PLACEMENT = 100;
+const K_BANDS: readonly { readonly below: number; readonly k: number }[] = [
+  { below: 1250, k: 64 },
+  { below: 1550, k: 52 },
+  { below: 1750, k: 40 },
+];
+const K_TOP = 32;
+
+export function kFactor(elo: number, isPlacement: boolean): number {
+  if (isPlacement) return K_PLACEMENT;
+  return K_BANDS.find((band) => elo < band.below)?.k ?? K_TOP;
+}
+
+/** The probability of a win by the ratings: 1 / (1 + 10^((opponent − mine) / 400)). */
+export function expectedScore(myElo: number, opponentElo: number): number {
+  return 1 / (1 + Math.pow(10, (opponentElo - myElo) / ELO_DIVISOR));
+}
+
+/** The change before the floor: K × (score − expected), score 1 for a win and 0 for a loss. */
+export function eloDelta(myElo: number, opponentElo: number, won: boolean, isPlacement: boolean): number {
+  return kFactor(myElo, isPlacement) * ((won ? 1 : 0) - expectedScore(myElo, opponentElo));
+}
+
+/** How a partition's unplaced players start and move until their placement matches are played. */
+export interface PlacementRules {
+  /** The rating of a player's first rating row in the partition; null for rank 0's minimum (the default rating). */
+  readonly startElo: number | null;
+  /** K of a placement match, by the placement matches played before it (0 to 4). */
+  readonly k: (placementBefore: number) => number;
+  /** The highest rating placement can reach; null for none. */
+  readonly cap: number | null;
+}
+
+/** futbot's placement everywhere but MSC 1v1: start at the default rating (500), K 100, no cap. */
+export const STANDARD_PLACEMENT: PlacementRules = { startElo: null, k: () => K_PLACEMENT, cap: null };
+
+/**
+ * MSC 1v1 (Recharged; owner, 2026-12-04): unranked starts in the middle of the ladder (1000, Gold I) instead of its
+ * floor, the first placement match moves the most and each one less (K 200, 175, 150, 125, 100), and placement alone
+ * reaches at most 1500 (Diamond I), never high Diamond or Master. 5/5 against equal opponents places at Platinum I,
+ * 0/5 at Silver I.
+ */
+export const MSC_ONE_V_ONE_PLACEMENT: PlacementRules = {
+  startElo: 1000,
+  k: (placementBefore) => 200 - 25 * placementBefore,
+  cap: 1500,
+};
+
+export const MSC_GAME_ID = 1;
+
+export function placementRulesFor(gameId: number, modeCode: string): PlacementRules {
+  return gameId === MSC_GAME_ID && modeCode === "1v1" ? MSC_ONE_V_ONE_PLACEMENT : STANDARD_PLACEMENT;
+}
+
+export interface RankThreshold {
+  readonly rankNumber: number;
+  readonly minElo: number;
+  readonly isActive: boolean;
+}
+
+/** The highest active rank above 0 whose minimum the rating reaches, at least rank 1 (futbot's rank rule). */
+export function rankForElo(elo: number, thresholds: readonly RankThreshold[]): number {
+  return thresholds
+    .filter((row) => row.isActive && row.rankNumber > 0 && row.minElo <= elo)
+    .reduce((highest, row) => Math.max(highest, row.rankNumber), 1);
+}
+
+/** The rating of rank 0 (Unranked): where every player starts and the floor no rating falls below. */
+export function defaultRating(thresholds: readonly RankThreshold[]): number {
+  const unranked = thresholds.find((row) => row.rankNumber === 0);
+  if (!unranked || !Number.isFinite(unranked.minElo)) {
+    throw new Error("CompetitiveRankThreshold has no rank 0, so there is no default rating");
+  }
+  return unranked.minElo;
+}
+
+/** A player's season rating as CompetitivePlayerRating keeps it, before the match. */
+export interface PlayerRating {
+  readonly elo: number;
+  readonly rankNumber: number;
+  readonly placementPlayed: number;
+  readonly placementComplete: boolean;
+  readonly peakElo: number;
+  readonly peakRankNumber: number;
+}
+
+/** Where a partition's new players start: the rules' start, else the default rating. */
+export function startRating(rules: PlacementRules, thresholds: readonly RankThreshold[]): number {
+  return rules.startElo ?? defaultRating(thresholds);
+}
+
+/** A player's rating row as futbot inserts it before their first match of the season. */
+export function newPlayerRating(startElo: number): PlayerRating {
+  return {
+    elo: startElo,
+    rankNumber: 0,
+    placementPlayed: 0,
+    placementComplete: false,
+    peakElo: startElo,
+    peakRankNumber: 0,
+  };
+}
+
+/** What one match does to one player's rating: the CompetitiveRatingChange row and the new rating row. */
+export interface RatingResult {
+  readonly won: boolean;
+  readonly eloBefore: number;
+  readonly eloAfter: number;
+  readonly eloDelta: number;
+  readonly rankBefore: number;
+  readonly rankAfter: number;
+  readonly placementBefore: number;
+  readonly placementAfter: number;
+  readonly placementCompleteAfter: boolean;
+  readonly peakEloAfter: number;
+  readonly peakRankAfter: number;
+}
+
+/**
+ * The placement counter counts a player's rated matches until placement is done and then stays (futbot's
+ * nextPlacementPlayed: the TINYINT columns would overflow otherwise); wins and losses keep counting elsewhere.
+ */
+export function nextPlacementPlayed(placementBefore: number): number {
+  return placementBefore < PLACEMENT_MATCHES ? placementBefore + 1 : placementBefore;
+}
+
+/**
+ * One player's result: opponentElo is the opposing team's average rating before the match (the opponent's
+ * rating in 1v1). Placement K applies until placement is complete, so also in the match that completes it; no
+ * rating falls below the default rating, and a placement match never lifts a rating above the rules' cap (a rating
+ * already above it is not lowered by the cap).
+ */
+export function ratePlayer(
+  rating: PlayerRating,
+  opponentElo: number,
+  won: boolean,
+  thresholds: readonly RankThreshold[],
+  rules: PlacementRules = STANDARD_PLACEMENT,
+): RatingResult {
+  const floor = defaultRating(thresholds);
+  const eloBefore = rating.elo;
+  const isPlacement = !rating.placementComplete;
+  const k = isPlacement ? rules.k(rating.placementPlayed) : kFactor(eloBefore, false);
+  const floored = Math.max(eloBefore + k * ((won ? 1 : 0) - expectedScore(eloBefore, opponentElo)), floor);
+  const eloAfter = isPlacement && rules.cap !== null ? Math.min(floored, Math.max(rules.cap, eloBefore)) : floored;
+  const placementAfter = nextPlacementPlayed(rating.placementPlayed);
+  const placementCompleteAfter = rating.placementComplete || placementAfter >= PLACEMENT_MATCHES;
+  const rankAfter = placementCompleteAfter ? rankForElo(eloAfter, thresholds) : 0;
+  const newPeak = eloAfter > rating.peakElo;
+  return {
+    won,
+    eloBefore,
+    eloAfter,
+    eloDelta: eloAfter - eloBefore,
+    rankBefore: rating.rankNumber,
+    rankAfter,
+    placementBefore: rating.placementPlayed,
+    placementAfter,
+    placementCompleteAfter,
+    peakEloAfter: newPeak ? eloAfter : rating.peakElo,
+    peakRankAfter: newPeak ? rankAfter : rating.peakRankNumber,
+  };
+}
+
+/** Both players of a 1v1 match, each rated against the other's rating before the match. */
+export function rateOneVOne(
+  first: PlayerRating,
+  second: PlayerRating,
+  firstWon: boolean,
+  thresholds: readonly RankThreshold[],
+  rules: PlacementRules = STANDARD_PLACEMENT,
+): readonly [RatingResult, RatingResult] {
+  return [
+    ratePlayer(first, second.elo, firstWon, thresholds, rules),
+    ratePlayer(second, first.elo, !firstWon, thresholds, rules),
+  ];
+}

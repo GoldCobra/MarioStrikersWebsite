@@ -3,9 +3,9 @@
 // dbo.PlayerRechargedTitle, read like the profile reads its own (players/repository.ts PROFILE_TITLES,
 // titles/availability.ts decides what shows); a pick in Recharged writes it and the website's dbo.PlayerActiveTitle in
 // one transaction that locks the player first, as the profile editor's save does (profile/repository.ts). The match
-// reports live in rocci121_toby.ExternalMatchReport; futbot rates the pending ones and closes each as rated or
-// rejected (RejectReason, RatedMatchId), which the API reads back, with the rated match's rating changes
-// (CompetitiveRatingChange) for the players' standings. The API writes and reads only its live reports (Environment
+// reports live in rocci121_toby.ExternalMatchReport; the competitive module rates each in one transaction
+// (competitive/repository.ts, docs/adr/0019) and closes it as rated or rejected (RejectReason, RatedMatchId), which
+// the API reads back, with the rated match's rating changes (CompetitiveRatingChange) for the players' standings. The API writes and reads only its live reports (Environment
 // 'live'); the test phase's reports (27-28 Nov 2026) stay there as 'test', which can never be rated. A report is stored
 // in one batch that first locks its match id's key range (UPDLOCK, HOLDLOCK), so two deliveries of the same report
 // wait for each other and the second finds the first; the unique constraint UQ_ExternalMatchReport_Match stays the
@@ -15,6 +15,7 @@ import type { Database, Queries, Row } from "../../db/database.ts";
 import { sql, t } from "../../db/sql.ts";
 import { toPositiveIntId } from "../../lib/numbers.ts";
 import { isUniqueViolation } from "../../lib/sql-errors.ts";
+import { rateRechargedReport, type RatingSettings } from "../competitive/repository.ts";
 import { availableTitles, selectedTitle, type CatalogTitle } from "../titles/availability.ts";
 import {
   decideTitlePick,
@@ -38,9 +39,9 @@ export const TITLE_PICK_LOG_COMMAND = "RechargedTitleSelect";
 const ACTIVE_SEASON = sql`season.IsActive = 1 AND season.LifecycleStatus = 'active'`;
 
 const REPORT_COLUMNS = sql.raw(
-  "ExternalMatchId AS match_id, PlayedAtUtc AS played_at, " +
-    "Player1DiscordId AS player1_discord_id, Player1Score AS player1_score, " +
-    "Player2DiscordId AS player2_discord_id, Player2Score AS player2_score, " +
+  "Id AS id, ExternalMatchId AS match_id, PlayedAtUtc AS played_at, " +
+    "Player1DiscordId AS player1_discord_id, Player1Score AS player1_score, Player1Goals AS player1_goals, " +
+    "Player2DiscordId AS player2_discord_id, Player2Score AS player2_score, Player2Goals AS player2_goals, " +
     "Status AS status, ReceivedAtUtc AS received_at, ProcessedAtUtc AS processed_at, RejectReason AS reject_reason, " +
     "RatedMatchId AS rated_match_id",
 );
@@ -85,12 +86,15 @@ interface RankRow extends Row {
 }
 
 interface ReportRecord extends Row {
+  id: number;
   match_id: string;
   played_at: Date;
   player1_discord_id: string;
   player1_score: number;
+  player1_goals: number | null;
   player2_discord_id: string;
   player2_score: number;
+  player2_goals: number | null;
   status: string;
   received_at: Date;
   processed_at: Date | null;
@@ -123,10 +127,11 @@ function toStatus(value: unknown): ReportStatus {
 function toStoredReport(record: ReportRecord): StoredMatchReport {
   const status = toStatus(record.status);
   return {
+    id: record.id,
     matchId: record.match_id,
     playedAt: toDate(record.played_at),
-    player1: { discordId: record.player1_discord_id, score: record.player1_score },
-    player2: { discordId: record.player2_discord_id, score: record.player2_score },
+    player1: { discordId: record.player1_discord_id, score: record.player1_score, goals: record.player1_goals ?? null },
+    player2: { discordId: record.player2_discord_id, score: record.player2_score, goals: record.player2_goals ?? null },
     status,
     receivedAt: toDate(record.received_at),
     processedAt: record.processed_at ? toDate(record.processed_at) : null,
@@ -324,11 +329,11 @@ async function saveReport(db: Queries, report: MatchReport): Promise<{ created: 
       )
       BEGIN
         INSERT INTO rocci121_toby.ExternalMatchReport
-          (Source, Environment, ExternalMatchId, GameId, ModeCode,
-           Player1DiscordId, Player1Score, Player2DiscordId, Player2Score, PlayedAtUtc, Status)
+          (Source, Environment, ExternalMatchId, GameId, ModeCode, Player1DiscordId, Player1Score, Player1Goals,
+           Player2DiscordId, Player2Score, Player2Goals, PlayedAtUtc, Status)
         VALUES ('recharged', 'live', @matchId, 1, '1v1',
-          ${t.nvarchar(report.player1.discordId, 25)}, ${t.int(report.player1.score)},
-          ${t.nvarchar(report.player2.discordId, 25)}, ${t.int(report.player2.score)},
+          ${t.nvarchar(report.player1.discordId, 25)}, ${t.int(report.player1.score)}, ${t.int(report.player1.goals)},
+          ${t.nvarchar(report.player2.discordId, 25)}, ${t.int(report.player2.score)}, ${t.int(report.player2.goals)},
           ${t.dateTime2(report.playedAt, 0)}, 'pending');
         SET @created = 1;
       END;
@@ -380,7 +385,22 @@ async function findStandings(
   };
 }
 
-export function createSqlRechargedStore(db: Database, titles: TitleCatalogSource): RechargedStore {
+/** The live reports still pending, oldest match first (IX_ExternalMatchReport_Status keeps it a seek). */
+async function pendingReportIds(db: Queries): Promise<number[]> {
+  const rows = await db.rows<{ id: number }>(sql`
+    SELECT Id AS id
+    FROM rocci121_toby.ExternalMatchReport
+    WHERE Status = 'pending' AND Source = 'recharged' AND Environment = 'live'
+    ORDER BY PlayedAtUtc, Id;
+  `);
+  return rows.map((row) => row.id);
+}
+
+export function createSqlRechargedStore(
+  db: Database,
+  titles: TitleCatalogSource,
+  rating: RatingSettings,
+): RechargedStore {
   return {
     findPlayer: (discordId) => findPlayer(db, titles, discordId),
     findTitles: (discordId) => findTitles(db, titles, discordId),
@@ -388,6 +408,8 @@ export function createSqlRechargedStore(db: Database, titles: TitleCatalogSource
     listRanks: () => listRanks(db),
     saveReport: (report) => saveReport(db, report),
     findReport: (matchId) => findReport(db, matchId),
+    rateReport: (reportId) => rateRechargedReport(db, reportId, rating),
+    pendingReportIds: () => pendingReportIds(db),
     findStandings: (report) => findStandings(db, titles, report),
   };
 }
