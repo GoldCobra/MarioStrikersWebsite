@@ -4,8 +4,10 @@
 // otherwise), checked in the scope's first hook, so a route added later cannot skip it. Limits count per key, after
 // that check. The routes that act for a player, the Recharged login (POST /players, docs/adr/0017) and the title pick
 // (PUT /players/title), need that player's Discord access token as well and exist only with
-// RECHARGED_DISCORD_CLIENT_IDS.
+// RECHARGED_DISCORD_CLIENT_IDS. A new report's answer waits up to RECHARGED_REPORT_WAIT_MS for futbot to rate it, so
+// it can carry both players' new standings.
 
+import { setTimeout as sleep } from "node:timers/promises";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { Config } from "../../config.ts";
 import { NO_STORE } from "../../http/cache-control.ts";
@@ -17,12 +19,15 @@ import { accessTokenOf, checkAuthorization, parseDiscordClientIds, type LoginUse
 import {
   DISCORD_ID,
   MATCH_ID,
+  REPORT_POLL_MS,
+  settleReport,
   submitMatchReport,
   titleCodeOf,
+  toMatchResponse,
   toPlayerResponse,
   toRanksResponse,
-  toReportResponse,
   toTitlesResponse,
+  type StoredMatchReport,
 } from "./service.ts";
 
 export const RECHARGED_API_PREFIX = "/api/recharged/v1";
@@ -46,6 +51,9 @@ export function registerRechargedRoutes(app: FastifyInstance, { config, data }: 
   const presented = new WeakMap<FastifyRequest, ApiKey>();
   const playerNotFound = (): HttpError =>
     new HttpError(404, "PLAYER_NOT_FOUND", "No player is linked to this Discord account.");
+  /** A report's answer: the report, and both players' standings once futbot has rated it. */
+  const matchAnswer = async (report: StoredMatchReport): Promise<Record<string, unknown>> =>
+    toMatchResponse(report, report.status === "rated" ? await store.findStandings(report) : null);
 
   /**
    * The Discord user an access token belongs to, as Discord confirms it for one of Recharged's applications (login.ts
@@ -130,13 +138,18 @@ export function registerRechargedRoutes(app: FastifyInstance, { config, data }: 
           throw new HttpError(415, "UNSUPPORTED_MEDIA_TYPE", "Send the report as JSON.");
         }
         const outcome = await submitMatchReport(store, request.body, data.now());
+        const report = await settleReport(store, outcome.report, {
+          waitMs: config.recharged.reportWaitMs,
+          pollMs: REPORT_POLL_MS,
+          sleep,
+        });
         request.log.info(
-          { recharged: { match_id: outcome.report.matchId, created: outcome.created } },
+          { recharged: { match_id: report.matchId, created: outcome.created, status: report.status } },
           "[recharged] Match report",
         );
         return sendNoStore(
           reply,
-          { created: outcome.created, report: toReportResponse(outcome.report) },
+          { created: outcome.created, ...(await matchAnswer(report)) },
           outcome.created ? 201 : 200,
         );
       });
@@ -151,7 +164,7 @@ export function registerRechargedRoutes(app: FastifyInstance, { config, data }: 
           }
           const report = await store.findReport(matchId);
           if (!report) throw new HttpError(404, "MATCH_NOT_FOUND", "No report with this match_id.");
-          return sendNoStore(reply, { report: toReportResponse(report) });
+          return sendNoStore(reply, await matchAnswer(report));
         },
       );
 

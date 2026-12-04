@@ -32,6 +32,7 @@ const STORED_ROW = {
   received_at: RECEIVED_AT,
   processed_at: null,
   reject_reason: null,
+  rated_match_id: null,
 };
 
 const STORED = {
@@ -40,6 +41,7 @@ const STORED = {
   receivedAt: RECEIVED_AT,
   processedAt: null,
   rejectReason: null,
+  ratedMatchId: null,
 };
 
 function catalogTitle(id: number, name: string, overrides: Partial<CatalogTitle> = {}): CatalogTitle {
@@ -405,7 +407,48 @@ test("a report futbot rejected is read with its reason; a reason without a rejec
   });
 
   const rated = createFakeDatabase(() => [
-    { ...STORED_ROW, status: "rated", processed_at: processedAt, reject_reason: "season_closed" },
+    { ...STORED_ROW, status: "rated", processed_at: processedAt, reject_reason: "season_closed", rated_match_id: 812 },
   ]);
-  assert.equal((await createSqlRechargedStore(rated, titles).findReport("wfc-000123"))?.rejectReason, null);
+  const ratedReport = await createSqlRechargedStore(rated, titles).findReport("wfc-000123");
+  assert.equal(ratedReport?.rejectReason, null);
+  assert.equal(ratedReport.ratedMatchId, 812);
+  assert.match(flat(rated.statements[0]?.text ?? ""), /RatedMatchId AS rated_match_id/);
+});
+
+test("a rated report's standings: both players as GET /players reads them, with the match's rating changes", async () => {
+  const db = createFakeDatabase((statement) => {
+    if (statement.text.includes("CompetitiveRatingChange")) {
+      return [
+        { discord_id: ALICE, elo_before: 500, elo_after: 550.25 },
+        { discord_id: BOB, elo_before: 512.5, elo_after: 462.5 },
+      ];
+    }
+    return [];
+  });
+  const report = { ...STORED, status: "rated" as const, ratedMatchId: 812 };
+  const standings = await createSqlRechargedStore(db, titles).findStandings(report);
+
+  assert.deepEqual(standings.player1.change, { eloBefore: 500, eloAfter: 550.25 });
+  assert.deepEqual(standings.player2.change, { eloBefore: 512.5, eloAfter: 462.5 });
+  assert.equal(standings.player1.discordId, ALICE);
+  assert.equal(standings.player2.discordId, BOB);
+  const changeQuery = db.statements.find((statement) => statement.text.includes("CompetitiveRatingChange"));
+  assert.ok(changeQuery);
+  assert.match(
+    flat(changeQuery.text),
+    /FROM rocci121_toby\.CompetitiveRatingChange crc INNER JOIN dbo\.Player player ON player\.ID = crc\.PlayerId WHERE crc\.RatedMatchId = @p0;$/,
+  );
+  assert.deepEqual(changeQuery.values, [812]);
+
+  const unrated = createFakeDatabase(() => []);
+  const none = await createSqlRechargedStore(unrated, titles).findStandings({
+    ...STORED,
+    status: "pending" as const,
+    ratedMatchId: null,
+  });
+  assert.equal(none.player1.change, null);
+  assert.equal(
+    unrated.statements.some((statement) => statement.text.includes("CompetitiveRatingChange")),
+    false,
+  );
 });

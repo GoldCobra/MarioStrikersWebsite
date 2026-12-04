@@ -2,8 +2,8 @@
 
 Status: accepted (2026-11-27), amended 2026-11-28 (the Recharged login,
 [ADR 0017](0017-everyone-who-logs-in-gets-a-profile.md); live keys only),
-2026-11-29 (the player's title; the title pick in Recharged) and 2026-12-03
-(futbot rates the reports)
+2026-11-29 (the player's title; the title pick in Recharged), 2026-12-03
+(futbot rates the reports) and 2026-12-04 (the result in the report's answer)
 
 ## Context
 
@@ -73,14 +73,23 @@ by Discord id, and the rank ladder is not served at all.
   a completed rated MSC 1v1 match, as a queue match does (MatchCode
   `recharged:<Id>`; ELO, placement, rank, season rewards, the Discord rank role
   and the legacy mirror for WHR). It counts in the season in which it was
-  played, while that season is not finalized. A RANKED match is one game,
-  first to 10 goals (owner, 2026-12-03): it counts as a 1-0 win, and the goals
-  stay in the report. Each report is closed once, as `rated` (with its
+  played, while that season is not finalized. The score is the games each
+  player won, as the WFC server sends it (RANKED is one game: 1-0). Each
+  report is closed once, as `rated` (with its
   `RatedMatchId`) or `rejected` with a reason (`season_closed`;
   `player_not_found` after 24 hours), which `GET /matches` shows. futbot's own
   MSC queue is off since 2026-12-02; MSC 1v1 started again from the starting
   ELO for everyone in Chill Season 2026, the hard reset at the switch (owner,
   2026-11-27 and 2026-12-03).
+- **The result at once** (owner, 2026-12-04: modern online play, the players
+  see their new ELO when the match ends): futbot rates a new report about a
+  second after it arrives (its own loop, under the same lock as the minute
+  tick's season transitions, which stays the fallback), and `POST /matches`
+  waits up to `RECHARGED_REPORT_WAIT_MS` (5 s) for that. It then answers with
+  `standings`: each player as `GET /players` sends them now, plus the match's
+  `elo_before` and `elo_change` (from `CompetitiveRatingChange`, hidden like
+  the statistics); `GET /matches` carries them too. The API still only reads
+  futbot's tables: it polls its own report row.
 
 ## Consequences
 

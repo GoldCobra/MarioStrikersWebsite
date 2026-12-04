@@ -1,7 +1,9 @@
 // The Recharged API's rules and answers (docs/adr/0016, docs/recharged-api.md), without database code: the fixtures
 // use them too. A player's title and MSC 1v1 rating of the active season, the titles they may pick in Recharged and
 // the pick, the rank ladder, and match reports: checked, stored once per match id as pending, and read back. futbot
-// rates the pending reports (its services/rechargedReports.js) and closes each as rated or rejected, with a reason.
+// rates the pending reports (its services/rechargedReports.js) about a second after they arrive and closes each as
+// rated or rejected, with a reason; a report's answer waits for that a few seconds and then carries both players'
+// standings, so Recharged shows the new ELO when the match ends.
 
 import { HttpError, badRequest } from "../../http/errors.ts";
 import { titleLook, titleText, type CatalogTitle } from "../titles/availability.ts";
@@ -18,6 +20,8 @@ const MAX_SCORE = 99;
 const FUTURE_TOLERANCE_MS = 5 * 60 * 1000;
 const MAX_AGE_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** How often a report's answer looks whether futbot has rated it. */
+export const REPORT_POLL_MS = 200;
 
 export type ReportStatus = "pending" | "rated" | "rejected";
 
@@ -93,6 +97,28 @@ export interface StoredMatchReport extends MatchReport {
   readonly processedAt: Date | null;
   /** Why a rejected report does not count (futbot's code, e.g. season_closed); null unless rejected. */
   readonly rejectReason: string | null;
+  /** futbot's rated match of a rated report (RatedMatch.Id); never sent. */
+  readonly ratedMatchId: number | null;
+}
+
+/** A rated match's effect on one player's MSC 1v1 ELO (CompetitiveRatingChange). */
+export interface RatingChange {
+  readonly eloBefore: number;
+  readonly eloAfter: number;
+}
+
+/** One side of a rated report: the player as GET /players reads them now, and what the match changed. */
+export interface MatchStanding {
+  readonly discordId: string;
+  /** Null when no player is linked to the Discord account (any more). */
+  readonly record: RechargedPlayerRecord | null;
+  /** Null when the match has no rating change for the player (rolled back by staff). */
+  readonly change: RatingChange | null;
+}
+
+export interface MatchStandings {
+  readonly player1: MatchStanding;
+  readonly player2: MatchStanding;
 }
 
 export interface RechargedStore {
@@ -110,6 +136,8 @@ export interface RechargedStore {
   /** Stores the report as pending unless its match id is taken; answers with the stored report either way. */
   saveReport(report: MatchReport): Promise<{ created: boolean; report: StoredMatchReport }>;
   findReport(matchId: string): Promise<StoredMatchReport | null>;
+  /** Both players of a rated report: as GET /players reads them now, with the match's rating changes. */
+  findStandings(report: StoredMatchReport): Promise<MatchStandings>;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -198,6 +226,24 @@ export async function submitMatchReport(
     throw new HttpError(409, "MATCH_ID_CONFLICT", "This match_id was already reported with other values.");
   }
   return saved;
+}
+
+/**
+ * The report once futbot has rated or rejected it: looks again every `pollMs` until it is no longer pending or
+ * `waitMs` has passed, then answers with the latest stored report (still pending when futbot took longer).
+ */
+export async function settleReport(
+  store: Pick<RechargedStore, "findReport">,
+  report: StoredMatchReport,
+  options: { readonly waitMs: number; readonly pollMs: number; readonly sleep: (ms: number) => Promise<unknown> },
+): Promise<StoredMatchReport> {
+  let current = report;
+  const polls = options.pollMs > 0 ? Math.ceil(Math.max(0, options.waitMs) / options.pollMs) : 0;
+  for (let poll = 0; poll < polls && current.status === "pending"; poll += 1) {
+    await options.sleep(options.pollMs);
+    current = (await store.findReport(report.matchId)) ?? current;
+  }
+  return current;
 }
 
 function toIso(date: Date | null): string | null {
@@ -305,18 +351,46 @@ export function toTitlesResponse(choice: RechargedTitleChoice): Record<string, u
  * A player as GET /players/:discordId answers. Their title in Recharged as the website's profile sends a title
  * (title_style is its look, the colour and glow), "" for none; hidden statistics stay hidden, as on the website.
  */
-export function toPlayerResponse(discordId: string, record: RechargedPlayerRecord): Record<string, unknown> {
+function playerObject(discordId: string, record: RechargedPlayerRecord): Record<string, unknown> {
   const title = rechargedTitle(record.title);
   return {
-    player: {
-      discord_id: discordId,
-      player_id: record.playerId,
-      name: record.name,
-      title: title ? titleText(title.name) : "",
-      title_style: title ? titleLook(title) : "",
-      stats_hidden: record.hideStats,
-      msc_1v1: record.hideStats || !record.season ? null : ratingResponse(record.season, record),
-    },
+    discord_id: discordId,
+    player_id: record.playerId,
+    name: record.name,
+    title: title ? titleText(title.name) : "",
+    title_style: title ? titleLook(title) : "",
+    stats_hidden: record.hideStats,
+    msc_1v1: record.hideStats || !record.season ? null : ratingResponse(record.season, record),
+  };
+}
+
+export function toPlayerResponse(discordId: string, record: RechargedPlayerRecord): Record<string, unknown> {
+  return { player: playerObject(discordId, record) };
+}
+
+/**
+ * One side of a rated report: the player exactly as GET /players sends them now, and the match's ELO change as the
+ * whole numbers shown (elo_change is the difference of the rounded values); both null while statistics are hidden.
+ */
+function standingResponse(standing: MatchStanding): Record<string, unknown> | null {
+  const { record, change } = standing;
+  if (!record) return null;
+  const shown = change !== null && !record.hideStats;
+  return {
+    player: playerObject(standing.discordId, record),
+    elo_before: shown ? Math.round(change.eloBefore) : null,
+    elo_change: shown ? Math.round(change.eloAfter) - Math.round(change.eloBefore) : null,
+  };
+}
+
+/** A report as POST and GET /matches answer it: the report, and both players' standings once it is rated. */
+export function toMatchResponse(report: StoredMatchReport, standings: MatchStandings | null): Record<string, unknown> {
+  return {
+    report: toReportResponse(report),
+    standings:
+      report.status === "rated" && standings
+        ? { player1: standingResponse(standings.player1), player2: standingResponse(standings.player2) }
+        : null,
   };
 }
 
@@ -345,9 +419,22 @@ export function toReportResponse(report: StoredMatchReport): Record<string, unkn
   };
 }
 
+/** How a test settles a report as futbot would: rated with the players' rating changes, or rejected. */
+export interface ReportSettlement {
+  readonly status: "rated" | "rejected";
+  readonly rejectReason?: string;
+  readonly changes?: { readonly player1?: RatingChange; readonly player2?: RatingChange };
+}
+
+export interface MemoryRechargedStore extends RechargedStore {
+  /** Settles a pending report as futbot would; false when there is no such pending report. */
+  settle(matchId: string, settlement: ReportSettlement): boolean;
+}
+
 /**
  * The store of local development and tests: reports and picks in memory, players, their selectable titles and ranks
- * given. A pick holds one title for the website and Recharged alike.
+ * given. A pick holds one title for the website and Recharged alike. Nothing rates its reports unless a test settles
+ * one.
  */
 export function createMemoryRechargedStore(options: {
   readonly players: (discordId: string) => RechargedPlayerRecord | null;
@@ -363,8 +450,10 @@ export function createMemoryRechargedStore(options: {
   };
   readonly ranks: readonly RankRecord[];
   readonly now: () => number;
-}): RechargedStore {
+}): MemoryRechargedStore {
   const reports = new Map<string, StoredMatchReport>();
+  const changes = new Map<string, NonNullable<ReportSettlement["changes"]>>();
+  let ratedMatchIds = 0;
   const picks = new Map<string, CatalogTitle | null>();
   const findPlayer = (discordId: string): RechargedPlayerRecord | null => {
     const record = options.players(discordId);
@@ -399,10 +488,38 @@ export function createMemoryRechargedStore(options: {
         receivedAt: new Date(options.now()),
         processedAt: null,
         rejectReason: null,
+        ratedMatchId: null,
       };
       reports.set(report.matchId, stored);
       return Promise.resolve({ created: true, report: stored });
     },
     findReport: (matchId) => Promise.resolve(reports.get(matchId) ?? null),
+    findStandings: (report) => {
+      const settled = changes.get(report.matchId);
+      const side = (discordId: string, change: RatingChange | undefined): MatchStanding => ({
+        discordId,
+        record: findPlayer(discordId),
+        change: change ?? null,
+      });
+      return Promise.resolve({
+        player1: side(report.player1.discordId, settled?.player1),
+        player2: side(report.player2.discordId, settled?.player2),
+      });
+    },
+    settle: (matchId, settlement) => {
+      const report = reports.get(matchId);
+      if (report?.status !== "pending") return false;
+      const rated = settlement.status === "rated";
+      ratedMatchIds += rated ? 1 : 0;
+      reports.set(matchId, {
+        ...report,
+        status: settlement.status,
+        processedAt: new Date(options.now()),
+        rejectReason: rated ? null : (settlement.rejectReason ?? null),
+        ratedMatchId: rated ? ratedMatchIds : null,
+      });
+      if (rated) changes.set(matchId, settlement.changes ?? {});
+      return true;
+    },
   };
 }
