@@ -180,6 +180,40 @@ export function ratePlayer(
   };
 }
 
+/** A player of a match: their team and their rating before it. */
+export interface MatchPlayer {
+  readonly playerId: number;
+  readonly teamNumber: number;
+  readonly rating: PlayerRating;
+}
+
+/**
+ * Every player of a match, in the given order: each against the other team's average rating before the match, all at
+ * once (futbot's team averages; a 1v1 team has one player). Throws when a team has nobody.
+ */
+export function rateTeams(
+  players: readonly MatchPlayer[],
+  winnerTeamNumber: number,
+  thresholds: readonly RankThreshold[],
+  rules: PlacementRules = STANDARD_PLACEMENT,
+): RatingResult[] {
+  const average = (teamNumber: number): number => {
+    const team = players.filter((player) => player.teamNumber === teamNumber);
+    if (!team.length) throw new Error(`The match has no team ${String(teamNumber)} players`);
+    return team.reduce((sum, player) => sum + player.rating.elo, 0) / team.length;
+  };
+  const averages = [average(1), average(2)] as const;
+  return players.map((player) =>
+    ratePlayer(
+      player.rating,
+      player.teamNumber === 1 ? averages[1] : averages[0],
+      player.teamNumber === winnerTeamNumber,
+      thresholds,
+      rules,
+    ),
+  );
+}
+
 /** Both players of a 1v1 match, each rated against the other's rating before the match. */
 export function rateOneVOne(
   first: PlayerRating,

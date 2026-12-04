@@ -61,6 +61,12 @@ export interface ClubConfig {
   readonly lifecycleIntervalMs: number;
 }
 
+/** The competitive rating engine (docs/adr/0020). */
+export interface CompetitiveConfig {
+  /** The shared secret of the internal routes futbot calls (/internal/competitive/…); "" switches them off. */
+  readonly internalSecret: string;
+}
+
 /** The Recharged API (docs/adr/0016). */
 export interface RechargedConfig {
   /** RECHARGED_API_KEYS: "live:<sha256 hex>" entries (two while a key is replaced); none keeps the API off. */
@@ -101,6 +107,7 @@ export interface Config {
   /** Time between two runs of the player title sync; 0 switches it off. */
   readonly titleSyncIntervalMs: number;
   readonly clubs: ClubConfig;
+  readonly competitive: CompetitiveConfig;
   readonly recharged: RechargedConfig;
   readonly discord: DiscordConfig;
   readonly session: SessionConfig;
@@ -190,6 +197,9 @@ export function loadConfig(env: Env, options: LoadConfigOptions = {}): Config {
       internalSecret: readString(env, "CLUB_INTERNAL_SECRET"),
       lifecycleIntervalMs: readInt(env, "CLUB_LIFECYCLE_INTERVAL_MS", 5 * 60 * 1000),
     },
+    competitive: {
+      internalSecret: readString(env, "COMPETITIVE_INTERNAL_SECRET"),
+    },
     recharged: {
       apiKeys: readList(env, "RECHARGED_API_KEYS"),
       discordClientIds: readList(env, "RECHARGED_DISCORD_CLIENT_IDS"),
@@ -245,6 +255,10 @@ export function loadConfig(env: Env, options: LoadConfigOptions = {}): Config {
     const clubSecretLength = config.clubs.internalSecret.length;
     if (clubSecretLength > 0 && clubSecretLength < MIN_SESSION_SECRET_LENGTH) {
       throw new Error(`CLUB_INTERNAL_SECRET must be at least ${MIN_SESSION_SECRET_LENGTH} characters.`);
+    }
+    const competitiveSecretLength = config.competitive.internalSecret.length;
+    if (competitiveSecretLength > 0 && competitiveSecretLength < MIN_SESSION_SECRET_LENGTH) {
+      throw new Error(`COMPETITIVE_INTERNAL_SECRET must be at least ${MIN_SESSION_SECRET_LENGTH} characters.`);
     }
   }
   return config;

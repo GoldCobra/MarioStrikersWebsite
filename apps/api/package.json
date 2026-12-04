@@ -15,6 +15,7 @@
     "ops:player-identity": "node src/ops/player-identity.ts",
     "ops:player-titles": "node src/ops/apply-player-titles.ts",
     "ops:competitive-parity": "node src/ops/competitive-parity.ts",
+    "ops:competitive-rebuild": "node src/ops/competitive-rebuild.ts",
     "ops:recharged-key": "node src/ops/recharged-key.ts",
     "ops:title-sync": "node src/ops/sync-player-titles.ts",
     "ops:title-test-unlocks": "node src/ops/title-test-unlocks.ts",

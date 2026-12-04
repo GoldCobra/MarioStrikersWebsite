@@ -11,6 +11,7 @@ import type { RouteContext } from "./http/route-context.ts";
 import { registerAdminRoutes } from "./modules/admin/routes.ts";
 import { registerAuthRoutes } from "./modules/auth/routes.ts";
 import { registerClubRoutes } from "./modules/clubs/routes.ts";
+import { registerCompetitiveRoutes } from "./modules/competitive/routes.ts";
 import { registerEventRoutes } from "./modules/events/routes.ts";
 import { registerHealthRoutes } from "./modules/health/routes.ts";
 import { registerLeaderboardRoutes } from "./modules/leaderboards/routes.ts";
@@ -82,5 +83,6 @@ export async function buildApp({ config, data, loggerInstance }: AppOptions): Pr
   registerEventRoutes(app, context);
   registerWiimmfiRoutes(app, context);
   registerRechargedRoutes(app, context);
+  registerCompetitiveRoutes(app, context);
   return app;
 }

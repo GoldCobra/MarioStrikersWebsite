@@ -26,6 +26,7 @@
 import type { Database, Queries, Row } from "../../db/database.ts";
 import { sql, t } from "../../db/sql.ts";
 import type { Logger } from "../../lib/logger.ts";
+import { CompetitiveLockBusyError, SEASON_TRANSITION_LOCK, rebuildLockResource } from "./locks.ts";
 import {
   MSC_GAME_ID,
   placementRulesFor,
@@ -45,7 +46,7 @@ import {
 } from "./rewards.ts";
 
 const MODE = "1v1";
-const SEASON_LOCK = "competitive-season-transition";
+const SEASON_LOCK = SEASON_TRANSITION_LOCK;
 const LOCK_TIMEOUT_MS = 3_000;
 /** futbot's grace for a report whose player has no profile yet; it is rejected as player_not_found after that. */
 export const PROFILE_GRACE_MS = 24 * 60 * 60 * 1000;
@@ -60,16 +61,8 @@ export type RatingAttempt =
   /** The report is not pending (any more): rated or rejected before, or not a live Recharged report. */
   | { readonly status: "closed" };
 
-/** A lock futbot holds right now (a season transition or a rollback): the report stays pending for another try. */
-export class CompetitiveLockBusyError extends Error {
-  readonly resource: string;
-
-  constructor(resource: string) {
-    super(`The app lock ${resource} was not granted in time`);
-    this.name = "CompetitiveLockBusyError";
-    this.resource = resource;
-  }
-}
+/** A lock held right now (a season transition or a rollback): the report stays pending for another try. */
+export { CompetitiveLockBusyError };
 
 /** futbot's idempotency key of a report's rated match (RatedMatch.MatchCode, NVARCHAR(24), unique). */
 export function rechargedMatchCode(reportId: number): string {
@@ -78,7 +71,7 @@ export function rechargedMatchCode(reportId: number): string {
 
 /** futbot's rebuild app lock of a partition (competitiveRatingDao.js, _acquireRebuildLock); the name must match. */
 export function partitionLockResource(seasonId: number): string {
-  return `competitive-rating-rebuild:${String(seasonId)}:${String(MSC_GAME_ID)}:${MODE}`;
+  return rebuildLockResource(seasonId, MSC_GAME_ID, MODE);
 }
 
 interface ReportRow extends Row {

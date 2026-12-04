@@ -11,6 +11,7 @@ import {
   placementRulesFor,
   rankForElo,
   rateOneVOne,
+  rateTeams,
   ratePlayer,
   startRating,
   type PlayerRating,
@@ -220,4 +221,25 @@ test("MSC 1v1 placement never lifts a rating above 1500, also against the strong
     ratePlayer(placedHigh, 1490, true, THRESHOLDS, MSC_ONE_V_ONE_PLACEMENT).eloAfter > 1500,
     "no cap after placement",
   );
+});
+
+test("rateTeams rates every player against the other team's average before the match, in the given order", () => {
+  const player = (playerId: number, teamNumber: number, elo: number) => ({
+    playerId,
+    teamNumber,
+    rating: { ...newPlayerRating(elo), placementPlayed: 5, placementComplete: true, rankNumber: 7, peakRankNumber: 7 },
+  });
+  const [a, b, c, d] = [player(1, 1, 900), player(2, 1, 1300), player(3, 2, 1000), player(4, 2, 1100)];
+  const players = [a, b, c, d];
+  const results = rateTeams(players, 2, THRESHOLDS);
+  assert.deepEqual(
+    results.map((result) => result.eloAfter),
+    [
+      ratePlayer(a.rating, 1050, false, THRESHOLDS).eloAfter,
+      ratePlayer(b.rating, 1050, false, THRESHOLDS).eloAfter,
+      ratePlayer(c.rating, 1100, true, THRESHOLDS).eloAfter,
+      ratePlayer(d.rating, 1100, true, THRESHOLDS).eloAfter,
+    ],
+  );
+  assert.throws(() => rateTeams(players.slice(0, 2), 1, THRESHOLDS), /no team 2 players/);
 });

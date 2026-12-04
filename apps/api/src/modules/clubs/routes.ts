@@ -1,11 +1,11 @@
 import { createReadStream } from "node:fs";
 import { CLUB_LOGO_LIMITS } from "@ms/shared/clubs";
-import crypto from "node:crypto";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { MSBL_CLUBS_KEY } from "../../cache/public-data-keys.ts";
 import type { Config } from "../../config.ts";
 import { IMMUTABLE_ASSET } from "../../http/cache-control.ts";
 import { HttpError, badRequest, notFound, sendNotFound } from "../../http/errors.ts";
+import { secretMatches } from "../../http/internal-auth.ts";
 import {
   isCrossSiteRequest,
   rateLimit,
@@ -357,13 +357,6 @@ function registerMyClubRoutes(app: FastifyInstance, { config, data }: RouteConte
 // Docker networks reach it, and only with the shared secret; anything else looks like a path that does not exist.
 
 export const CLUB_INTERNAL_ANSWER_PATH = "/internal/clubs/invitations/:invitationId/answer";
-
-function secretMatches(header: unknown, secret: string): boolean {
-  if (!secret || typeof header !== "string" || !header.startsWith("Bearer ")) return false;
-  const given = crypto.createHash("sha256").update(header.slice("Bearer ".length)).digest();
-  const expected = crypto.createHash("sha256").update(secret).digest();
-  return crypto.timingSafeEqual(given, expected);
-}
 
 function registerInternalRoute(app: FastifyInstance, { config, data }: RouteContext): void {
   app.post<{ Params: { invitationId: string } }>(CLUB_INTERNAL_ANSWER_PATH, async (request, reply) => {

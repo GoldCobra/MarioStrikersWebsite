@@ -145,7 +145,8 @@ jobs:
           member = login('sample')
           assert 'account_links' not in json.loads(get('/api/auth/me', member)[1])
           for cookie in [None, member]:
-              for path in [PAGE, PAGE + module, PAGE + 'index.html', '/_/x/', PAGE[:-1], '/__admin_gate', '/internal/admin-gate']:
+              for path in [PAGE, PAGE + module, PAGE + 'index.html', '/_/x/', PAGE[:-1], '/__admin_gate', '/internal/admin-gate',
+                           '/internal/competitive/matches/1/complete']:
                   refused(path, cookie)
               response, body = get('/api/admin/overview', cookie)
               assert response.status == 404 and body == get('/api/no-such-route')[1]
