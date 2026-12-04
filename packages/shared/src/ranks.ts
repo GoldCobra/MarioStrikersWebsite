@@ -1,7 +1,7 @@
 // Competitive rank icons and season reward levels, shared by the API and the rating cards.
 
 /** Cache tag of the rank and reward icons; bump it when an icon file changes content. */
-export const RANK_ICON_ASSET_VERSION = "20260608-rank-crop-v1";
+export const RANK_ICON_ASSET_VERSION = "20261204-platinum-turquoise";
 
 export const COMPETITIVE_RANK_ICON_BASE_URL = "/assets/leaderboards/rankicons/";
 export const SEASON_REWARD_LEVEL_BASE_URL = "/assets/players/rewardlevel/";

@@ -180,7 +180,8 @@ function rankIcon(row: Row): string {
   const file = rankIconFile(row);
   if (!file) return "";
   const src = `${ASSET_PREFIX}/assets/leaderboards/rankicons/${file}?v=${RANK_ICON_ASSET_VERSION}`;
-  return `<img class="lb-rank-icon" src="${escapeHtml(src)}" alt="" aria-hidden="true" loading="lazy">`;
+  // The file's tier ("4-platinum-I.png": 4) sizes the icon by its visible part (base.css), as on the rating cards.
+  return `<img class="lb-rank-icon is-rank-tier-${file.charAt(0)}" src="${escapeHtml(src)}" alt="" aria-hidden="true" loading="lazy">`;
 }
 
 /** Places 1-3 show the game's badge, its digit included; their rank stays there for screen readers. */

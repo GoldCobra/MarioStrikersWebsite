@@ -108,7 +108,7 @@ test("each game shows its top 10 as leaderboard rows, its awards and its Titans;
   // reached keep their room, so every game's top 10 is ten rows high.
   assert.match(
     html,
-    /<article class="lb-row lb-row-rank-1" role="listitem">.*?data-player-id="5" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for A&lt;b&gt;"><\/button><span class="lb-player" aria-hidden="true">A&lt;b&gt;<\/span><img class="lb-rank-icon" src="\.\/assets\/leaderboards\/rankicons\/7-strikerstitan-b\.png\?v=[^"]+"[^>]*><span class="lb-points">2031<\/span>/,
+    /<article class="lb-row lb-row-rank-1" role="listitem">.*?data-player-id="5" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for A&lt;b&gt;"><\/button><span class="lb-player" aria-hidden="true">A&lt;b&gt;<\/span><img class="lb-rank-icon is-rank-tier-7" src="\.\/assets\/leaderboards\/rankicons\/7-strikerstitan-b\.png\?v=[^"]+"[^>]*><span class="lb-points">2031<\/span>/,
   );
   assert.match(
     html,

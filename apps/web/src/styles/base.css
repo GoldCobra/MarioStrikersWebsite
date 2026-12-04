@@ -138,6 +138,37 @@ body {
   --player-title-font-size: var(--field-font-size);
 }
 
+/* Rank icons look exactly as tall in every tier (owner, 2026-12-04). Fine tips at an artwork's lower edge (the
+   platinum ribbon ends, the master and Strikers Titan spikes) vanish at icon size, so equally tall images do not
+   look equally tall. The leaderboard rows and the rating cards scale each tier's icon about its centre and move it
+   down by a share of its height, so that its visible part spans the same height as bronze's and silver's, the
+   reference. Measured in the browser at 27 and 42px tall on the leaderboard's red box, where a pixel counts once
+   it differs from the box by more than 60 (RGB distance). */
+.is-rank-tier-3 {
+  --rank-icon-scale: 1.021;
+  --rank-icon-shift: 1.4%;
+}
+
+.is-rank-tier-4 {
+  --rank-icon-scale: 1.037;
+  --rank-icon-shift: 2.2%;
+}
+
+.is-rank-tier-5 {
+  --rank-icon-scale: 1.026;
+  --rank-icon-shift: 1.7%;
+}
+
+.is-rank-tier-6 {
+  --rank-icon-scale: 1.064;
+  --rank-icon-shift: 2.1%;
+}
+
+.is-rank-tier-7 {
+  --rank-icon-scale: 1.088;
+  --rank-icon-shift: 1.9%;
+}
+
 /* Touch screens: dropdown options a finger hits reliably, still more of them in view than before. */
 @media (pointer: coarse) {
   :root {

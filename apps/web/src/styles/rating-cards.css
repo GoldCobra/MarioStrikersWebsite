@@ -64,11 +64,13 @@
   color: #4a4a4a;
 }
 
+/* Its visible part is equally tall in every tier (is-rank-tier-<n>, base.css), like the compact card's. */
 .player-popup-rank-icon {
   width: auto;
   height: var(--profile-rank-icon-height);
   object-fit: contain;
   margin-right: 0.1rem;
+  transform: translateY(var(--rank-icon-shift, 0%)) scale(var(--rank-icon-scale, 1));
 }
 
 .player-popup-rating-card.is-compact-layout {
@@ -133,7 +135,7 @@
 
 /* The rank icon glows in its tier's reward colour (is-rank-tier-<n> from rating-cards.ts; the colours
    are the reward tiers' in profile.css): one tight shadow at 70%, far less than the reward icons. An
-   inactive card's filter replaces the glow. */
+   inactive card's filter replaces the glow. Its visible part is equally tall in every tier (base.css). */
 .player-popup-rating-compact-rank {
   --rating-rank-glow: drop-shadow(
     0 0 2px color-mix(in srgb, var(--profile-rating-reward-accent, transparent) 70%, transparent)
@@ -145,6 +147,7 @@
   height: var(--rating-compact-rank-size);
   object-fit: contain;
   filter: var(--rating-rank-glow);
+  transform: translateY(var(--rank-icon-shift, 0%)) scale(var(--rank-icon-scale, 1));
 }
 
 .player-popup-rating-compact-title {
