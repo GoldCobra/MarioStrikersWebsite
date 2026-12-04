@@ -8,6 +8,7 @@
 // it can carry both players' new standings; an answer that shows a report just rated reloads the MSC ladder and the
 // players list at once.
 
+import { performance } from "node:perf_hooks";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { RECHARGED_RATING_DATASET_KEYS } from "../../cache/public-data-keys.ts";
@@ -22,7 +23,7 @@ import {
   DISCORD_ID,
   MATCH_ID,
   REPORT_POLL_MS,
-  isFreshlyRated,
+  createRatingRefresher,
   settleReport,
   submitMatchReport,
   titleCodeOf,
@@ -54,13 +55,26 @@ export function registerRechargedRoutes(app: FastifyInstance, { config, data }: 
   const presented = new WeakMap<FastifyRequest, ApiKey>();
   const playerNotFound = (): HttpError =>
     new HttpError(404, "PLAYER_NOT_FOUND", "No player is linked to this Discord account.");
+  /** A report rated just now has changed the MSC ladder and the players list: they reload once, at once. */
+  const refreshAfterRating = createRatingRefresher(
+    () => {
+      data.publicData.invalidate(RECHARGED_RATING_DATASET_KEYS);
+    },
+    () => data.now(),
+  );
   /**
-   * A report's answer: the report, and both players' standings once futbot has rated it. A report rated just now has
-   * changed the MSC ladder and the players list: they reload at once, not at the cache's next minute.
+   * A report's answer: the report, and both players' standings once futbot has rated it. The report is stored and
+   * rated either way, so standings that cannot be read are left out (logged) rather than failing the answer.
    */
-  const matchAnswer = async (report: StoredMatchReport): Promise<Record<string, unknown>> => {
-    if (isFreshlyRated(report, data.now())) data.publicData.invalidate(RECHARGED_RATING_DATASET_KEYS);
-    return toMatchResponse(report, report.status === "rated" ? await store.findStandings(report) : null);
+  const matchAnswer = async (request: FastifyRequest, report: StoredMatchReport): Promise<Record<string, unknown>> => {
+    refreshAfterRating(report);
+    if (report.status !== "rated") return toMatchResponse(report, null);
+    try {
+      return toMatchResponse(report, await store.findStandings(report));
+    } catch (error) {
+      request.log.warn({ err: error, recharged: { match_id: report.matchId } }, "[recharged] Standings not read");
+      return toMatchResponse(report, null);
+    }
   };
 
   /**
@@ -150,6 +164,7 @@ export function registerRechargedRoutes(app: FastifyInstance, { config, data }: 
           waitMs: config.recharged.reportWaitMs,
           pollMs: REPORT_POLL_MS,
           sleep,
+          now: () => performance.now(),
         });
         request.log.info(
           { recharged: { match_id: report.matchId, created: outcome.created, status: report.status } },
@@ -157,7 +172,7 @@ export function registerRechargedRoutes(app: FastifyInstance, { config, data }: 
         );
         return sendNoStore(
           reply,
-          { created: outcome.created, ...(await matchAnswer(report)) },
+          { created: outcome.created, ...(await matchAnswer(request, report)) },
           outcome.created ? 201 : 200,
         );
       });
@@ -172,7 +187,7 @@ export function registerRechargedRoutes(app: FastifyInstance, { config, data }: 
           }
           const report = await store.findReport(matchId);
           if (!report) throw new HttpError(404, "MATCH_NOT_FOUND", "No report with this match_id.");
-          return sendNoStore(reply, await matchAnswer(report));
+          return sendNoStore(reply, await matchAnswer(request, report));
         },
       );
 

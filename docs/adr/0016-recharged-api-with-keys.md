@@ -83,8 +83,10 @@ by Discord id, and the rank ladder is not served at all.
   2026-11-27 and 2026-12-03).
 - **The result at once** (owner, 2026-12-04: modern online play, the players
   see their new ELO when the match ends): futbot rates a new report about a
-  second after it arrives (its own loop, under the same lock as the minute
-  tick's season transitions, which stays the fallback), and `POST /matches`
+  second after it arrives (one loop, which also retries and finishes whatever
+  is pending after a restart; each report is rated under the lock the rated
+  queue's season transitions take, and the minute tick rates nothing), and
+  `POST /matches`
   waits up to `RECHARGED_REPORT_WAIT_MS` (5 s) for that. It then answers with
   `standings`: each player as `GET /players` sends them now, plus the match's
   `elo_before` and `elo_change` (from `CompetitiveRatingChange`, hidden like
@@ -92,7 +94,8 @@ by Discord id, and the rank ladder is not served at all.
   futbot's tables: it polls its own report row. An answer that shows a report
   rated within the last minute reloads the MSC 1v1 ladder and the players list
   at once, and browsers ask for the MSC 1v1 ladder each time (`no-cache`), so
-  the leaderboard is current as soon as the match counts.
+  the leaderboard is current moments after the match counts (other changes
+  within the cache's minute).
 
 ## Consequences
 

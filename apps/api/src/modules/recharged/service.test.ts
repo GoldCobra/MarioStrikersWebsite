@@ -9,6 +9,7 @@ import {
   decideTitlePick,
   parseMatchReport,
   rechargedTitleChoice,
+  createRatingRefresher,
   isFreshlyRated,
   rechargedTitles,
   settleReport,
@@ -483,7 +484,7 @@ test("the ladder, and a report, as the routes answer them", () => {
   );
 });
 
-test("a report's answer waits for futbot's rating, looking again at each poll, and gives up after its wait", async () => {
+test("a report's answer waits for futbot's rating, looking again at each poll, until its deadline", async () => {
   const report = parseMatchReport(VALID, NOW);
   const pending: StoredMatchReport = {
     ...report,
@@ -494,11 +495,18 @@ test("a report's answer waits for futbot's rating, looking again at each poll, a
     ratedMatchId: null,
   };
   const rated: StoredMatchReport = { ...pending, status: "rated", processedAt: new Date(NOW + 900), ratedMatchId: 9 };
+  const clock = { now: 0 };
   const slept: number[] = [];
-  const sleep = (ms: number) => {
-    slept.push(ms);
-    return Promise.resolve();
-  };
+  const options = (waitMs: number, readMs = 0) => ({
+    waitMs,
+    pollMs: 200,
+    now: () => clock.now,
+    sleep: (ms: number) => {
+      slept.push(ms);
+      clock.now += ms + readMs;
+      return Promise.resolve();
+    },
+  });
 
   let reads = 0;
   const ratedOnThirdRead = {
@@ -507,18 +515,28 @@ test("a report's answer waits for futbot's rating, looking again at each poll, a
       return Promise.resolve(reads >= 3 ? rated : pending);
     },
   };
-  assert.equal(await settleReport(ratedOnThirdRead, pending, { waitMs: 5000, pollMs: 200, sleep }), rated);
+  assert.equal(await settleReport(ratedOnThirdRead, pending, options(5000)), rated);
   assert.deepEqual(slept, [200, 200, 200]);
 
   slept.length = 0;
+  clock.now = 0;
   const neverRated = { findReport: () => Promise.resolve(pending) };
-  assert.equal(await settleReport(neverRated, pending, { waitMs: 1000, pollMs: 200, sleep }), pending);
+  assert.equal(await settleReport(neverRated, pending, options(1000)), pending);
   assert.equal(slept.length, 5);
 
   slept.length = 0;
-  assert.equal(await settleReport(neverRated, rated, { waitMs: 5000, pollMs: 200, sleep }), rated, "settled: no wait");
-  assert.equal(await settleReport(neverRated, pending, { waitMs: 0, pollMs: 200, sleep }), pending, "no wait");
+  clock.now = 0;
+  assert.equal(await settleReport(neverRated, pending, options(1000, 300)), pending);
+  assert.equal(slept.length, 2, "slow reads use up the same deadline");
+
+  slept.length = 0;
+  assert.equal(await settleReport(neverRated, rated, options(5000)), rated, "settled: no wait");
+  assert.equal(await settleReport(neverRated, pending, options(0)), pending, "no wait");
   assert.deepEqual(slept, []);
+
+  clock.now = 0;
+  const failing = { findReport: () => Promise.reject(new Error("Connection is closed.")) };
+  assert.equal(await settleReport(failing, pending, options(5000)), pending, "a failed look answers the stored report");
 });
 
 test("a rated report's answer carries both players as GET /players sends them, with the match's ELO change", () => {
@@ -584,6 +602,39 @@ test("a report counts as freshly rated for a minute after futbot rated it", () =
   assert.equal(isFreshlyRated(rated, NOW + 60_001), false);
   assert.equal(isFreshlyRated({ ...rated, status: "rejected" }, NOW), false);
   assert.equal(isFreshlyRated({ ...rated, status: "pending", processedAt: null }, NOW), false);
+});
+
+test("the lists reload once per freshly rated report, however often it is read", () => {
+  const report = parseMatchReport(VALID, NOW);
+  const rated: StoredMatchReport = {
+    ...report,
+    status: "rated",
+    receivedAt: new Date(NOW),
+    processedAt: new Date(NOW),
+    rejectReason: null,
+    ratedMatchId: 9,
+  };
+  const clock = { now: NOW };
+  let reloads = 0;
+  const refresh = createRatingRefresher(
+    () => {
+      reloads += 1;
+    },
+    () => clock.now,
+  );
+
+  refresh({ ...rated, status: "pending", processedAt: null });
+  assert.equal(reloads, 0, "pending: nothing changed yet");
+  for (let read = 0; read < 30; read += 1) {
+    clock.now = NOW + read * 2000;
+    refresh(rated);
+  }
+  assert.equal(reloads, 1, "thirty reads of one rated report reload once");
+  refresh({ ...rated, matchId: "wfc-other" });
+  assert.equal(reloads, 2, "another rated report reloads again");
+  clock.now = NOW + 61_000;
+  refresh(rated);
+  assert.equal(reloads, 2, "a rating older than a minute is in the lists already");
 });
 
 test("the memory store settles a report as futbot would, once", async () => {

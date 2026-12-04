@@ -415,12 +415,12 @@ test("a report futbot rejected is read with its reason; a reason without a rejec
   assert.match(flat(rated.statements[0]?.text ?? ""), /RatedMatchId AS rated_match_id/);
 });
 
-test("a rated report's standings: both players as GET /players reads them, with the match's rating changes", async () => {
+test("a rated report's standings: both players as GET /players reads them, with the completed match's changes by team", async () => {
   const db = createFakeDatabase((statement) => {
     if (statement.text.includes("CompetitiveRatingChange")) {
       return [
-        { discord_id: ALICE, elo_before: 500, elo_after: 550.25 },
-        { discord_id: BOB, elo_before: 512.5, elo_after: 462.5 },
+        { team_number: 2, elo_before: 512.5, elo_after: 462.5 },
+        { team_number: 1, elo_before: 500, elo_after: 550.25 },
       ];
     }
     return [];
@@ -436,7 +436,7 @@ test("a rated report's standings: both players as GET /players reads them, with 
   assert.ok(changeQuery);
   assert.match(
     flat(changeQuery.text),
-    /FROM rocci121_toby\.CompetitiveRatingChange crc INNER JOIN dbo\.Player player ON player\.ID = crc\.PlayerId WHERE crc\.RatedMatchId = @p0;$/,
+    /FROM rocci121_toby\.CompetitiveRatingChange crc INNER JOIN rocci121_toby\.RatedMatch rm ON rm\.Id = crc\.RatedMatchId AND rm\.Status = 'completed' WHERE crc\.RatedMatchId = @p0;$/,
   );
   assert.deepEqual(changeQuery.values, [812]);
 
