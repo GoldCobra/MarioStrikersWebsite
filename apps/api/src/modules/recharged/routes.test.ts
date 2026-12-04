@@ -12,7 +12,13 @@ import type { ProfileService } from "../profile/service.ts";
 import type { CatalogTitle } from "../titles/availability.ts";
 import { TITLE_CATEGORY } from "../titles/catalog.ts";
 import { digestApiKey } from "./keys.ts";
-import { createMemoryRechargedStore, type RankRecord, type RechargedPlayerRecord } from "./service.ts";
+import {
+  createMemoryRechargedStore,
+  type MemoryRating,
+  type RankRecord,
+  type RechargedPlayerRecord,
+  type StoredMatchReport,
+} from "./service.ts";
 
 const KEY = "rch_live_" + "k".repeat(43);
 /** A second key, as while a key is being replaced. */
@@ -22,8 +28,6 @@ const RECHARGED_APP = "1444000000000000001";
 const KEYS_ENV = {
   RECHARGED_API_KEYS: `live:${digestApiKey(KEY).toString("hex")},live:${digestApiKey(NEXT_KEY).toString("hex")}`,
   RECHARGED_DISCORD_CLIENT_IDS: RECHARGED_APP,
-  // Nothing rates the memory store's reports: a report's answer does not wait for futbot here.
-  RECHARGED_REPORT_WAIT_MS: "0",
 };
 const AUTH = { authorization: `Bearer ${KEY}` };
 const NEXT_AUTH = { authorization: `Bearer ${NEXT_KEY}` };
@@ -98,12 +102,19 @@ const REPORT = {
   player2: { discord_id: BOB, score: 1 },
 };
 
-async function createRechargedApp(env: Readonly<Record<string, string>> = KEYS_ENV) {
+/** A report's season is not activated yet: the memory store leaves it pending. */
+const WAITING: MemoryRating = { status: "waiting", reason: "season_not_active_yet" };
+
+async function createRechargedApp(
+  env: Readonly<Record<string, string>> = KEYS_ENV,
+  rate: (report: StoredMatchReport) => MemoryRating | Promise<MemoryRating> = () => WAITING,
+) {
   const recharged = createMemoryRechargedStore({
     players: (discordId) => (discordId === ALICE ? ALICE_RECORD : null),
     titles: (discordId) => (discordId === ALICE ? ALICE_TITLES : []),
     ranks: LADDER,
     now: () => Date.parse(TEST_NOW),
+    rate,
   });
   return (await createTestApp({ env, data: { recharged } })).app;
 }
@@ -242,7 +253,7 @@ test("the rank ladder", async () => {
   const response = await app.inject({ url: `${BASE}/ranks`, headers: AUTH });
   assert.equal(response.statusCode, 200);
   assert.deepEqual(response.json(), {
-    default_elo: 500,
+    default_elo: 1000,
     placement_matches: 5,
     ranks: [
       { number: 0, name: "Unranked", tier: "Unranked", min_elo: 500 },
@@ -270,8 +281,8 @@ test("a report is stored once: 201, the same again 200 (with either key), other 
       received_at: TEST_NOW,
       processed_at: null,
       reject_reason: null,
-      player1: { discord_id: ALICE, score: 2 },
-      player2: { discord_id: BOB, score: 1 },
+      player1: { discord_id: ALICE, score: 2, goals: null },
+      player2: { discord_id: BOB, score: 1, goals: null },
     },
     standings: null,
   });
@@ -297,31 +308,43 @@ test("a report is stored once: 201, the same again 200 (with either key), other 
   await app.close();
 });
 
-async function createSettlingApp(waitMs: number) {
+async function createRatingApp(
+  rate: (report: StoredMatchReport) => MemoryRating | Promise<MemoryRating>,
+  invalidated: (readonly string[])[] = [],
+) {
   const store = createMemoryRechargedStore({
     players: (discordId) => (discordId === ALICE ? ALICE_RECORD : null),
     titles: (discordId) => (discordId === ALICE ? ALICE_TITLES : []),
     ranks: LADDER,
     now: () => Date.parse(TEST_NOW),
+    rate,
   });
-  const env = { ...KEYS_ENV, RECHARGED_REPORT_WAIT_MS: String(waitMs) };
-  return { store, app: (await createTestApp({ env, data: { recharged: store } })).app };
+  const { app } = await createTestApp({
+    env: KEYS_ENV,
+    data: {
+      recharged: store,
+      publicData: {
+        get: () => Promise.reject(new Error("unused")),
+        invalidate: (keys) => {
+          invalidated.push(keys);
+        },
+      },
+    },
+  });
+  return { app, store };
 }
 
-test("a new report's answer waits for futbot's rating and carries both players' standings", async () => {
-  const { app, store } = await createSettlingApp(3000);
-  const rating = setTimeout(() => {
-    store.settle("wfc-000123", {
-      status: "rated",
-      changes: { player1: { eloBefore: 790.2, eloAfter: 812.4 }, player2: { eloBefore: 500, eloAfter: 478 } },
-    });
-  }, 250);
-  const started = Date.now();
+const RATED: MemoryRating = {
+  status: "rated",
+  changes: { player1: { eloBefore: 790.2, eloAfter: 812.4 }, player2: { eloBefore: 1000, eloAfter: 978 } },
+};
+
+test("a new report is rated in its own request: the answer carries both players' standings at once", async () => {
+  const invalidated: (readonly string[])[] = [];
+  const { app } = await createRatingApp(() => RATED, invalidated);
   const answer = await app.inject({ method: "POST", url: `${BASE}/matches`, headers: AUTH, payload: REPORT });
-  clearTimeout(rating);
 
   assert.equal(answer.statusCode, 201);
-  assert.ok(Date.now() - started < 2500, "it answered as soon as the report was rated");
   const body = answer.json<{ created: boolean; report: { status: string }; standings: unknown }>();
   assert.equal(body.created, true);
   assert.equal(body.report.status, "rated");
@@ -330,95 +353,56 @@ test("a new report's answer waits for futbot's rating and carries both players' 
     player1: { player: alice.json<{ player: unknown }>().player, elo_before: 790, elo_change: 22 },
     player2: null,
   });
+  assert.deepEqual(invalidated, [RECHARGED_RATING_DATASET_KEYS], "the rating reloads the MSC ladder and players");
 
   const again = await app.inject({ method: "POST", url: `${BASE}/matches`, headers: AUTH, payload: REPORT });
   assert.equal(again.statusCode, 200);
-  assert.deepEqual(again.json(), { ...body, created: false }, "the same report again: the same answer at once");
-
+  assert.deepEqual(again.json(), { ...body, created: false }, "the same report again: the same answer");
   const read = await app.inject({ url: `${BASE}/matches/wfc-000123`, headers: AUTH });
   assert.deepEqual(read.json(), { report: body.report, standings: body.standings });
+  assert.deepEqual(invalidated, [RECHARGED_RATING_DATASET_KEYS], "repeats and reads reload nothing more");
   await app.close();
 });
 
-test("an answer that shows a report just rated reloads the MSC ladder and the players list, once that is fresh", async () => {
-  for (const [lateBy, expected] of [
-    [0, [RECHARGED_RATING_DATASET_KEYS]],
-    [61_000, []],
-  ] as const) {
-    const invalidated: (readonly string[])[] = [];
-    const store = createMemoryRechargedStore({
-      players: (discordId) => (discordId === ALICE ? ALICE_RECORD : null),
-      ranks: LADDER,
-      now: () => Date.parse(TEST_NOW),
-    });
-    const { app } = await createTestApp({
-      env: { ...KEYS_ENV, RECHARGED_REPORT_WAIT_MS: "600" },
-      data: {
-        recharged: store,
-        now: () => Date.parse(TEST_NOW) + lateBy,
-        publicData: {
-          get: () => Promise.reject(new Error("unused")),
-          invalidate: (keys) => {
-            invalidated.push(keys);
-          },
-        },
-      },
-    });
-    const pending = await app.inject({
-      method: "POST",
-      url: `${BASE}/matches`,
-      headers: AUTH,
-      payload: { ...REPORT, match_id: "wfc-pending", played_at: TEST_NOW },
-    });
-    assert.equal(pending.statusCode, 201);
-    assert.deepEqual(invalidated, [], "a pending answer reloads nothing");
-
-    const rating = setTimeout(() => store.settle("wfc-000123", { status: "rated" }), 100);
-    const rated = await app.inject({
-      method: "POST",
-      url: `${BASE}/matches`,
-      headers: AUTH,
-      payload: { ...REPORT, played_at: TEST_NOW },
-    });
-    clearTimeout(rating);
-    assert.equal(rated.json<{ report: { status: string } }>().report.status, "rated");
-    assert.deepEqual(invalidated, expected, `rated ${String(lateBy)} ms ago`);
-
-    for (let read = 0; read < 3; read += 1) {
-      await app.inject({ url: `${BASE}/matches/wfc-000123`, headers: AUTH });
-    }
-    assert.deepEqual(invalidated, expected, "reading the rated report again reloads nothing more");
-    await app.close();
-  }
-});
-
 test("a rated report whose standings cannot be read is answered without them, not with an error", async () => {
-  const { app, store } = await createSettlingApp(0);
-  await app.inject({ method: "POST", url: `${BASE}/matches`, headers: AUTH, payload: REPORT });
-  store.settle("wfc-000123", { status: "rated" });
+  const { app, store } = await createRatingApp(() => RATED);
   store.findStandings = () => Promise.reject(new Error("Connection is closed."));
-
-  const read = await app.inject({ url: `${BASE}/matches/wfc-000123`, headers: AUTH });
-  assert.equal(read.statusCode, 200);
-  const body = read.json<{ report: { status: string }; standings: unknown }>();
+  const answer = await app.inject({ method: "POST", url: `${BASE}/matches`, headers: AUTH, payload: REPORT });
+  assert.equal(answer.statusCode, 201);
+  const body = answer.json<{ report: { status: string }; standings: unknown }>();
   assert.equal(body.report.status, "rated");
   assert.equal(body.standings, null);
   await app.close();
 });
 
-test("a report futbot has not rated within the wait is answered pending; one it rejects carries no standings", async () => {
-  const { app, store } = await createSettlingApp(300);
-  const late = await app.inject({ method: "POST", url: `${BASE}/matches`, headers: AUTH, payload: REPORT });
-  assert.equal(late.statusCode, 201);
-  assert.deepEqual(late.json<{ report: { status: string }; standings: unknown }>().report.status, "pending");
-  assert.equal(late.json<{ standings: unknown }>().standings, null);
+test("a report that cannot be rated yet is answered pending; one that never counts, rejected with its reason", async () => {
+  const waiting = await createRatingApp(() => WAITING);
+  const pending = await waiting.app.inject({ method: "POST", url: `${BASE}/matches`, headers: AUTH, payload: REPORT });
+  assert.equal(pending.statusCode, 201);
+  assert.equal(pending.json<{ report: { status: string } }>().report.status, "pending");
+  assert.equal(pending.json<{ standings: unknown }>().standings, null);
+  await waiting.app.close();
 
-  store.settle("wfc-000123", { status: "rejected", rejectReason: "season_closed" });
-  const read = await app.inject({ url: `${BASE}/matches/wfc-000123`, headers: AUTH });
-  const body = read.json<{ report: { status: string; reject_reason: string }; standings: unknown }>();
+  const invalidated: (readonly string[])[] = [];
+  const closed = await createRatingApp(() => ({ status: "rejected", reason: "season_closed" }), invalidated);
+  const rejected = await closed.app.inject({ method: "POST", url: `${BASE}/matches`, headers: AUTH, payload: REPORT });
+  const body = rejected.json<{ report: { status: string; reject_reason: string }; standings: unknown }>();
   assert.equal(body.report.status, "rejected");
   assert.equal(body.report.reject_reason, "season_closed");
   assert.equal(body.standings, null);
+  assert.deepEqual(invalidated, [], "a rejection changes no list");
+  await closed.app.close();
+});
+
+test("a rating that fails leaves the report stored and pending: the answer is 201, not an error", async () => {
+  const lines: string[] = [];
+  const { app } = await createRatingApp(() => {
+    throw new Error("Connection is closed.");
+  });
+  const answer = await app.inject({ method: "POST", url: `${BASE}/matches`, headers: AUTH, payload: REPORT });
+  assert.equal(answer.statusCode, 201);
+  assert.equal(answer.json<{ report: { status: string } }>().report.status, "pending");
+  assert.deepEqual(lines, []);
   await app.close();
 });
 
@@ -590,7 +574,7 @@ test("the login gives a player's Discord account its profile: created once (201)
       stats_hidden: false,
       msc_1v1: {
         season: { id: 3, name: "Dusk Season 2026", ends_at: "2026-12-02T08:00:00.000Z" },
-        elo: 500,
+        elo: 1000,
         rank: { number: 0, name: "Unranked" },
         placement: { played: 0, required: 5, complete: false },
         wins: 0,

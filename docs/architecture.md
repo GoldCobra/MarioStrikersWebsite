@@ -229,9 +229,8 @@ statement slower than 500 ms logged). Each module keeps its SQL in `repository.t
 
 Public leaderboard, player-list, club-list, season and season-rewards responses come from a
 cache in memory that is refreshed in the background (`cache/public-data-cache.ts`)
-and read again at start. A Recharged answer that shows a report just rated reloads the MSC
-1v1 ladder and the player list at once (`RECHARGED_RATING_DATASET_KEYS`), and the MSC 1v1
-ladder is sent `no-cache` (ADR 0016). Club logos given as a link are cached under
+and read again at start. Each Recharged rating reloads the MSC 1v1 ladder and the player list
+at once (`RECHARGED_RATING_DATASET_KEYS`), and the MSC 1v1 ladder is sent `no-cache` (ADR 0019). Club logos given as a link are cached under
 `.cache/club-logos` in the API's working directory (`apps/api/.cache/` locally,
 `/app/.cache` in the container, a named Docker volume in production); they are
 runtime data, not source data. Account/profile responses use `no-store`. Season
@@ -402,7 +401,9 @@ The Recharged API ([ADR 0016](adr/0016-recharged-api-with-keys.md); the contract
 [recharged-api.md](recharged-api.md)) serves the Recharged WFC server under `/api/recharged/v1/`, only
 with a key whose SHA-256 is in `RECHARGED_API_KEYS` (without one the routes do not exist): a player's
 title and MSC 1v1 rating by Discord id, the titles they can pick in Recharged, the rank ladder, and match
-reports, stored in `rocci121_toby.ExternalMatchReport` and rated by futbot as rated MSC 1v1 matches. Its login
+reports, stored in `rocci121_toby.ExternalMatchReport` and rated in the same request as rated MSC 1v1 matches
+([ADR 0019](adr/0019-website-rates-recharged-reports.md): `modules/competitive/`, futbot's rating rules with the MSC
+1v1 placement, one transaction; `modules/recharged/rater.ts` rates later what had to wait). Its login
 (`POST /players`, only with `RECHARGED_DISCORD_CLIENT_IDS`; `modules/recharged/login.ts`) takes a player's
 Discord access token, asks Discord whose it is and which application issued it
 (`readDiscordAuthorization` in `auth/discord-oauth.ts`), and gives that account its profile through
@@ -503,7 +504,7 @@ All endpoints below use the same origin as the website.
 | GET | `/api/recharged/v1/players/:discordId/titles` | Recharged key only: the titles the player can pick in Recharged and the selected one |
 | PUT | `/api/recharged/v1/players/title` | Recharged key only, with `RECHARGED_DISCORD_CLIENT_IDS`: a player's Discord access token and title code in, the title set in Recharged and on the website, the player out |
 | GET | `/api/recharged/v1/ranks` | Recharged key only: the rank ladder, the starting ELO and the placement matches |
-| POST | `/api/recharged/v1/matches` | Recharged key only: store a match report (JSON), once per match id; waits up to `RECHARGED_REPORT_WAIT_MS` for futbot's rating and answers with both players' standings |
+| POST | `/api/recharged/v1/matches` | Recharged key only: store a match report (JSON, goals optional), once per match id, rate it in the same request and answer with both players' standings |
 | GET | `/api/recharged/v1/matches/:matchId` | Recharged key only: a stored report, its status (pending, rated, rejected), the reason for a rejection and, once rated, both players' standings |
 | GET | `/api/health` | Service health |
 

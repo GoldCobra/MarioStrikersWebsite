@@ -2,22 +2,31 @@
 
 The API the Recharged WFC server uses for MSC rated on mariostrikers.gg: a
 player's title, rating and rank, the titles they can pick, the rank ladder, and
-match results ([ADR 0016](adr/0016-recharged-api-with-keys.md)).
+match results ([ADR 0016](adr/0016-recharged-api-with-keys.md),
+[ADR 0019](adr/0019-website-rates-recharged-reports.md)).
 
-**Rating:** a report is normally rated about a second after it arrives (right
-at a season's start it waits until the new season is activated, with its reset
-of the Discord rank roles, a few minutes at most): it becomes
+**Rating:** a report is rated in the same request that delivers it: it becomes
 a rated MSC 1v1 match of the season in which it was played (ELO, placement,
-rank, wins and losses). The answer to `POST /matches` waits for that and
-carries both players' new rating, so the game can show it when the match
-ends; `GET /players` shows the same.
+rank, wins and losses), and the answer to `POST /matches` carries both
+players' new rating, so the game can show it when the match ends;
+`GET /players` shows the same. Only in rare cases does a report stay `pending`
+for a short while and get rated as soon as it can be: right at a season's start
+until the new season is activated (a minute at most), while a player has no
+profile yet, or during a short database problem.
+
+**Placement (MSC 1v1):** a new player starts unranked at 1000 ELO, the middle of
+the ladder. The first placement match moves the rating the most, each one less
+(K 200, 175, 150, 125, 100), and placement alone reaches at most 1500
+(Diamond I). After the 5th match the player has a rank, and every match moves
+the rating by the normal K (64 below 1250, 52 below 1550, 40 below 1750, 32
+above).
 
 ## Access
 
 - Base URL: `https://mariostrikers.gg/api/recharged/v1` (HTTPS only).
 - Every request sends the key: `Authorization: Bearer <key>` (`rch_live_…`).
-  Everything it sends is real: a report is rated about a second after it
-  arrives.
+  Everything it sends is real: a report is rated in the request that delivers
+  it.
 - Keep the key on the Recharged server only: never in the game client, a
   repository or a log. A key that may have leaked is replaced on request; the
   new key works alongside the old one until the old one is removed.
@@ -224,7 +233,7 @@ The rank ladder.
 
 ```json
 {
-  "default_elo": 500,
+  "default_elo": 1000,
   "placement_matches": 5,
   "ranks": [
     { "number": 0, "name": "Unranked", "tier": "Unranked", "min_elo": 500 },
@@ -236,6 +245,8 @@ The rank ladder.
 ```
 
 The example is shortened; the answer lists every rank from 0 to 19.
+`default_elo` is where a new MSC 1v1 player starts; rank 0's `min_elo` is the
+floor no rating falls below.
 
 ## POST /matches
 
@@ -259,10 +270,12 @@ Content-Type: application/json
 | --- | --- |
 | `match_id` | Your id of the match: 1 to 64 letters, digits or `. _ : -`, starting with a letter or digit; exact (case-sensitive) |
 | `played_at` | When the match ended: ISO 8601 with seconds and an offset (`Z` or `+02:00`); at most 5 minutes ahead of our clock and 30 days back; stored in whole seconds |
-| `player1`, `player2` | `discord_id`: the player's Discord id as a string of 15 to 20 digits; `score`: the games the player won, a whole number 0 to 99 (RANKED is one game: 1 and 0). Two different players, never a draw |
+| `player1`, `player2` | `discord_id`: the player's Discord id as a string of 15 to 20 digits; `score`: the games the player won, a whole number 0 to 99 (RANKED is one game: 1 and 0); `goals` (optional, for both players or neither): the goals the player scored, a whole number 0 to 99; in a one-game match the winner scored more. Two different players, never a draw |
 
-The report is normally rated about a second after it arrives. The answer waits for
-that, up to 5 seconds, and then carries the result:
+Please send `goals`: a win without a goal against (10-0) counts toward the
+season award Sweep Specialist, which MSC has only by goals.
+
+The report is rated in the same request, and the answer carries the result:
 
 ```json
 {
@@ -275,8 +288,8 @@ that, up to 5 seconds, and then carries the result:
     "received_at": "2026-11-27T18:04:12.532Z",
     "processed_at": "2026-11-27T18:04:13.104Z",
     "reject_reason": null,
-    "player1": { "discord_id": "195905866527014912", "score": 1 },
-    "player2": { "discord_id": "329703291980087296", "score": 0 }
+    "player1": { "discord_id": "195905866527014912", "score": 1, "goals": 10 },
+    "player2": { "discord_id": "329703291980087296", "score": 0, "goals": 7 }
   },
   "standings": {
     "player1": {
@@ -289,20 +302,20 @@ that, up to 5 seconds, and then carries the result:
         "stats_hidden": false,
         "msc_1v1": {
           "season": { "id": 4, "name": "Chill Season 2026", "ends_at": "2027-03-03T08:00:00.000Z" },
-          "elo": 550,
+          "elo": 1100,
           "rank": { "number": 0, "name": "Unranked" },
           "placement": { "played": 1, "required": 5, "complete": false },
           "wins": 1,
           "losses": 0
         }
       },
-      "elo_before": 500,
-      "elo_change": 50
+      "elo_before": 1000,
+      "elo_change": 100
     },
     "player2": {
       "player": { "discord_id": "329703291980087296", "player_id": 2441, "...": "as above" },
-      "elo_before": 500,
-      "elo_change": -50
+      "elo_before": 1000,
+      "elo_change": -100
     }
   }
 }
@@ -313,8 +326,8 @@ that, up to 5 seconds, and then carries the result:
   repeated safely, for example after a timeout. The same `match_id` with
   other values is refused with `409`.
 - `status` is `rated` (the match counts), `rejected` (it does not, see
-  below), or still `pending` when the rating took longer than the wait:
-  then `standings` is `null`; read the report again with `GET /matches`.
+  below), or in the rare cases above `pending`: then `standings` is `null`;
+  read the report again with `GET /matches` a little later.
 - `standings` is set only for a `rated` report, and is `null` there too in the
   rare case it could not be read: then read `GET /matches` again. Each side's
   `player` is
@@ -339,8 +352,8 @@ report. `environment` is always `live`.
 
 ## GET /matches/{match_id}
 
-A stored report, as `POST /matches` answers it (without `created`, and
-without waiting): `standings` once it is rated.
+A stored report, as `POST /matches` answers it (without `created`):
+`standings` once it is rated.
 
 ## Without a key
 

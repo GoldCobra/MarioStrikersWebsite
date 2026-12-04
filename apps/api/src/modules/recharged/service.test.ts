@@ -9,10 +9,7 @@ import {
   decideTitlePick,
   parseMatchReport,
   rechargedTitleChoice,
-  createRatingRefresher,
-  isFreshlyRated,
   rechargedTitles,
-  settleReport,
   submitMatchReport,
   titleCodeOf,
   toMatchResponse,
@@ -106,8 +103,8 @@ test("a valid report is read with its time in whole UTC seconds", () => {
   assert.deepEqual(report, {
     matchId: "wfc-2026-11-27:000123",
     playedAt: new Date("2026-11-27T17:54:11.000Z"),
-    player1: { discordId: ALICE, score: 2 },
-    player2: { discordId: BOB, score: 1 },
+    player1: { discordId: ALICE, score: 2, goals: null },
+    player2: { discordId: BOB, score: 1, goals: null },
   });
   const offset = parseMatchReport({ ...VALID, played_at: "2026-11-27T19:54:11+02:00" }, NOW);
   assert.equal(offset.playedAt.toISOString(), "2026-11-27T17:54:11.000Z");
@@ -181,6 +178,42 @@ test("every rule of a report has its own message", () => {
   assert.ok(parseMatchReport({ ...VALID, player1: { discord_id: ALICE, score: 99 } }, NOW));
 });
 
+test("goals are optional, for both players or neither; in one game the winner scored more", () => {
+  const ranked = (goals1: unknown, goals2: unknown) => ({
+    ...VALID,
+    player1: { discord_id: ALICE, score: 1, goals: goals1 },
+    player2: { discord_id: BOB, score: 0, goals: goals2 },
+  });
+  const shutout = parseMatchReport(ranked(10, 0), NOW);
+  assert.deepEqual([shutout.player1.goals, shutout.player2.goals], [10, 0]);
+  assert.deepEqual(parseMatchReport(ranked(null, null), NOW).player1.goals, null);
+  assert.equal(
+    badRequestMessage(() => parseMatchReport(ranked(10, undefined), NOW)),
+    "Send goals for both players or for neither.",
+  );
+  assert.equal(
+    badRequestMessage(() => parseMatchReport(ranked(3, 10), NOW)),
+    "The winner of a one-game match must have scored more goals.",
+  );
+  assert.equal(
+    badRequestMessage(() => parseMatchReport(ranked(10, 10), NOW)),
+    "The winner of a one-game match must have scored more goals.",
+  );
+  for (const goals of [-1, 100, 2.5, "10"]) {
+    assert.equal(
+      badRequestMessage(() => parseMatchReport(ranked(goals, 0), NOW)),
+      "player1.goals must be a whole number from 0 to 99.",
+    );
+  }
+  // Over several games the goals need not follow the games.
+  assert.ok(
+    parseMatchReport(
+      { ...VALID, player1: { ...VALID.player1, goals: 12 }, player2: { ...VALID.player2, goals: 15 } },
+      NOW,
+    ),
+  );
+});
+
 test("a report is stored once: the same again is answered with it, other values with 409", async () => {
   const store = createMemoryRechargedStore({ players: () => null, ranks: LADDER, now: () => NOW });
   const first = await submitMatchReport(store, VALID, NOW);
@@ -196,6 +229,7 @@ test("a report is stored once: the same again is answered with it, other values 
     { ...VALID, played_at: "2026-11-27T17:54:12Z" },
     { ...VALID, player1: { discord_id: ALICE, score: 3 } },
     { ...VALID, player1: VALID.player2, player2: VALID.player1 },
+    { ...VALID, player1: { ...VALID.player1, goals: 10 }, player2: { ...VALID.player2, goals: 3 } },
   ]) {
     await assert.rejects(submitMatchReport(store, changed, NOW), (error: unknown) => {
       assert.ok(error instanceof HttpError);
@@ -246,11 +280,11 @@ test("a player's MSC 1v1 rating of the season, and the profile's placement rule"
   });
 });
 
-test("a player without a rating this season stands at rank 0, hidden statistics stay hidden", () => {
+test("a player without a rating this season is unranked at the MSC placement start, hidden statistics stay hidden", () => {
   const fresh = toPlayerResponse(BOB, player({ rating: null })).player as Record<string, unknown>;
   assert.deepEqual(fresh.msc_1v1, {
     season: { id: 3, name: "Dusk Season 2026", ends_at: "2026-12-02T08:00:00.000Z" },
-    elo: 500,
+    elo: 1000,
     rank: { number: 0, name: "Unranked" },
     placement: { played: 0, required: 5, complete: false },
     wins: 0,
@@ -443,7 +477,7 @@ test("with the fixtures' slots, a pick compares with the website's title and set
 
 test("the ladder, and a report, as the routes answer them", () => {
   assert.deepEqual(toRanksResponse(LADDER), {
-    default_elo: 500,
+    default_elo: 1000,
     placement_matches: 5,
     ranks: [
       { number: 0, name: "Unranked", tier: "Unranked", min_elo: 500 },
@@ -456,6 +490,7 @@ test("the ladder, and a report, as the routes answer them", () => {
   const report = parseMatchReport(VALID, NOW);
   const pending = {
     ...report,
+    id: 1,
     status: "pending" as const,
     receivedAt: new Date(NOW),
     processedAt: null,
@@ -470,8 +505,8 @@ test("the ladder, and a report, as the routes answer them", () => {
     received_at: "2026-11-27T18:00:00.000Z",
     processed_at: null,
     reject_reason: null,
-    player1: { discord_id: ALICE, score: 2 },
-    player2: { discord_id: BOB, score: 1 },
+    player1: { discord_id: ALICE, score: 2, goals: null },
+    player2: { discord_id: BOB, score: 1, goals: null },
   });
   const processedAt = new Date(NOW + 61_000);
   const rejected = toReportResponse({ ...pending, status: "rejected", processedAt, rejectReason: "player_not_found" });
@@ -484,68 +519,11 @@ test("the ladder, and a report, as the routes answer them", () => {
   );
 });
 
-test("a report's answer waits for futbot's rating, looking again at each poll, until its deadline", async () => {
-  const report = parseMatchReport(VALID, NOW);
-  const pending: StoredMatchReport = {
-    ...report,
-    status: "pending",
-    receivedAt: new Date(NOW),
-    processedAt: null,
-    rejectReason: null,
-    ratedMatchId: null,
-  };
-  const rated: StoredMatchReport = { ...pending, status: "rated", processedAt: new Date(NOW + 900), ratedMatchId: 9 };
-  const clock = { now: 0 };
-  const slept: number[] = [];
-  const options = (waitMs: number, readMs = 0) => ({
-    waitMs,
-    pollMs: 200,
-    now: () => clock.now,
-    sleep: (ms: number) => {
-      slept.push(ms);
-      clock.now += ms + readMs;
-      return Promise.resolve();
-    },
-  });
-
-  let reads = 0;
-  const ratedOnThirdRead = {
-    findReport: () => {
-      reads += 1;
-      return Promise.resolve(reads >= 3 ? rated : pending);
-    },
-  };
-  assert.equal(await settleReport(ratedOnThirdRead, pending, options(5000)), rated);
-  assert.deepEqual(slept, [200, 200, 200]);
-
-  slept.length = 0;
-  clock.now = 0;
-  const neverRated = { findReport: () => Promise.resolve(pending) };
-  assert.equal(await settleReport(neverRated, pending, options(1000)), pending);
-  assert.equal(slept.length, 5);
-
-  slept.length = 0;
-  clock.now = 0;
-  assert.equal(await settleReport(neverRated, pending, options(1000, 300)), pending);
-  assert.equal(slept.length, 2, "slow reads use up the same deadline");
-
-  slept.length = 0;
-  assert.equal(await settleReport(neverRated, rated, options(5000)), rated, "settled: no wait");
-  assert.equal(await settleReport(neverRated, pending, options(0)), pending, "no wait");
-  assert.deepEqual(slept, []);
-
-  clock.now = 0;
-  const failing = { findReport: () => Promise.reject(new Error("Connection is closed.")) };
-  assert.equal(await settleReport(failing, pending, options(5000)), pending, "a failed look answers the stored report");
-  const failures: unknown[] = [];
-  await settleReport(failing, pending, { ...options(5000), onLookFailed: (error) => failures.push(error) });
-  assert.equal(failures.length, 1, "the failed look is reported once");
-});
-
 test("a rated report's answer carries both players as GET /players sends them, with the match's ELO change", () => {
   const report = parseMatchReport(VALID, NOW);
   const rated: StoredMatchReport = {
     ...report,
+    id: 1,
     status: "rated",
     receivedAt: new Date(NOW),
     processedAt: new Date(NOW + 900),
@@ -591,75 +569,49 @@ test("a rated report's answer carries both players as GET /players sends them, w
   }
 });
 
-test("a report counts as freshly rated for a minute after futbot rated it", () => {
-  const report = parseMatchReport(VALID, NOW);
-  const rated: StoredMatchReport = {
-    ...report,
-    status: "rated",
-    receivedAt: new Date(NOW),
-    processedAt: new Date(NOW),
-    rejectReason: null,
-    ratedMatchId: 9,
-  };
-  assert.equal(isFreshlyRated(rated, NOW + 60_000), true);
-  assert.equal(isFreshlyRated(rated, NOW + 60_001), false);
-  assert.equal(isFreshlyRated({ ...rated, status: "rejected" }, NOW), false);
-  assert.equal(isFreshlyRated({ ...rated, status: "pending", processedAt: null }, NOW), false);
-});
-
-test("the lists reload once per freshly rated report, however often it is read", () => {
-  const report = parseMatchReport(VALID, NOW);
-  const rated: StoredMatchReport = {
-    ...report,
-    status: "rated",
-    receivedAt: new Date(NOW),
-    processedAt: new Date(NOW),
-    rejectReason: null,
-    ratedMatchId: 9,
-  };
-  const clock = { now: NOW };
-  let reloads = 0;
-  const refresh = createRatingRefresher(
-    () => {
-      reloads += 1;
-    },
-    () => clock.now,
-  );
-
-  refresh({ ...rated, status: "pending", processedAt: null });
-  assert.equal(reloads, 0, "pending: nothing changed yet");
-  for (let read = 0; read < 30; read += 1) {
-    clock.now = NOW + read * 2000;
-    refresh(rated);
-  }
-  assert.equal(reloads, 1, "thirty reads of one rated report reload once");
-  refresh({ ...rated, matchId: "wfc-other" });
-  assert.equal(reloads, 2, "another rated report reloads again");
-  clock.now = NOW + 61_000;
-  refresh(rated);
-  assert.equal(reloads, 2, "a rating older than a minute is in the lists already");
-});
-
-test("the memory store settles a report as futbot would, once", async () => {
+test("the memory store rates a report by the competitive rules, once", async () => {
   const store = createMemoryRechargedStore({
     players: (discordId) => (discordId === ALICE ? player() : null),
     ranks: LADDER,
     now: () => NOW,
   });
   const { report } = await submitMatchReport(store, VALID, NOW);
-  assert.equal(store.settle("unknown", { status: "rated" }), false);
-  assert.equal(
-    store.settle(report.matchId, { status: "rated", changes: { player1: { eloBefore: 500, eloAfter: 550 } } }),
-    true,
-  );
-  assert.equal(store.settle(report.matchId, { status: "rejected", rejectReason: "season_closed" }), false);
-  const settled = await store.findReport(report.matchId);
-  assert.equal(settled?.status, "rated");
-  assert.equal(settled.ratedMatchId, 1);
-  assert.deepEqual(await store.findStandings(settled), {
-    player1: { discordId: ALICE, record: player(), change: { eloBefore: 500, eloAfter: 550 } },
-    player2: { discordId: BOB, record: null, change: null },
+  assert.deepEqual(await store.pendingReportIds(), [report.id]);
+  assert.deepEqual(await store.rateReport(report.id), { status: "rated", ratedMatchId: 1 });
+  assert.deepEqual(await store.rateReport(report.id), { status: "closed" }, "rated once");
+  assert.deepEqual(await store.pendingReportIds(), []);
+  const rated = await store.findReport(report.matchId);
+  assert.equal(rated?.status, "rated");
+  const standings = await store.findStandings(rated);
+  const [alice, newcomer] = [standings.player1.change, standings.player2.change];
+  assert.ok(alice && newcomer);
+  // Alice (812.4567, placed) beats a new player, who starts at the MSC placement start.
+  assert.equal(alice.eloBefore, 812.4567);
+  assert.ok(alice.eloAfter > 812.4567);
+  assert.equal(newcomer.eloBefore, 1000);
+  assert.ok(newcomer.eloAfter < 1000);
+});
+
+test("the memory store's rating can be decided: waiting stays pending, rejected closes", async () => {
+  const decisions = [
+    { status: "waiting", reason: "season_not_active_yet" },
+    { status: "rejected", reason: "season_closed" },
+  ] as const;
+  let call = 0;
+  const store = createMemoryRechargedStore({
+    players: () => null,
+    ranks: LADDER,
+    now: () => NOW,
+    rate: () => decisions[call++] ?? assert.fail("rated more than twice"),
   });
+  const { report } = await submitMatchReport(store, VALID, NOW);
+  assert.deepEqual(await store.rateReport(report.id), { status: "waiting", reason: "season_not_active_yet" });
+  assert.equal((await store.findReport(report.matchId))?.status, "pending");
+  assert.deepEqual(await store.rateReport(report.id), { status: "rejected", reason: "season_closed" });
+  const rejected = await store.findReport(report.matchId);
+  assert.equal(rejected?.status, "rejected");
+  assert.equal(rejected.rejectReason, "season_closed");
+  assert.deepEqual(await store.rateReport(999), { status: "closed" });
 });
 
 test("the memory store lists the ranks in order and finds players through its lookup", async () => {

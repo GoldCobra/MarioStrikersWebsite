@@ -299,7 +299,11 @@ export function createLiveDataSource(config: Config, log: Logger): DataSource {
     admin,
     playerAdmin,
     clubs,
-    recharged: createSqlRechargedStore(database, () => titleCatalog.get()),
+    recharged: createSqlRechargedStore(database, () => titleCatalog.get(), {
+      guildId: config.discord.guildId || null,
+      now: () => Date.now(),
+      log,
+    }),
     readDiscordAuthorization: (accessToken) =>
       readDiscordAuthorization(accessToken, { apiBase: config.discord.apiBase }),
     start() {
