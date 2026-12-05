@@ -233,7 +233,7 @@ export async function createRatedMatch(
     tx,
     partition,
     players.map((player) => player.playerId),
-    startRating(placementRulesFor(partition.gameId, partition.mode, partition.seasonId), thresholds),
+    startRating(placementRulesFor(partition.seasonId), thresholds),
     { numbers: true },
   );
   if (!matchNumber || !seasonMatchNumber) throw new Error(`${input.matchCode} got no match number`);

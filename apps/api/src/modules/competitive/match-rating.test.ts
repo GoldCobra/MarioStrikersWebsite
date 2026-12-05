@@ -160,10 +160,12 @@ test("a queue match is rated in the lock order, its rows written as futbot wrote
   assert.equal(outcome.match.seasonName, "Chill Season 2026");
 });
 
-test("a new player's rating row starts at the partition's start: 500, and 1000 in MSC 1v1 from season 4", async () => {
+test("a new player's rating row starts at the season's start: 1000 in every game from season 4, 500 before", async () => {
   for (const [match, start] of [
-    [MATCH, 500],
+    [MATCH, 1000],
     [{ ...MATCH, game_id: 1, game_code: "MSC" }, 1000],
+    [{ ...MATCH, game_id: 3, game_code: "MSBL", mode: "2v2" }, 1000],
+    [{ ...MATCH, season_id: 3 }, 500],
     [{ ...MATCH, game_id: 1, game_code: "MSC", season_id: 3 }, 500],
   ] as const) {
     const db = database({ match, ratings: [rating(11, newRatingRow(start)), rating(22, newRatingRow(start))] });

@@ -294,7 +294,7 @@ export function rateSides(
     })),
     winnerTeamNumber,
     thresholds,
-    placementRulesFor(partition.gameId, partition.mode, partition.seasonId),
+    placementRulesFor(partition.seasonId),
   );
   return entries.map(({ side, row }, index) => {
     const result = results[index];
@@ -534,7 +534,7 @@ export async function completeMatchInTransaction(
     tx,
     partition,
     sides.map((side) => side.playerId),
-    startRating(placementRulesFor(partition.gameId, partition.mode, partition.seasonId), thresholds),
+    startRating(placementRulesFor(partition.seasonId), thresholds),
     { numbers: false },
   );
   const rated = rateSides(sides, ratings, result.winnerTeamNumber, thresholds, partition);

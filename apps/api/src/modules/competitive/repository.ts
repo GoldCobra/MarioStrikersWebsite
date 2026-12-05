@@ -626,7 +626,7 @@ export async function rateReportInTransaction(
       : { attempt: { status: "waiting", reason: "profile_missing" }, mirror: null };
   }
   const seasonId = context.season.season_id;
-  const rules = placementRulesFor(MSC_GAME_ID, MODE, seasonId);
+  const rules = placementRulesFor(seasonId);
   const sides: readonly [Side, Side] = [
     { teamNumber: 1, playerId: player1.player_id, discordId: player1.discord_id, score: report.player1_score },
     { teamNumber: 2, playerId: player2.player_id, discordId: player2.discord_id, score: report.player2_score },

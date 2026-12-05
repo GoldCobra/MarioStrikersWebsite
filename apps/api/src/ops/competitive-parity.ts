@@ -84,7 +84,7 @@ function checkRows(rows: readonly ChangeRow[], thresholds: readonly RankThreshol
       opponentElo,
       row.outcome === "win",
       thresholds,
-      placementRulesFor(row.game_id, row.mode, row.season_id),
+      placementRulesFor(row.season_id),
     );
     const difference = Math.abs(result.eloAfter - row.elo_after);
     report.max_elo_difference = Math.max(report.max_elo_difference, rounded(difference));

@@ -939,7 +939,7 @@
               </h3>
               #text "\n    "
               <p>
-                #text "Your rating is your ELO. Everyone starts at 500. A win raises it and a loss lowers it, and beating a stronger player brings more."
+                #text "Your rating is your ELO. A new player starts at 1000. A win raises it and a loss lowers it, and beating a stronger player brings more."
               </p>
               #text "\n    "
               <p>

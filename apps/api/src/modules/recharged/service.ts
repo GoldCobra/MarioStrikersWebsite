@@ -7,9 +7,8 @@
 
 import { HttpError, badRequest } from "../../http/errors.ts";
 import {
-  MSC_GAME_ID,
+  CURRENT_PLACEMENT_FIRST_SEASON_ID,
   PLACEMENT_MATCHES,
-  RECHARGED_FIRST_SEASON_ID,
   placementRulesFor,
   rateOneVOne,
   startRating,
@@ -276,11 +275,11 @@ function toIso(date: Date | null): string | null {
 }
 
 /**
- * A season's MSC 1v1 placement rules, as the rating applies them (competitive/rating.ts); between two seasons the next
- * one's, a Recharged season.
+ * A season's placement rules, as the rating applies them (competitive/rating.ts); between two seasons the next one's,
+ * a season of the current placement.
  */
 function mscPlacementRules(seasonId: number | null): PlacementRules {
-  return placementRulesFor(MSC_GAME_ID, "1v1", seasonId ?? RECHARGED_FIRST_SEASON_ID);
+  return placementRulesFor(seasonId ?? CURRENT_PLACEMENT_FIRST_SEASON_ID);
 }
 
 /** Where a new MSC 1v1 player starts in the season: its placement start, else rank 0's minimum. */

@@ -20,6 +20,7 @@ import {
   nextPlacementPlayed,
   placementRulesFor,
   rankForElo,
+  type PlacementRules,
   type RankThreshold,
 } from "./rating.ts";
 import {
@@ -63,6 +64,8 @@ export interface PartitionInput {
   readonly matches: readonly CompletedMatch[];
   /** A completed season: the earned tiers are written too. */
   readonly writeFinalRewards: boolean;
+  /** The placement rules to replay with; the season's (placementRulesFor) when absent. */
+  readonly rules?: PlacementRules;
 }
 
 /** One rewritten change row (futbot's UPDATE of CompetitiveRatingChange by match and player). */
@@ -128,7 +131,7 @@ interface PlayerState {
 
 export function replayPartition(input: PartitionInput): PartitionReplay {
   const floor = defaultRating(input.thresholds);
-  const rules = placementRulesFor(input.gameId, input.mode, input.seasonId);
+  const rules = input.rules ?? placementRulesFor(input.seasonId);
   const startElo = rules.startElo ?? floor;
   const states = new Map<number, PlayerState>();
   const ensureState = (playerId: number, base?: StoredChange): PlayerState => {
