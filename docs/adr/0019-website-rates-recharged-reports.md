@@ -43,9 +43,10 @@ play through it.
 
   Chill itself starts at 1000 in every game: MSC's carried-over rows were
   removed at the switch and SMS's and MSBL's on 2026-12-05 (owner), and the
-  season's matches were re-rated from that start. From the next season on, a
-  player carried over keeps their ELO (the season's `SoftResetFactor`) and plays
-  their placement from it.
+  season's matches were re-rated from that start. From the next season on, the
+  ladder carries over as the season's `SoftResetFactor` sets it (floor + (ELO -
+  floor) x factor; 1.00 keeps every ELO): placed players stay placed, the others
+  play their placement from the carried ELO.
   The Recharged API takes a new player's ELO and `default_elo` from the same
   rule for the active season (`placementRulesFor`).
 - **One transaction** (`modules/competitive/repository.ts`) writes the rating:
