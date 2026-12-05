@@ -41,9 +41,11 @@ play through it.
   - placement K is 200, 175, 150, 125, 100 by the placement matches played;
   - placement alone never lifts a rating above 1500 (Diamond I).
 
-  The season's earlier matches were re-rated by these rules: MSC 1v1 at the
-  switch, SMS 1v1 on 2026-12-05. A player carried over from the season before
-  keeps their ELO and plays their placement from it.
+  Chill itself starts at 1000 in every game: MSC's carried-over rows were
+  removed at the switch and SMS's and MSBL's on 2026-12-05 (owner), and the
+  season's matches were re-rated from that start. From the next season on, a
+  player carried over keeps their ELO (the season's `SoftResetFactor`) and plays
+  their placement from it.
   The Recharged API takes a new player's ELO and `default_elo` from the same
   rule for the active season (`placementRulesFor`).
 - **One transaction** (`modules/competitive/repository.ts`) writes the rating:
