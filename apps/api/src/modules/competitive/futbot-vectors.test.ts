@@ -1,12 +1,24 @@
 // The engine against futbot's own numbers (futbot-vectors.json, recorded from futbot's CompetitiveRatingDao before its
 // copy of the rules was removed, docs/adr/0020): the live rating of a match and the replay of a partition must give
-// every value to the last bit, so ratings futbot wrote and ratings this engine writes stay one chain.
+// every value to the last bit, so ratings futbot wrote and ratings this engine writes stay one chain. The vectors were
+// recorded under futbot's placement rules, so they are replayed with those (futbotPlacement), not with the season's:
+// since 2026-12-05 every game and mode of Chill 2026 places like MSC 1v1 (placementRulesFor).
 
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { newPlayerRating, placementRulesFor, rateTeams, startRating, type PlayerRating } from "./rating.ts";
+import {
+  CURRENT_PLACEMENT,
+  MSC_GAME_ID,
+  RECHARGED_FIRST_SEASON_ID,
+  STANDARD_PLACEMENT,
+  newPlayerRating,
+  rateTeams,
+  startRating,
+  type PlacementRules,
+  type PlayerRating,
+} from "./rating.ts";
 import { replayPartition, type CompletedMatch, type StoredChange } from "./replay.ts";
 import {
   advanceRewardProgress,
@@ -18,6 +30,13 @@ import {
 } from "./rewards.ts";
 
 type ProgressTuple = [string | null, number, string | null, number | null, number, number];
+
+/** futbot's getPlacementRules when the vectors were recorded (b885999): the current placement for MSC 1v1 only. */
+function futbotPlacement(game: number, mode: string, season: number): PlacementRules {
+  return game === MSC_GAME_ID && mode === "1v1" && season >= RECHARGED_FIRST_SEASON_ID
+    ? CURRENT_PLACEMENT
+    : STANDARD_PLACEMENT;
+}
 
 interface Vectors {
   readonly thresholds: [number, number, string][];
@@ -98,6 +117,7 @@ test("a partition replays to futbot's rebuild, value for value", () => {
         changes,
         matches,
         writeFinalRewards,
+        rules: futbotPlacement(partition.game, partition.mode, partition.season),
       });
       const label = `${partition.name}${writeFinalRewards ? " (final rewards)" : ""}`;
       assert.deepEqual(
@@ -166,7 +186,7 @@ test("a match rates every player as futbot's live rating does, reward progress i
   assert.ok(vectors.live.length >= 150);
   for (const [index, match] of vectors.live.entries()) {
     const label = `${match.name} match ${String(index)}`;
-    const rules = placementRulesFor(match.game, match.mode, match.season);
+    const rules = futbotPlacement(match.game, match.mode, match.season);
     const players = match.players.map(([playerId, teamNumber, stored]) => {
       const rating: PlayerRating = stored
         ? {

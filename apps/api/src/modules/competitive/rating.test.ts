@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  MSC_ONE_V_ONE_PLACEMENT,
+  CURRENT_PLACEMENT,
   STANDARD_PLACEMENT,
   defaultRating,
   eloDelta,
@@ -161,21 +161,19 @@ test("the placement counter stops at five", () => {
   assert.equal(nextPlacementPlayed(254), 254);
 });
 
-test("MSC 1v1 placement from Chill 2026 starts at 1000; older seasons and other partitions at the default", () => {
-  assert.equal(placementRulesFor(1, "1v1", 4), MSC_ONE_V_ONE_PLACEMENT);
-  assert.equal(placementRulesFor(1, "1v1", 5), MSC_ONE_V_ONE_PLACEMENT);
-  assert.equal(placementRulesFor(1, "1v1", 3), STANDARD_PLACEMENT, "older MSC seasons keep their rules");
-  assert.equal(placementRulesFor(1, "2v2", 4), STANDARD_PLACEMENT);
-  assert.equal(placementRulesFor(2, "1v1", 4), STANDARD_PLACEMENT);
-  assert.equal(startRating(MSC_ONE_V_ONE_PLACEMENT, THRESHOLDS), 1000);
+test("placement from Chill 2026 starts at 1000 in every game and mode; older seasons at the default", () => {
+  assert.equal(placementRulesFor(4), CURRENT_PLACEMENT);
+  assert.equal(placementRulesFor(5), CURRENT_PLACEMENT);
+  assert.equal(placementRulesFor(3), STANDARD_PLACEMENT, "older seasons keep the rules they were rated with");
+  assert.equal(startRating(CURRENT_PLACEMENT, THRESHOLDS), 1000);
   assert.equal(startRating(STANDARD_PLACEMENT, THRESHOLDS), 500);
 });
 
-test("MSC 1v1 placement K falls from 200 to 100 over the five placement matches", () => {
-  assert.deepEqual([0, 1, 2, 3, 4].map(MSC_ONE_V_ONE_PLACEMENT.k), [200, 175, 150, 125, 100]);
-  const first = ratePlayer(newPlayerRating(1000), 1000, true, THRESHOLDS, MSC_ONE_V_ONE_PLACEMENT);
+test("placement K falls from 200 to 100 over the five placement matches", () => {
+  assert.deepEqual([0, 1, 2, 3, 4].map(CURRENT_PLACEMENT.k), [200, 175, 150, 125, 100]);
+  const first = ratePlayer(newPlayerRating(1000), 1000, true, THRESHOLDS, CURRENT_PLACEMENT);
   assert.equal(first.eloAfter, 1100);
-  const placed = ratePlayer(placed1000(), 1000, true, THRESHOLDS, MSC_ONE_V_ONE_PLACEMENT);
+  const placed = ratePlayer(placed1000(), 1000, true, THRESHOLDS, CURRENT_PLACEMENT);
   assert.equal(placed.eloAfter, 1000 + eloDelta(1000, 1000, true, false), "placed players use the normal K bands");
 });
 
@@ -186,7 +184,7 @@ function placed1000(): PlayerRating {
 function placement(results: readonly boolean[], opponentElo: number): PlayerRating {
   let rating = newPlayerRating(1000);
   for (const won of results) {
-    const result = ratePlayer(rating, opponentElo, won, THRESHOLDS, MSC_ONE_V_ONE_PLACEMENT);
+    const result = ratePlayer(rating, opponentElo, won, THRESHOLDS, CURRENT_PLACEMENT);
     rating = {
       elo: result.eloAfter,
       rankNumber: result.rankAfter,
@@ -199,7 +197,7 @@ function placement(results: readonly boolean[], opponentElo: number): PlayerRati
   return rating;
 }
 
-test("MSC 1v1 placement against equal opponents: 5/5 Platinum I, 0/5 Silver I", () => {
+test("placement against equal opponents: 5/5 Platinum I, 0/5 Silver I", () => {
   const perfect = placement([true, true, true, true, true], 1000);
   assert.equal(Math.round(perfect.elo), 1255);
   assert.equal(perfect.rankNumber, 10);
@@ -209,16 +207,16 @@ test("MSC 1v1 placement against equal opponents: 5/5 Platinum I, 0/5 Silver I", 
   assert.equal(winless.rankNumber, 4);
 });
 
-test("MSC 1v1 placement never lifts a rating above 1500, also against the strongest opponents", () => {
+test("placement never lifts a rating above 1500, also against the strongest opponents", () => {
   const perfect = placement([true, true, true, true, true], 2400);
   assert.equal(perfect.elo, 1500);
   assert.equal(perfect.rankNumber, 13, "Diamond I at most");
   const aboveCap: PlayerRating = { ...newPlayerRating(1000), elo: 1600, peakElo: 1600, placementPlayed: 2 };
-  assert.equal(ratePlayer(aboveCap, 1600, true, THRESHOLDS, MSC_ONE_V_ONE_PLACEMENT).eloAfter, 1600);
-  assert.ok(ratePlayer(aboveCap, 1600, false, THRESHOLDS, MSC_ONE_V_ONE_PLACEMENT).eloAfter < 1600);
+  assert.equal(ratePlayer(aboveCap, 1600, true, THRESHOLDS, CURRENT_PLACEMENT).eloAfter, 1600);
+  assert.ok(ratePlayer(aboveCap, 1600, false, THRESHOLDS, CURRENT_PLACEMENT).eloAfter < 1600);
   const placedHigh = { ...placed1000(), elo: 1490, peakElo: 1490 };
   assert.ok(
-    ratePlayer(placedHigh, 1490, true, THRESHOLDS, MSC_ONE_V_ONE_PLACEMENT).eloAfter > 1500,
+    ratePlayer(placedHigh, 1490, true, THRESHOLDS, CURRENT_PLACEMENT).eloAfter > 1500,
     "no cap after placement",
   );
 });

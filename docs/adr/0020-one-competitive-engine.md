@@ -33,7 +33,8 @@ and it must not become unstable, because many players depend on it.
   Each call carries the bearer `COMPETITIVE_INTERNAL_SECRET`. Without it the routes answer like unknown paths.
 - **futbot's numbers, to the last bit.** `futbot-vectors.json` holds results recorded from futbot's own code before
   its copy was removed: live ratings of generated matches and replays of generated partitions. The tests hold the
-  engine to them.
+  engine to them, under the placement rules futbot recorded them with (since 2026-12-05 every game and mode of Chill
+  2026 places like MSC 1v1, `placementRulesFor`).
 - **One transaction per write, in futbot's lock order.** The lock protocol:
   1. the app lock `competitive-season-transition`, shared by every rating and rollback;
   2. the subject row;

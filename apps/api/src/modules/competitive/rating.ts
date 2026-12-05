@@ -1,11 +1,10 @@
 // The competitive rating rules for one rated match: expected score, K-factor, the floor at the default rating,
-// placement, rank and peaks. They are futbot's rules number for number (src/utils/competitiveConstants.js and
-// CompetitiveRatingDao.recordMatchCompletion), because futbot's rollback rebuild recomputes every rating of a
-// season's partition with its own copy of them, also the ones this backend wrote: any difference would make a
-// player's ELO jump at the next rollback. One exception, decided by the owner on 2026-12-04 for Recharged: MSC 1v1
-// placement starts in the middle of the ladder and moves fast, like a modern ranked placement (PlacementRules below);
-// futbot applies the same rule to MSC 1v1. Pure functions: the repository loads the ratings and the rank thresholds
-// and writes what these return.
+// placement, rank and peaks, ported number for number from futbot (src/utils/competitiveConstants.js and
+// CompetitiveRatingDao.recordMatchCompletion), whose seasons up to Dusk 2026 they rate exactly as futbot did. The
+// website is the only engine since engine phase 2 (docs/adr/0020). From Chill Season 2026 on, placement starts in
+// the middle of the ladder and moves fast, like a modern ranked placement, in every game and mode (owner: MSC 1v1 on
+// 2026-12-04 for Recharged, SMS, MSBL and 2v2 alike on 2026-12-05; PlacementRules below). Pure functions: the
+// repository loads the ratings and the rank thresholds and writes what these return.
 
 /** futbot's PLACEMENT_GAMES_REQUIRED: rated matches of a season before a player has a rank. */
 export const PLACEMENT_MATCHES = 5;
@@ -44,30 +43,32 @@ export interface PlacementRules {
   readonly cap: number | null;
 }
 
-/** futbot's placement everywhere but MSC 1v1: start at the default rating (500), K 100, no cap. */
+/** futbot's placement, every game and mode up to Dusk Season 2026: start at the default rating (500), K 100, no cap. */
 export const STANDARD_PLACEMENT: PlacementRules = { startElo: null, k: () => K_PLACEMENT, cap: null };
 
 /**
- * MSC 1v1 from Chill Season 2026, the first Recharged season (owner, 2026-12-04): unranked starts in the middle of the
- * ladder (1000, Gold I) instead of its floor, the first placement match moves the most and each one less (K 200, 175,
- * 150, 125, 100), and placement alone reaches at most 1500 (Diamond I), never high Diamond or Master. 5/5 against equal
- * opponents places at Platinum I, 0/5 at Silver I. Older MSC seasons keep the rules they were rated with.
+ * Placement from Chill Season 2026 on, in every game and mode (owner: MSC 1v1 on 2026-12-04, SMS, MSBL and 2v2 on
+ * 2026-12-05): unranked starts in the middle of the ladder (1000, Gold I) instead of its floor, the first placement
+ * match moves the most and each one less (K 200, 175, 150, 125, 100), and placement alone reaches at most 1500
+ * (Diamond I), never high Diamond or Master. 5/5 against equal opponents places at Platinum I, 0/5 at Silver I. A
+ * player carried over from the season before keeps their ELO and plays their placement from it. Older seasons keep
+ * the rules they were rated with.
  */
-export const MSC_ONE_V_ONE_PLACEMENT: PlacementRules = {
+export const CURRENT_PLACEMENT: PlacementRules = {
   startElo: 1000,
   k: (placementBefore) => 200 - 25 * placementBefore,
   cap: 1500,
 };
 
 export const MSC_GAME_ID = 1;
-/** Chill Season 2026, the first season whose MSC 1v1 matches are Recharged RANKED matches (futbot's constant too). */
+/** Chill Season 2026, the first season whose MSC 1v1 matches are Recharged RANKED matches. */
 export const RECHARGED_FIRST_SEASON_ID = 4;
+/** Chill Season 2026, the first season that places by CURRENT_PLACEMENT, in every game and mode. */
+export const CURRENT_PLACEMENT_FIRST_SEASON_ID = 4;
 
-/** The placement rules of a season's partition, as futbot's getPlacementRules decides them. */
-export function placementRulesFor(gameId: number, modeCode: string, seasonId: number): PlacementRules {
-  return gameId === MSC_GAME_ID && modeCode === "1v1" && seasonId >= RECHARGED_FIRST_SEASON_ID
-    ? MSC_ONE_V_ONE_PLACEMENT
-    : STANDARD_PLACEMENT;
+/** The placement rules of a season: the same in every game and mode. */
+export function placementRulesFor(seasonId: number): PlacementRules {
+  return seasonId >= CURRENT_PLACEMENT_FIRST_SEASON_ID ? CURRENT_PLACEMENT : STANDARD_PLACEMENT;
 }
 
 export interface RankThreshold {

@@ -33,15 +33,17 @@ play through it.
   `npm run ops:competitive-parity` recomputes every stored change, each from its
   stored rating before the match and chained as futbot's rebuild replays a
   partition, and shows any difference.
-- **MSC 1v1 placement** (owner, 2026-12-04), in both copies, from Chill Season
-  2026 on (the first Recharged season; older MSC seasons keep the rules they were
-  rated with, also when a rollback rebuilds them):
+- **Placement from Chill Season 2026 on** (owner: MSC 1v1 on 2026-12-04; SMS,
+  MSBL and every 2v2 alike on 2026-12-05, in the one engine of ADR 0020); older
+  seasons keep the rules they were rated with, also when a rollback rebuilds them:
   - a new player starts at 1000, in the middle of the ladder, instead of on its
     floor;
   - placement K is 200, 175, 150, 125, 100 by the placement matches played;
   - placement alone never lifts a rating above 1500 (Diamond I).
 
-  The season's earlier MSC 1v1 matches were re-rated by these rules at the switch.
+  The season's earlier matches were re-rated by these rules: MSC 1v1 at the
+  switch, SMS 1v1 on 2026-12-05. A player carried over from the season before
+  keeps their ELO and plays their placement from it.
   The Recharged API takes a new player's ELO and `default_elo` from the same
   rule for the active season (`placementRulesFor`).
 - **One transaction** (`modules/competitive/repository.ts`) writes the rating:
