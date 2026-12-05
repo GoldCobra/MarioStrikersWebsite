@@ -21,6 +21,7 @@ test("the catalog holds the 63 titles of the title list, the 18 game variants of
     "legacy-rank": 5,
     free: 25,
     developer: 1,
+    "competitive-season": 3,
   });
   // The Free Titles of 2026-11-09: for everyone, after the 23 of the list.
   assert.deepEqual(
@@ -47,8 +48,25 @@ test("the catalog holds the 63 titles of the title list, the 18 game variants of
     ]),
     [["hot-friday-1-champion", "HOT FRIDAY #1 CHAMPION", "fixed-players", "hot-friday", "MSC", 9]],
   );
-  // The 18 game variants of 2026-10-02 and HOT FRIDAY #1 CHAMPION.
-  assert.equal(TITLE_CATALOG.filter((title) => title.gameCode).length, 19);
+  // FIRST EVER STRIKERS TITAN of 2026-12-06: one Competitive Season title per game, one SortOrder for all three.
+  assert.deepEqual(
+    TITLE_CATALOG.filter((title) => title.ruleKind === "first-titan").map((title) => [
+      title.code,
+      title.name,
+      title.category,
+      title.gameCode,
+      title.sortOrder,
+    ]),
+    TITLE_GAMES.map((game) => [
+      `first-ever-strikers-titan-${game.suffix}`,
+      "FIRST EVER STRIKERS TITAN",
+      "competitive-season",
+      game.code,
+      0,
+    ]),
+  );
+  // The 18 game variants of 2026-10-02, HOT FRIDAY #1 CHAMPION and the three FIRST EVER STRIKERS TITAN.
+  assert.equal(TITLE_CATALOG.filter((title) => title.gameCode).length, 22);
   assert.deepEqual(
     TITLE_CATEGORIES.map((category) => category.code),
     ["special-pre-2014", "developer", "msl", "competitive-season", "tournament", "legacy-rank", "free"],
@@ -110,6 +128,14 @@ test("every rule has the parameters its kind needs", () => {
       case "side-tournament-count":
         assert.ok(Number.isInteger(params.min) && Number(params.min) > 0, title.code);
         assert.equal(title.exclusiveGroup, undefined, title.code);
+        break;
+      case "first-titan":
+        assert.equal(title.category, "competitive-season", title.code);
+        assert.equal(title.ruleParams, undefined, title.code);
+        assert.ok(
+          TITLE_GAMES.some((game) => game.code === title.gameCode),
+          title.code,
+        );
         break;
       case "legacy-rank":
         assert.ok([1, 2, 3, 4, 5].includes(Number(params.tier)), title.code);

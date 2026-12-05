@@ -10,6 +10,9 @@
 //                             rank alone is not enough), awarded once the season is completed. A season that
 //                             ends with a Titan in a game gets its title "<SEASON> <YEAR> STRIKERS TITAN" for
 //                             that game created here.
+//   first-titan               the first player whose 1v1 rank reached Strikers Titan in the title's game, in the order
+//                             the rated matches were completed (a rolled-back match does not count). Only ever one:
+//                             once someone holds it, it awards nobody else, even if a rollback changes the history.
 //   msl-event                 {"names": [...]}: a template, never awarded itself. For every game in which a
 //                             completed tournament with exactly these names has a winner, its game variant
 //                             (code "<template>-<game>", RuleKind tournament-name) is created and awarded.
@@ -69,6 +72,14 @@ export interface TitanRow {
   readonly gameType: number;
 }
 
+/** Per game (CompetitiveGame.Id), the first completed 1v1 rated match after which a player's rank was Strikers Titan. */
+export interface FirstTitanRow {
+  readonly gameType: number;
+  readonly playerId: number;
+  readonly ratedMatchId: number;
+  readonly seasonId: number;
+}
+
 /** A stored legacy rank (PlayerStats.Rank or Rank2v2) and the legacy matches before the competitive start. */
 export interface LegacyRankRow {
   readonly playerId: number;
@@ -92,6 +103,7 @@ export interface TitleSources {
   readonly tournaments: readonly TournamentRow[];
   readonly seasons: readonly SeasonRow[];
   readonly titans: readonly TitanRow[];
+  readonly firstTitans: readonly FirstTitanRow[];
   /** Read by the full run only (ops:title-sync): legacy ranks no longer change. */
   readonly legacyRanks?: readonly LegacyRankRow[];
 }
@@ -307,6 +319,27 @@ export function planTitleAwards(sources: TitleSources): TitleAwardPlan {
       case "manual":
       case "season-titan":
         break;
+      case "first-titan": {
+        if (!game) {
+          note(`Title ${title.code}: a first Strikers Titan needs a game, so it awards nothing.`);
+          break;
+        }
+        if (sources.unlocks.some((unlock) => unlock.titleId === title.id)) break;
+        const first = sources.firstTitans.find((row) => row.gameType === game.gameType);
+        if (!first) break;
+        if (!sources.playerIds.has(first.playerId)) {
+          note(`Title ${title.code}: the first Strikers Titan ${first.playerId} is no player, so it awards nothing.`);
+          break;
+        }
+        const season = sources.seasons.find((row) => row.id === first.seasonId);
+        grant(
+          first.playerId,
+          title.code,
+          "SEASON",
+          `RatedMatch:${first.ratedMatchId} ${season?.displayName ?? `season ${first.seasonId}`}`,
+        );
+        break;
+      }
       case "fixed-players": {
         const players = Array.isArray(params.players) ? (params.players as unknown[]) : [];
         if (!players.length) {

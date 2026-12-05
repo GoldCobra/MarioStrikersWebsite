@@ -152,14 +152,19 @@ test("the sources are read in one batch; the legacy ranks only when asked for", 
             ],
             [{ Id: 2, SeasonNumber: 1, DisplayName: "Burst Season 2026", LifecycleStatus: "completed" }],
             [{ SeasonId: 2, PlayerId: 4, GameId: 3 }],
+            [{ GameId: 1, PlayerId: 4, RatedMatchId: 5123, SeasonId: 4 }],
           ],
         },
   );
   const daily = await readTitleSources(database, { legacy: false });
   assert.equal(database.statements.length, 1);
   const [batch] = database.statements;
-  assert.match(flat(batch?.text), /FROM rocci121_toby\.CompetitiveSeasonRewardEarned e WHERE e\.TierOrder = @p0;$/);
-  assert.deepEqual(batch?.values, [7]);
+  assert.match(flat(batch?.text), /FROM rocci121_toby\.CompetitiveSeasonRewardEarned e WHERE e\.TierOrder = @p0;/);
+  assert.match(
+    flat(batch?.text),
+    /PARTITION BY c\.GameId ORDER BY rm\.CompletedAtUtc, rm\.Id, c\.Id\) AS Position .* WHERE rm\.Status = 'completed' AND c\.ModeCode = '1v1' AND th\.Tier IN \(@p1, @p2\) \) ranked WHERE ranked\.Position = 1;$/,
+  );
+  assert.deepEqual(batch?.values, [7, "Titan", "Strikers Titan"]);
   assert.equal(daily.legacyRanks, undefined);
   assert.deepEqual(daily.tournaments, [
     {
@@ -176,6 +181,7 @@ test("the sources are read in one batch; the legacy ranks only when asked for", 
   assert.deepEqual([...daily.playerIds], [4]);
   assert.deepEqual([...daily.discordIds], [[4, "195905866527014912"]]);
   assert.deepEqual(daily.titans, [{ seasonId: 2, playerId: 4, gameType: 3 }]);
+  assert.deepEqual(daily.firstTitans, [{ gameType: 1, playerId: 4, ratedMatchId: 5123, seasonId: 4 }]);
 
   const full = await readTitleSources(database, { legacy: true });
   assert.deepEqual(full.legacyRanks, [

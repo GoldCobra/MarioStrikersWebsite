@@ -52,6 +52,7 @@ function handler(lastRun: Date | null): StatementHandler {
           ],
           [],
           [],
+          [],
         ],
       };
     }

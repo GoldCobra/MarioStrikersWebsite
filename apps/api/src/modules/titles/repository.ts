@@ -8,6 +8,7 @@ import type { Database, Queries, Row } from "../../db/database.ts";
 import { sql, t, type SqlValue, type Statement } from "../../db/sql.ts";
 import { toIsoDateOnly } from "../../lib/dates.ts";
 import { toPositiveIntId, toSafeCount } from "../../lib/numbers.ts";
+import { REWARD_TIERS } from "../competitive/rewards.ts";
 import type { CatalogTitle } from "./availability.ts";
 import type { TitleCategoryDefinition, TitleDefinition } from "./catalog.ts";
 import { titleGameCode } from "./games.ts";
@@ -21,6 +22,9 @@ import {
 
 /** dbo.CommandLog.Command of every applied sync run; the daily schedule reads the latest. */
 export const SYNC_LOG_COMMAND = "WebsiteTitleSync";
+
+/** The CompetitiveRankThreshold.Tier names of the Strikers Titan rank, as the season rewards count them. */
+const TITAN_THRESHOLD_TIERS = REWARD_TIERS.find((tier) => tier.order === TITAN_REWARD_TIER_ORDER)?.thresholdTiers ?? [];
 
 /** The catalog changes rarely (a new title, a season title); it is read again after five minutes. */
 const CATALOG_TTL_MS = 5 * 60 * 1000;
@@ -242,6 +246,13 @@ export interface TitanRecord extends Row {
   GameId: number;
 }
 
+export interface FirstTitanRecord extends Row {
+  GameId: number;
+  PlayerId: number;
+  RatedMatchId: number;
+  SeasonId: number;
+}
+
 /** A dbo.PlayerStats row with a legacy rank and the player's legacy matches in that game before the cutoff. */
 export interface LegacyRankRecord extends Row {
   Player: number;
@@ -310,7 +321,7 @@ async function readLegacyRanks(db: Queries): Promise<LegacyRankRow[]> {
 
 /** Everything the rules read, in one batch; the legacy ranks only when asked for (they no longer change). */
 export async function readTitleSources(db: Queries, options: { readonly legacy: boolean }): Promise<TitleSources> {
-  const [catalog, unlocks, players, tournaments, seasons, titans] = (await db.sets(sql`
+  const [catalog, unlocks, players, tournaments, seasons, titans, firstTitans] = (await db.sets(sql`
     ${CATALOG}
     SELECT u.PlayerId, u.TitleId FROM dbo.PlayerTitleUnlock u;
     SELECT p.ID, p.DiscordID FROM dbo.Player p;
@@ -318,7 +329,24 @@ export async function readTitleSources(db: Queries, options: { readonly legacy: 
     SELECT s.Id, s.SeasonNumber, s.DisplayName, s.LifecycleStatus FROM rocci121_toby.CompetitiveSeason s;
     SELECT DISTINCT e.SeasonId, e.PlayerId, e.GameId FROM rocci121_toby.CompetitiveSeasonRewardEarned e
     WHERE e.TierOrder = ${TITAN_REWARD_TIER_ORDER};
-  `)) as [CatalogRecord[], UnlockRecord[], PlayerRecord[], TournamentRecord[], SeasonRecord[], TitanRecord[]];
+    SELECT ranked.GameId, ranked.PlayerId, ranked.RatedMatchId, ranked.SeasonId FROM (
+      SELECT c.GameId, c.PlayerId, rm.Id AS RatedMatchId, rm.SeasonId,
+        ROW_NUMBER() OVER (PARTITION BY c.GameId ORDER BY rm.CompletedAtUtc, rm.Id, c.Id) AS Position
+      FROM rocci121_toby.CompetitiveRatingChange c
+      INNER JOIN rocci121_toby.RatedMatch rm ON rm.Id = c.RatedMatchId
+      INNER JOIN rocci121_toby.CompetitiveRankThreshold th ON th.RankNumber = c.RankAfter AND th.IsActive = 1
+      WHERE rm.Status = 'completed' AND c.ModeCode = '1v1' AND th.Tier IN (${sql.list([...TITAN_THRESHOLD_TIERS])})
+    ) ranked
+    WHERE ranked.Position = 1;
+  `)) as [
+    CatalogRecord[],
+    UnlockRecord[],
+    PlayerRecord[],
+    TournamentRecord[],
+    SeasonRecord[],
+    TitanRecord[],
+    FirstTitanRecord[],
+  ];
   return {
     catalog: catalog.map(toCatalogTitle),
     unlocks: unlocks.map((row) => ({ playerId: row.PlayerId, titleId: row.TitleId })),
@@ -332,6 +360,12 @@ export async function readTitleSources(db: Queries, options: { readonly legacy: 
       status: normalizeText(row.LifecycleStatus).toLowerCase(),
     })),
     titans: titans.map((row) => ({ seasonId: row.SeasonId, playerId: row.PlayerId, gameType: row.GameId })),
+    firstTitans: firstTitans.map((row) => ({
+      gameType: row.GameId,
+      playerId: row.PlayerId,
+      ratedMatchId: row.RatedMatchId,
+      seasonId: row.SeasonId,
+    })),
     ...(options.legacy ? { legacyRanks: await readLegacyRanks(db) } : {}),
   };
 }

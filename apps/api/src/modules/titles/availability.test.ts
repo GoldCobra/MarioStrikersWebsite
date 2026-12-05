@@ -364,9 +364,10 @@ test("every title has the look of its group: colour and glow are set once per lo
   assert.equal(looks["tournament-winner-msbl"], "tournament");
   assert.equal(looks["tournament-winner-green-sms"], "tournament-x5");
   assert.equal(looks["hot-friday-1-champion"], "hot-friday");
+  assert.equal(looks["first-ever-strikers-titan-msc"], "season");
   assert.equal(looks["legacy-megastriker"], "legacy");
-  // Every game variant keeps the look of the title it replaces.
-  for (const title of TITLE_CATALOG.filter((entry) => entry.gameCode)) {
+  // Every game variant keeps the look of the title it replaces (FIRST EVER STRIKERS TITAN replaces none).
+  for (const title of TITLE_CATALOG.filter((entry) => entry.gameCode && entry.ruleKind !== "first-titan")) {
     const base = title.code.replace(/-(?:msbl|msc|sms)$/, "");
     assert.equal(looks[title.code], looks[base], title.code);
   }
