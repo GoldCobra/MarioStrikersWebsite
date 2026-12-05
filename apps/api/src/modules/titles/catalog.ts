@@ -28,6 +28,7 @@ export type TitleRuleKind =
   | "manual"
   | "fixed-players"
   | "season-titan"
+  | "first-titan"
   | "msl-event"
   | "tournament-name"
   | "world-championship-count"
@@ -155,6 +156,9 @@ const fixedTo = (...players: readonly { readonly player_id: number; readonly dis
   ruleKind: "fixed-players",
   ruleParams: { players: players.map((player) => ({ ...player })) },
 });
+
+/** The first player whose 1v1 rank reached Strikers Titan in `game`; only ever one. */
+const firstTitan = (game: TitleGame): TitleRule => ({ ruleKind: "first-titan", gameCode: game.code });
 
 const legacyRank = (tier: number): TitleRule => ({
   ruleKind: "legacy-rank",
@@ -303,6 +307,15 @@ export const TITLE_CATALOG: readonly TitleDefinition[] = [
     ],
     9,
   ),
+  // FIRST EVER STRIKERS TITAN (owner, 2026-12-06): one per game, for the first player whose 1v1 rank reaches Strikers
+  // Titan. A Competitive Season title, so it has their red with glow. One SortOrder for all three: the game orders them.
+  ...TITLE_GAMES.map((game): TitleDefinition => ({
+    code: `first-ever-strikers-titan-${game.suffix}`,
+    name: "FIRST EVER STRIKERS TITAN",
+    category: TITLE_CATEGORY.season,
+    sortOrder: 0,
+    ...firstTitan(game),
+  })),
 ];
 
 /** The catalog as the database holds it after ops:player-titles (ids in list order), for fixtures and tests. */

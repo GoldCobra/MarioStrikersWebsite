@@ -109,6 +109,7 @@ function sources(overrides: Partial<TitleSources> = {}): TitleSources {
       { seasonId: 2, playerId: 7, gameType: 3 },
       { seasonId: 3, playerId: 8, gameType: 3 },
     ],
+    firstTitans: [],
     legacyRanks: [
       { playerId: 1, gameType: 3, mode: "1v1", rank: 13, matchesBefore: 50 },
       { playerId: 2, gameType: 2, mode: "1v1", rank: 5, matchesBefore: 20 },
@@ -405,6 +406,44 @@ test("season titles are made per game; a staff title without a game is used, a r
       g.includes("titan"),
     ),
   );
+});
+
+test("FIRST EVER STRIKERS TITAN goes to the first 1v1 Strikers Titan of its game, and only ever to one player", () => {
+  const firstOf = (plan: ReturnType<typeof planTitleAwards>): string[] =>
+    plan.grants
+      .filter((grant) => grant.titleCode.startsWith("first-ever-strikers-titan-"))
+      .map((grant) => `${grant.titleCode}:${grant.playerId}:${grant.sourceType}:${grant.sourceRef}`);
+
+  assert.deepEqual(firstOf(planTitleAwards(sources())), []);
+
+  const plan = planTitleAwards(
+    sources({
+      firstTitans: [
+        { gameType: 1, playerId: 6, ratedMatchId: 501, seasonId: 3 },
+        { gameType: 2, playerId: 999, ratedMatchId: 502, seasonId: 3 },
+        { gameType: 3, playerId: 4, ratedMatchId: 503, seasonId: 9 },
+      ],
+    }),
+  );
+  assert.deepEqual(firstOf(plan), [
+    "first-ever-strikers-titan-msbl:4:SEASON:RatedMatch:503 season 9",
+    "first-ever-strikers-titan-msc:6:SEASON:RatedMatch:501 Dusk Season 2026",
+  ]);
+  assert.ok(
+    plan.openPoints.includes(
+      "Title first-ever-strikers-titan-sms: the first Strikers Titan 999 is no player, so it awards nothing.",
+    ),
+  );
+  assert.ok(!plan.newTitles.some((title) => title.code.startsWith("first-ever")));
+
+  // Once someone holds it, a different first (a rollback changed the history) gets nothing.
+  const held = planTitleAwards(
+    sources({
+      firstTitans: [{ gameType: 1, playerId: 7, ratedMatchId: 600, seasonId: 3 }],
+      unlocks: [{ playerId: 6, titleId: id("first-ever-strikers-titan-msc") }],
+    }),
+  );
+  assert.deepEqual(firstOf(held), []);
 });
 
 test("an unknown game awards no variant and is reported", () => {
