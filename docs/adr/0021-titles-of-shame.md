@@ -17,7 +17,7 @@ with a deadline set there. Until it has passed, the player cannot change their t
   - their look is `shame` (`#8b5e34`, no glow).
 - **One row per player** in `dbo.PlayerShameTitle`, shaped like `dbo.PlayerActiveTitle`:
   - the row holds the title, the deadline (`LockedUntilUtc`), a reason, the moderator's Discord id and `AssignedAtUtc`;
-  - the one-off `ops:shame-title-schema` creates it;
+  - the one-off `ops:shame-title-schema` created it on 2026-12-06;
   - it shows in place of the player's own title everywhere: profile, popup, Discord card and Recharged;
   - the player's own selection (`PlayerActiveTitle`, `PlayerRechargedTitle`) stays as it is underneath.
 - **Locked until the deadline:**
@@ -47,4 +47,5 @@ with a deadline set there. Until it has passed, the player cannot change their t
 - After the deadline the title of shame is the selected title in Recharged although it is in no list.
 - A leaked key could force titles of shame. It can already rate matches, so the key stays the server's secret, and
   each change is logged with its moderator.
-- `ops:shame-title-schema` is deleted once applied ([ADR 0014](0014-data-access-on-the-local-database.md)).
+- `ops:shame-title-schema` ran on 2026-12-06 and is deleted, as one-off migrations are
+  ([ADR 0014](0014-data-access-on-the-local-database.md)).
