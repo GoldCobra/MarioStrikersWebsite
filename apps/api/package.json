@@ -17,7 +17,6 @@
     "ops:competitive-parity": "node src/ops/competitive-parity.ts",
     "ops:competitive-rebuild": "node src/ops/competitive-rebuild.ts",
     "ops:recharged-key": "node src/ops/recharged-key.ts",
-    "ops:shame-title-schema": "node src/ops/shame-title-schema.ts",
     "ops:title-sync": "node src/ops/sync-player-titles.ts",
     "ops:title-test-unlocks": "node src/ops/title-test-unlocks.ts",
     "ops:whr": "node src/ops/whr.ts",
