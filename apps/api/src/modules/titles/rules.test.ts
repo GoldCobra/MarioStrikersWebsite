@@ -341,6 +341,12 @@ test("templates and retired titles award nothing themselves; a retired variant s
   }
 });
 
+test("a title of shame is never awarded and is no open point: only moderators force it (docs/adr/0021)", () => {
+  const plan = planTitleAwards(sources());
+  assert.ok(!describe(plan).some((grant) => /^(skill-not-found|respect-level-0|allergic-to-fair-play):/.test(grant)));
+  assert.ok(!plan.openPoints.some((point) => /skill-not-found|respect-level-0|shame/.test(point)));
+});
+
 test("inactive titles, unknown rule kinds and broken parameters award nothing", () => {
   const catalog = CATALOG.map((title) => {
     if (title.code === "msl-2023-world-champion") return { ...title, isActive: false };

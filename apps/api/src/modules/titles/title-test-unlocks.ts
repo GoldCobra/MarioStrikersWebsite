@@ -3,7 +3,8 @@
 // fixed title, no stats, accolades or season rewards.
 //
 //   --player <id> --grant-all   every active title a player could select that they have not earned (every
-//                               game variant, every level, also another player's fixed title)
+//                               game variant, every level, also another player's fixed title; never a title
+//                               of shame, which nobody selects)
 //   --player <id> --revoke      removes that player's test unlocks, and the selection when only a test
 //                               unlock allowed it (the website's; a Recharged title stays and shows
 //                               nothing while no unlock allows it, owner 2026-11-29)
@@ -12,7 +13,7 @@
 // (WebsiteTitleTestUnlock); a second run changes nothing.
 
 import type { Database } from "../../db/database.ts";
-import { isTemplateTitle, selectedTitle, type CatalogTitle } from "./availability.ts";
+import { isShameTitle, isTemplateTitle, selectedTitle, type CatalogTitle } from "./availability.ts";
 import {
   deleteSelectedTitle,
   deleteTestUnlocks,
@@ -36,11 +37,12 @@ export interface TestUnlockReport {
   readonly clearedSelection: string;
 }
 
-/** The titles a test unlock can add: active, no template, not global (Free Titles need none). */
+/** The titles a test unlock can add: active, no template, no title of shame, not global (Free Titles need none). */
 export function testableTitles(catalog: readonly CatalogTitle[], regularIds: Iterable<number>): CatalogTitle[] {
   const regular = new Set(regularIds);
   return catalog.filter(
-    (title) => title.isActive && !isTemplateTitle(title) && !title.isGlobal && !regular.has(title.id),
+    (title) =>
+      title.isActive && !isTemplateTitle(title) && !isShameTitle(title) && !title.isGlobal && !regular.has(title.id),
   );
 }
 

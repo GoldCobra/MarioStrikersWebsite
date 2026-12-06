@@ -4,7 +4,8 @@
 // otherwise), checked in the scope's first hook, so a route added later cannot skip it. Limits count per key, after
 // that check. The routes that act for a player, the Recharged login (POST /players, docs/adr/0017) and the title pick
 // (PUT /players/title), need that player's Discord access token as well and exist only with
-// RECHARGED_DISCORD_CLIENT_IDS. A new report is rated in its own request (docs/adr/0019), so its answer carries both
+// RECHARGED_DISCORD_CLIENT_IDS. Recharged's moderation (GET /shame-titles, PUT /players/:discordId/shame-title,
+// docs/adr/0021) acts with the key and names its moderator, as the server's own decision. A new report is rated in its own request (docs/adr/0019), so its answer carries both
 // players' new standings, and each rating reloads the MSC ladder and the players list at once; a report that cannot be
 // rated yet stays pending and is rated as soon as it can be (rater.ts).
 
@@ -21,11 +22,13 @@ import { createReportRater } from "./rater.ts";
 import {
   DISCORD_ID,
   MATCH_ID,
+  parseShameTitleChange,
   submitMatchReport,
   titleCodeOf,
   toMatchResponse,
   toPlayerResponse,
   toRanksResponse,
+  toShameTitlesResponse,
   toTitlesResponse,
   type StoredMatchReport,
 } from "./service.ts";
@@ -159,6 +162,38 @@ export function registerRechargedRoutes(app: FastifyInstance, { config, data }: 
         sendNoStore(reply, toRanksResponse(await store.listRanks())),
       );
 
+      // Recharged's moderation (docs/adr/0021): the titles of shame a moderator can force, and who shows one.
+      recharged.get("/shame-titles", keyRateLimit(config, 60), async (_request, reply) =>
+        sendNoStore(reply, toShameTitlesResponse(await store.listShameTitles())),
+      );
+
+      // A moderator forces a title of shame on a player until a deadline, changes it, or lifts it (title ""). The
+      // player's own title stays underneath; the answer is GET /players' player, with the title they show now.
+      recharged.put<{ Params: { discordId: string } }>(
+        "/players/:discordId/shame-title",
+        keyRateLimit(config, 120),
+        async (request, reply) => {
+          if (!(request.headers["content-type"] ?? "").startsWith("application/json")) {
+            throw new HttpError(415, "UNSUPPORTED_MEDIA_TYPE", "Send the title of shame as JSON.");
+          }
+          const { discordId } = request.params;
+          if (!DISCORD_ID.test(discordId)) throw badRequest("The Discord user id must be 15 to 20 digits.");
+          const change = parseShameTitleChange(request.body, data.now());
+          const outcome = await store.setShameTitle(discordId, change);
+          if (outcome === "no-player") throw playerNotFound();
+          if (outcome === "unavailable") {
+            throw new HttpError(422, "TITLE_NOT_AVAILABLE", "This is no title of shame (GET /shame-titles).");
+          }
+          const record = await store.findPlayer(discordId);
+          if (!record) throw new Error("The profile is missing right after the title of shame.");
+          request.log.info(
+            { recharged: { player_id: record.playerId, shame_title: change.code, outcome } },
+            "[recharged] Title of shame",
+          );
+          return sendNoStore(reply, toPlayerResponse(discordId, record));
+        },
+      );
+
       recharged.post("/matches", keyRateLimit(config, 120), async (request, reply) => {
         if (!(request.headers["content-type"] ?? "").startsWith("application/json")) {
           throw new HttpError(415, "UNSUPPORTED_MEDIA_TYPE", "Send the report as JSON.");
@@ -244,6 +279,13 @@ export function registerRechargedRoutes(app: FastifyInstance, { config, data }: 
           if (outcome === "no-player") throw playerNotFound();
           if (outcome === "unavailable") {
             throw new HttpError(422, "TITLE_NOT_AVAILABLE", "The player cannot pick this title in Recharged.");
+          }
+          if (outcome === "locked") {
+            throw new HttpError(
+              409,
+              "TITLE_LOCKED",
+              "A moderator has locked the player's title: GET /players shows until when (title_locked_until).",
+            );
           }
           const record = await store.findPlayer(user.id);
           if (!record) throw new Error("The profile is missing right after the title pick.");

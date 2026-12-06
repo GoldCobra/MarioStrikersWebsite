@@ -5,7 +5,7 @@ import { createFakeDatabase } from "../../test-support/fake-database.ts";
 import type { CatalogTitle } from "../titles/availability.ts";
 import { TITLE_CATEGORY } from "../titles/catalog.ts";
 import { createSqlRechargedStore } from "./repository.ts";
-import type { MatchReport } from "./service.ts";
+import type { MatchReport, ShameTitleChange } from "./service.ts";
 
 /** A statement's text on one line, as the assertions read it. */
 const flat = (text = ""): string => text.replace(/\s+/g, " ").trim();
@@ -126,6 +126,7 @@ test("a player is read in one batch: the player, the season, the MSC 1v1 rating,
     },
     unranked: { elo: 500, name: "Unranked" },
     title: FREE_TITLE,
+    titleLockedUntil: null,
   });
   assert.equal(db.statements.length, 1);
   const [statement] = db.statements;
@@ -151,7 +152,7 @@ test("a player is read in one batch: the player, the season, the MSC 1v1 rating,
   );
   assert.match(
     text,
-    /SELECT test\.TitleId AS title_id FROM dbo\.PlayerTitleTestUnlock test WHERE test\.PlayerId = @playerId;$/,
+    /SELECT test\.TitleId AS title_id FROM dbo\.PlayerTitleTestUnlock test WHERE test\.PlayerId = @playerId; SELECT shame\.TitleId AS title_id, shame\.LockedUntilUtc AS locked_until, CAST\(CASE WHEN shame\.LockedUntilUtc > SYSUTCDATETIME\(\) THEN 1 ELSE 0 END AS BIT\) AS locked FROM dbo\.PlayerShameTitle shame WHERE shame\.PlayerId = @playerId;$/,
   );
 });
 
@@ -195,7 +196,16 @@ const MSC_TITLE = catalogTitle(281, "MSL 2026 SPRING CHAMPION", {
   categorySort: 2,
   gameCode: "MSC",
 });
-const pickTitles = (): Promise<readonly CatalogTitle[]> => Promise.resolve([FREE_TITLE, MSBL_SEASON_TITLE, MSC_TITLE]);
+/** A title of shame (docs/adr/0021): moderators force it, nobody selects it. */
+const SHAME_TITLE = catalogTitle(400, "RESPECT LEVEL: 0", {
+  code: "respect-level-0",
+  category: TITLE_CATEGORY.shame,
+  categoryName: "Titles of Shame",
+  categorySort: 7,
+  ruleKind: "shame",
+});
+const pickTitles = (): Promise<readonly CatalogTitle[]> =>
+  Promise.resolve([FREE_TITLE, MSBL_SEASON_TITLE, MSC_TITLE, SHAME_TITLE]);
 
 test("the Recharged titles are read in one batch: the selectable ones Recharged shows, and its title", async () => {
   const db = createFakeDatabase(() => ({
@@ -205,6 +215,7 @@ test("the Recharged titles are read in one batch: the selectable ones Recharged 
     playerId: 223,
     titles: [MSC_TITLE, FREE_TITLE],
     selected: MSC_TITLE,
+    lockedUntil: null,
   });
   assert.equal(db.statements.length, 1);
   assert.deepEqual(db.statements[0]?.values, [ALICE]);
@@ -215,17 +226,23 @@ test("the Recharged titles are read in one batch: the selectable ones Recharged 
   );
   assert.match(text, /FROM dbo\.PlayerRechargedTitle recharged WHERE recharged\.PlayerId = @playerId;/);
   assert.match(text, /FROM dbo\.PlayerTitleUnlock unlock WHERE unlock\.PlayerId = @playerId;/);
-  assert.match(text, /FROM dbo\.PlayerTitleTestUnlock test WHERE test\.PlayerId = @playerId;$/);
+  assert.match(text, /FROM dbo\.PlayerTitleTestUnlock test WHERE test\.PlayerId = @playerId; SELECT shame\.TitleId/);
+  assert.match(text, /FROM dbo\.PlayerShameTitle shame WHERE shame\.PlayerId = @playerId;$/);
 
   const unknown = createFakeDatabase(() => ({ sets: [[], [], [], []] }));
   assert.equal(await createSqlRechargedStore(unknown, pickTitles, RATING).findTitles(BOB), null);
 });
 
 /**
- * A pick's world: the first batch answers the player, the website's title, the Recharged one, the unlocks and the test
- * unlocks; the write batch is recorded.
+ * A pick's world: the first batch answers the player, the website's title, the Recharged one, the unlocks, the test
+ * unlocks and a title of shame; the write batch is recorded.
  */
-function pickDatabase(held: { website?: number; recharged?: number; player?: boolean } = {}) {
+function pickDatabase(
+  held: { website?: number; recharged?: number; player?: boolean; shame?: { locked: boolean } } = {},
+) {
+  const shame = held.shame
+    ? [{ title_id: SHAME_TITLE.id, locked_until: new Date("2026-12-20T18:00:00Z"), locked: held.shame.locked }]
+    : [];
   return createFakeDatabase(({ text }) =>
     text.includes("UPDLOCK")
       ? {
@@ -235,6 +252,7 @@ function pickDatabase(held: { website?: number; recharged?: number; player?: boo
             held.recharged ? [{ title_id: held.recharged }] : [],
             [{ title_id: 281 }, { title_id: 300 }],
             [],
+            shame,
           ],
         }
       : undefined,
@@ -317,6 +335,7 @@ test("an unknown Discord account is null; without an active season there is no r
     rating: null,
     unranked: null,
     title: null,
+    titleLockedUntil: null,
   });
 });
 
@@ -510,4 +529,203 @@ test("goals are stored with the report and read back", async () => {
   assert.deepEqual([saved.report.player1.goals, saved.report.player2.goals], [10, 0]);
   assert.deepEqual(db.statements[0]?.values, ["wfc-000123", ALICE, 1, 10, BOB, 0, 0, PLAYED_AT]);
   assert.match(flat(db.statements[0].text), /Player1Goals AS player1_goals/);
+});
+
+// Titles of shame (docs/adr/0021) ---------------------------------------------------------------------------------
+
+const LOCKED_UNTIL = new Date("2026-12-20T18:00:00Z");
+const MODERATOR = "300000000000000777";
+
+test("a title of shame shows in place of the Recharged title, with the deadline while it is ahead", async () => {
+  const playerSets = [
+    [{ player_id: 223, name: "GoldCobra", hide_stats: false }],
+    [],
+    [],
+    [{ elo: 500, name: "Unranked" }],
+    [{ title_id: 272 }],
+    [],
+    [],
+  ];
+  const read = async (locked: boolean) =>
+    createSqlRechargedStore(
+      createFakeDatabase(() => ({
+        sets: [...playerSets, [{ title_id: SHAME_TITLE.id, locked_until: LOCKED_UNTIL, locked }]],
+      })),
+      pickTitles,
+      RATING,
+    ).findPlayer(ALICE);
+  const locked = await read(true);
+  assert.deepEqual([locked?.title, locked?.titleLockedUntil], [SHAME_TITLE, LOCKED_UNTIL]);
+  // After the deadline it still shows, until the player picks another title; nothing is locked any more.
+  const free = await read(false);
+  assert.deepEqual([free?.title, free?.titleLockedUntil], [SHAME_TITLE, null]);
+
+  const titlesDb = createFakeDatabase(() => ({
+    sets: [
+      [{ player_id: 223 }],
+      [{ title_id: 281 }],
+      [{ title_id: 281 }],
+      [],
+      [{ title_id: SHAME_TITLE.id, locked_until: LOCKED_UNTIL, locked: true }],
+    ],
+  }));
+  assert.deepEqual(await createSqlRechargedStore(titlesDb, pickTitles, RATING).findTitles(ALICE), {
+    playerId: 223,
+    titles: [MSC_TITLE, FREE_TITLE],
+    selected: SHAME_TITLE,
+    lockedUntil: LOCKED_UNTIL,
+  });
+});
+
+test("a pick waits for a locked title of shame; after its deadline any pick ends it", async () => {
+  const locked = pickDatabase({ website: 281, recharged: 281, shame: { locked: true } });
+  const store = createSqlRechargedStore(locked, pickTitles, RATING);
+  assert.equal(await store.selectTitle(ALICE, "title-272"), "locked");
+  assert.equal(locked.statements.length, 1, "only the read");
+  assert.match(
+    flat(locked.statements[0]?.text),
+    /FROM dbo\.PlayerShameTitle shame WITH \(UPDLOCK, HOLDLOCK\) WHERE shame\.PlayerId = @playerId;$/,
+  );
+
+  // The pick both hold already ends a title of shame whose deadline has passed.
+  const ended = pickDatabase({ website: 281, recharged: 281, shame: { locked: false } });
+  assert.equal(
+    await createSqlRechargedStore(ended, pickTitles, RATING).selectTitle(ALICE, "msl-2026-spring-champion-msc"),
+    "selected",
+  );
+  const write = ended.statements[1];
+  assert.match(
+    flat(write?.text),
+    /DELETE FROM dbo\.PlayerRechargedTitle WHERE PlayerId = @playerId; DELETE FROM dbo\.PlayerShameTitle WHERE PlayerId = @playerId; INSERT INTO dbo\.PlayerActiveTitle/,
+  );
+  const log = JSON.parse(String(write?.values.at(-1))) as { shame_title_ended?: unknown };
+  assert.equal(log.shame_title_ended, "respect-level-0");
+  // Without a title of shame the log has no such entry.
+  const plain = pickDatabase({ website: 300, recharged: 281 });
+  await createSqlRechargedStore(plain, pickTitles, RATING).selectTitle(ALICE, "msl-2026-spring-champion-msc");
+  assert.doesNotMatch(flat(plain.statements[1]?.text), /PlayerShameTitle/);
+  assert.ok(!("shame_title_ended" in (JSON.parse(String(plain.statements[1]?.values.at(-1))) as object)));
+});
+
+/** A moderator's world: the first batch answers the player and their title of shame now; the write is recorded. */
+function shameDatabase(held: { player?: boolean; shame?: { titleId: number; reason: string | null } } = {}) {
+  return createFakeDatabase(({ text }) =>
+    text.includes("UPDLOCK")
+      ? {
+          sets: [
+            held.player === false ? [] : [{ player_id: 223 }],
+            held.shame ? [{ title_id: held.shame.titleId, locked_until: LOCKED_UNTIL, reason: held.shame.reason }] : [],
+          ],
+        }
+      : undefined,
+  );
+}
+
+const SET_SHAME: ShameTitleChange = {
+  code: "respect-level-0",
+  lockedUntil: LOCKED_UNTIL,
+  moderatorDiscordId: MODERATOR,
+  reason: "Boo deke goals",
+};
+
+test("a moderator sets a title of shame in one transaction: the player first, then the row, and the log", async () => {
+  const db = shameDatabase();
+  assert.equal(await createSqlRechargedStore(db, pickTitles, RATING).setShameTitle(ALICE, SET_SHAME), "set");
+  assert.deepEqual(db.transactions, ["begin", "commit"]);
+  const [read, write] = db.statements;
+  assert.deepEqual(read?.values, [ALICE]);
+  assert.match(
+    flat(read.text),
+    /^DECLARE @playerId INT = \(SELECT ID FROM dbo\.Player WHERE DiscordID = @p0\); SELECT p\.ID AS player_id FROM dbo\.Player p WITH \(UPDLOCK, HOLDLOCK\) WHERE p\.ID = @playerId; SELECT shame\.TitleId AS title_id, shame\.LockedUntilUtc AS locked_until, shame\.Reason AS reason FROM dbo\.PlayerShameTitle shame WITH \(UPDLOCK, HOLDLOCK\) WHERE shame\.PlayerId = @playerId;$/,
+  );
+  assert.equal(
+    flat(write?.text),
+    "DECLARE @playerId INT = @p0; DELETE FROM dbo.PlayerShameTitle WHERE PlayerId = @playerId; INSERT INTO dbo.PlayerShameTitle (PlayerId, TitleId, LockedUntilUtc, Reason, ModeratorDiscordId) VALUES (@playerId, @p1, @p2, @p3, @p4); INSERT INTO dbo.CommandLog (Command, Parameters) VALUES (@p5, @p6);",
+  );
+  assert.deepEqual(write?.values.slice(0, 6), [
+    223,
+    SHAME_TITLE.id,
+    LOCKED_UNTIL,
+    "Boo deke goals",
+    MODERATOR,
+    "RechargedShameTitle",
+  ]);
+  assert.deepEqual(JSON.parse(String(write.values[6])), {
+    player_id: 223,
+    discord_id: ALICE,
+    moderator_discord_id: MODERATOR,
+    action: "set",
+    title: { from: "", to: "respect-level-0" },
+    locked_until: { from: null, to: "2026-12-20T18:00:00.000Z" },
+    reason: "Boo deke goals",
+  });
+});
+
+test("the same title of shame again, a code that is none, or no player write nothing; lifting deletes it", async () => {
+  const held = { titleId: SHAME_TITLE.id, reason: "Boo deke goals" };
+  const cases: [Parameters<typeof shameDatabase>[0], ShameTitleChange, string][] = [
+    [{ shame: held }, SET_SHAME, "unchanged"],
+    [{}, { ...SET_SHAME, code: "msl-2026-spring-champion-msc" }, "unavailable"],
+    [{ player: false }, SET_SHAME, "no-player"],
+    [{}, { ...SET_SHAME, code: "", lockedUntil: null }, "unchanged"],
+  ];
+  for (const [state, change, outcome] of cases) {
+    const db = shameDatabase(state);
+    assert.equal(await createSqlRechargedStore(db, pickTitles, RATING).setShameTitle(ALICE, change), outcome);
+    assert.equal(db.statements.length, 1, `${outcome}: only the read`);
+  }
+
+  // A new reason or deadline replaces the row.
+  const moved = shameDatabase({ shame: held });
+  const later = new Date("2026-12-27T18:00:00Z");
+  assert.equal(
+    await createSqlRechargedStore(moved, pickTitles, RATING).setShameTitle(ALICE, { ...SET_SHAME, lockedUntil: later }),
+    "set",
+  );
+  const movedLog = JSON.parse(String(moved.statements[1]?.values.at(-1))) as { locked_until: unknown };
+  assert.deepEqual(movedLog.locked_until, { from: "2026-12-20T18:00:00.000Z", to: "2026-12-27T18:00:00.000Z" });
+
+  const lifted = shameDatabase({ shame: held });
+  const lift = { code: "", lockedUntil: null, moderatorDiscordId: MODERATOR, reason: null };
+  assert.equal(await createSqlRechargedStore(lifted, pickTitles, RATING).setShameTitle(ALICE, lift), "lifted");
+  const write = lifted.statements[1];
+  assert.equal(
+    flat(write?.text),
+    "DECLARE @playerId INT = @p0; DELETE FROM dbo.PlayerShameTitle WHERE PlayerId = @playerId; INSERT INTO dbo.CommandLog (Command, Parameters) VALUES (@p1, @p2);",
+  );
+  const log = JSON.parse(String(write?.values[2])) as { action: unknown; title: unknown };
+  assert.deepEqual([log.action, log.title], ["lifted", { from: "respect-level-0", to: "" }]);
+});
+
+test("the moderation's list: the titles of shame and every player who shows one", async () => {
+  const assignedAt = new Date("2026-12-06T12:00:00.000Z");
+  const row = {
+    discord_id: BOB,
+    player_id: 2600,
+    name: "Someone",
+    title_id: SHAME_TITLE.id,
+    locked_until: LOCKED_UNTIL,
+    locked: true,
+    reason: null,
+    moderator_discord_id: MODERATOR,
+    assigned_at: assignedAt,
+  };
+  const db = createFakeDatabase(() => [row, { ...row, player_id: 2601, title_id: 281 }]);
+  assert.deepEqual(await createSqlRechargedStore(db, pickTitles, RATING).listShameTitles(), {
+    titles: [SHAME_TITLE],
+    players: [
+      {
+        discordId: BOB,
+        playerId: 2600,
+        name: "Someone",
+        title: SHAME_TITLE,
+        lockedUntil: LOCKED_UNTIL,
+        locked: true,
+        reason: null,
+        moderatorDiscordId: MODERATOR,
+        assignedAt,
+      },
+    ],
+  });
+  assert.match(flat(db.statements[0]?.text), /ORDER BY shame\.AssignedAtUtc DESC, shame\.PlayerId;$/);
 });

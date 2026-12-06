@@ -1,8 +1,9 @@
-// The Recharged API's rules and answers (docs/adr/0016, 0019, docs/recharged-api.md), without database code: the
+// The Recharged API's rules and answers (docs/adr/0016, 0019, 0021, docs/recharged-api.md), without database code: the
 // fixtures use them too. A player's title and MSC 1v1 rating of the active season, the titles they may pick in
-// Recharged and the pick, the rank ladder, and match reports: checked, stored once per match id, and rated in the same
-// request (competitive/repository.ts), so the answer carries both players' new standings and Recharged shows the new
-// ELO when the match ends. A report that cannot be rated yet (its season is not activated, a player has no profile,
+// Recharged and the pick, the titles of shame Recharged's moderators force on players (titles/shame.ts), the rank
+// ladder, and match reports: checked, stored once per match id, and rated in the same request
+// (competitive/repository.ts), so the answer carries both players' new standings and Recharged shows the new ELO when
+// the match ends. A report that cannot be rated yet (its season is not activated, a player has no profile,
 // a lock futbot holds) stays pending and is rated as soon as it can be (rater.ts).
 
 import { HttpError, badRequest } from "../../http/errors.ts";
@@ -18,6 +19,7 @@ import {
 } from "../competitive/rating.ts";
 import type { RatingAttempt } from "../competitive/repository.ts";
 import { titleLook, titleText, type CatalogTitle } from "../titles/availability.ts";
+import { shameTitles as shameTitlesOf, type ShameTitle } from "../titles/shame.ts";
 /** 1 to 64 characters, compared exactly (the column's collation is binary). */
 export const MATCH_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/;
 export const DISCORD_ID = /^\d{15,20}$/;
@@ -29,6 +31,10 @@ const MAX_GOALS = 99;
 const FUTURE_TOLERANCE_MS = 5 * 60 * 1000;
 const MAX_AGE_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** A title of shame's deadline lies at most this far ahead. */
+export const MAX_SHAME_DAYS = 366;
+/** A moderator's reason, in UTF-16 code units as dbo.PlayerShameTitle.Reason (NVARCHAR(200)) counts them. */
+export const MAX_SHAME_REASON_LENGTH = 200;
 
 export type ReportStatus = "pending" | "rated" | "rejected";
 
@@ -60,10 +66,12 @@ export interface RechargedPlayerRecord {
   /** Rank 0 of the ladder: what a player without a rating has. Null only if the ladder lacks it. */
   readonly unranked: { readonly elo: number; readonly name: string } | null;
   /**
-   * The player's title in Recharged (dbo.PlayerRechargedTitle), while they can still select it
-   * (titles/availability.ts); null for none.
+   * The title the player shows in Recharged: a title of shame a moderator forced on them (titles/shame.ts), else their
+   * Recharged title (dbo.PlayerRechargedTitle) while they can still select it (titles/availability.ts); null for none.
    */
   readonly title: CatalogTitle | null;
+  /** Until when a title of shame keeps the player from changing their title; absent or null when they can. */
+  readonly titleLockedUntil?: Date | null;
 }
 
 /** The titles a player may pick in Recharged, and the one they show there. */
@@ -71,12 +79,63 @@ export interface RechargedTitleChoice {
   readonly playerId: number;
   /** The titles they can select that Recharged shows (rechargedTitles), in the website's list order. */
   readonly titles: readonly CatalogTitle[];
-  /** Their title in Recharged, one of `titles`; null for none. */
+  /** The title they show in Recharged: one of `titles`, or a title of shame (in no list); null for none. */
   readonly selected: CatalogTitle | null;
+  /** Until when a title of shame keeps them from picking; absent or null when they can. */
+  readonly lockedUntil?: Date | null;
 }
 
-/** How a pick in Recharged ended: written, already held, refused (not one of the player's titles), or no player. */
-export type TitleSelection = "selected" | "unchanged" | "unavailable" | "no-player";
+/**
+ * How a pick in Recharged ended: written, already held, refused (not one of the player's titles), locked (a title of
+ * shame's deadline is ahead), or no player.
+ */
+export type TitleSelection = "selected" | "unchanged" | "unavailable" | "locked" | "no-player";
+
+/** A moderator's change of a player's title of shame (PUT /players/{discord_id}/shame-title). */
+export interface ShameTitleChange {
+  /** The title of shame's code; "" lifts the player's title of shame. */
+  readonly code: string;
+  /** Until when the player cannot change their title, in whole seconds; null when lifting. */
+  readonly lockedUntil: Date | null;
+  /** The moderator's Discord id, for the log. */
+  readonly moderatorDiscordId: string;
+  /** Why, for the moderators; null for none. */
+  readonly reason: string | null;
+}
+
+/** A player's title of shame as the store holds it, for decideShameTitle. */
+export interface HeldShameTitle {
+  readonly titleId: number;
+  readonly lockedUntil: Date;
+  readonly reason: string | null;
+}
+
+/** A player who shows a title of shame, as GET /shame-titles lists them. */
+export interface ShameTitleHolder {
+  readonly discordId: string;
+  readonly playerId: number;
+  readonly name: string;
+  readonly title: CatalogTitle;
+  readonly lockedUntil: Date;
+  /** The deadline is still ahead: the player cannot change their title. */
+  readonly locked: boolean;
+  readonly reason: string | null;
+  readonly moderatorDiscordId: string;
+  /** When the moderator set it (or last changed it). */
+  readonly assignedAt: Date;
+}
+
+/** The titles of shame a moderator can force, and the players who show one, newest first. */
+export interface ShameTitleList {
+  readonly titles: readonly CatalogTitle[];
+  readonly players: readonly ShameTitleHolder[];
+}
+
+/**
+ * How a moderator's change ended: set (new, replaced, or a new deadline or reason), lifted, already so, refused (no
+ * title of shame), or no player.
+ */
+export type ShameTitleOutcome = "set" | "lifted" | "unchanged" | "unavailable" | "no-player";
 
 export interface RankRecord {
   readonly rankNumber: number;
@@ -146,9 +205,17 @@ export interface RechargedStore {
   findTitles(discordId: string): Promise<RechargedTitleChoice | null>;
   /**
    * Picks the player's title in Recharged (code "" for none) in one transaction, decided by decideTitlePick: the
-   * title, or none, becomes their title on the website as well (dbo.PlayerActiveTitle), and the pick is logged.
+   * title, or none, becomes their title on the website as well (dbo.PlayerActiveTitle), ends a title of shame whose
+   * deadline has passed, and the pick is logged.
    */
   selectTitle(discordId: string, code: string): Promise<TitleSelection>;
+  /** The titles of shame a moderator can force, and every player who shows one. */
+  listShameTitles(): Promise<ShameTitleList>;
+  /**
+   * A moderator forces, changes or lifts (code "") a player's title of shame in one transaction, decided by
+   * decideShameTitle and logged; the player's own titles stay as they are underneath.
+   */
+  setShameTitle(discordId: string, change: ShameTitleChange): Promise<ShameTitleOutcome>;
   /** The active ranks, rank 0 (Unranked) first, and the active season. */
   listRanks(): Promise<RankList>;
   /** Stores the report as pending unless its match id is taken; answers with the stored report either way. */
@@ -342,35 +409,115 @@ export function rechargedTitles(available: readonly CatalogTitle[]): CatalogTitl
   return available.filter((title) => rechargedTitle(title) !== null);
 }
 
-/** A player's Recharged titles and their title there (`pickedId`: the Recharged slot's title, null for none). */
+/**
+ * A player's Recharged titles and the title they show there (`pickedId`: the Recharged slot's title, null for none):
+ * a title of shame shows in place of the pick and keeps them from picking until its deadline.
+ */
 export function rechargedTitleChoice(
   playerId: number,
   available: readonly CatalogTitle[],
   pickedId: number | null,
+  shame: ShameTitle | null = null,
 ): RechargedTitleChoice {
   const titles = rechargedTitles(available);
-  return { playerId, titles, selected: titles.find((title) => title.id === pickedId) ?? null };
+  if (shame) return { playerId, titles, selected: shame.title, lockedUntil: shame.locked ? shame.lockedUntil : null };
+  return { playerId, titles, selected: titles.find((title) => title.id === pickedId) ?? null, lockedUntil: null };
 }
 
-/** What a pick does: nothing (refused, or both hold it already), or `title` for both (null clears both). */
+/**
+ * What a pick does: nothing (refused, locked, or both hold it already), or `title` for both (null clears both), which
+ * also ends a title of shame.
+ */
 export type TitlePick =
-  { readonly kind: "unavailable" | "unchanged" } | { readonly kind: "write"; readonly title: CatalogTitle | null };
+  | { readonly kind: "unavailable" | "unchanged" | "locked" }
+  | { readonly kind: "write"; readonly title: CatalogTitle | null };
 
 /**
- * A pick in Recharged (code "" for none), decided on the player's Recharged titles and the title ids the website and
- * Recharged hold now (null for none): a code not among the titles is refused; a pick both already hold changes
- * nothing, so repeating it neither logs nor counts as activity; anything else sets both, as a title picked in
- * Recharged is the player's title everywhere (owner, 2026-11-29).
+ * A pick in Recharged (code "" for none), decided on the player's Recharged titles, the title ids the website and
+ * Recharged hold now (null for none) and a title of shame: until its deadline nothing can be picked (docs/adr/0021); a
+ * code not among the titles is refused; a pick both already hold changes nothing, so repeating it neither logs nor
+ * counts as activity, unless it ends a title of shame whose deadline has passed; anything else sets both, as a title
+ * picked in Recharged is the player's title everywhere (owner, 2026-11-29).
  */
 export function decideTitlePick(
   titles: readonly CatalogTitle[],
   code: string,
-  held: { readonly website: number | null; readonly recharged: number | null },
+  held: {
+    readonly website: number | null;
+    readonly recharged: number | null;
+    readonly shame?: { readonly locked: boolean } | null;
+  },
 ): TitlePick {
+  if (held.shame?.locked) return { kind: "locked" };
   const title = code === "" ? null : titles.find((entry) => entry.code === code);
   if (title === undefined) return { kind: "unavailable" };
   const id = title?.id ?? null;
+  if (held.shame) return { kind: "write", title };
   return held.website === id && held.recharged === id ? { kind: "unchanged" } : { kind: "write", title };
+}
+
+/**
+ * A moderator's change from the request body, checked; `now` limits locked_until (ahead of it, at most MAX_SHAME_DAYS).
+ * The reason is trimmed; "" counts as none.
+ */
+export function parseShameTitleChange(body: unknown, now: number): ShameTitleChange {
+  if (!isRecord(body)) throw badRequest("Send the title of shame as a JSON object.");
+  const code = body.title;
+  if (typeof code !== "string" || !(code === "" || TITLE_CODE.test(code))) {
+    throw badRequest('title must be the code of a title of shame, or "" to lift it.');
+  }
+  const moderatorDiscordId = body.moderator_discord_id;
+  if (typeof moderatorDiscordId !== "string" || !DISCORD_ID.test(moderatorDiscordId)) {
+    throw badRequest(
+      "moderator_discord_id must be the moderator's Discord user id: 15 to 20 digits, sent as a string.",
+    );
+  }
+  if (body.reason !== undefined && body.reason !== null && typeof body.reason !== "string") {
+    throw badRequest("reason must be text.");
+  }
+  const reason = typeof body.reason === "string" ? body.reason.trim() : "";
+  if (reason.length > MAX_SHAME_REASON_LENGTH) {
+    throw badRequest(`reason must be at most ${String(MAX_SHAME_REASON_LENGTH)} characters.`);
+  }
+  if (code === "") return { code, lockedUntil: null, moderatorDiscordId, reason: reason || null };
+  const time = parseIsoTime(body.locked_until);
+  if (!Number.isFinite(time)) {
+    throw badRequest("locked_until must be an ISO 8601 time with its offset, e.g. 2026-12-20T18:00:00Z.");
+  }
+  if (time <= now) throw badRequest("locked_until must lie in the future.");
+  if (time > now + MAX_SHAME_DAYS * DAY_MS) {
+    throw badRequest(`locked_until must lie at most ${String(MAX_SHAME_DAYS)} days ahead.`);
+  }
+  const lockedUntil = new Date(Math.floor(time / 1000) * 1000);
+  return { code, lockedUntil, moderatorDiscordId, reason: reason || null };
+}
+
+/** What a moderator's change does: nothing (refused, or already so), lift the title of shame, or set it. */
+export type ShameTitleDecision =
+  | { readonly kind: "unavailable" }
+  | { readonly kind: "unchanged" }
+  | { readonly kind: "lift" }
+  | { readonly kind: "set"; readonly title: CatalogTitle; readonly lockedUntil: Date };
+
+/**
+ * A moderator's change, decided on the titles of shame (shameTitles) and the player's title of shame now (null for
+ * none): a code that is no title of shame is refused; the same title, deadline and reason again changes nothing;
+ * lifting needs a title of shame to lift.
+ */
+export function decideShameTitle(
+  titles: readonly CatalogTitle[],
+  change: ShameTitleChange,
+  held: HeldShameTitle | null,
+): ShameTitleDecision {
+  if (change.code === "") return held ? { kind: "lift" } : { kind: "unchanged" };
+  const title = titles.find((entry) => entry.code === change.code);
+  if (!title || !change.lockedUntil) return { kind: "unavailable" };
+  const same =
+    held !== null &&
+    held.titleId === title.id &&
+    held.lockedUntil.getTime() === change.lockedUntil.getTime() &&
+    held.reason === change.reason;
+  return same ? { kind: "unchanged" } : { kind: "set", title, lockedUntil: change.lockedUntil };
 }
 
 /** The title of a pick ({ "title": "<code>" }, "" for none); null when it is missing or no title code. */
@@ -379,21 +526,45 @@ export function titleCodeOf(body: unknown): string | null {
   return typeof title === "string" && (title === "" || TITLE_CODE.test(title)) ? title : null;
 }
 
-/** The titles as GET /players/:discordId/titles answers: each as GET /players would send it, and the selected one. */
+/** A title as the title lists send it: its code, its text as GET /players sends it, and its look. */
+function titleEntry(title: CatalogTitle): Record<string, unknown> {
+  return { code: title.code, title: titleText(title.name), title_style: titleLook(title) };
+}
+
+/**
+ * The titles as GET /players/:discordId/titles answers: each as GET /players would send it, the shown one, and until
+ * when a title of shame keeps the player from picking.
+ */
 export function toTitlesResponse(choice: RechargedTitleChoice): Record<string, unknown> {
   return {
     selected: choice.selected?.code ?? "",
-    titles: choice.titles.map((title) => ({
-      code: title.code,
-      title: titleText(title.name),
-      title_style: titleLook(title),
+    locked_until: toIso(choice.lockedUntil ?? null),
+    titles: choice.titles.map(titleEntry),
+  };
+}
+
+/** GET /shame-titles: the titles of shame, and the players who show one with the moderator's data. */
+export function toShameTitlesResponse(list: ShameTitleList): Record<string, unknown> {
+  return {
+    titles: list.titles.map(titleEntry),
+    players: list.players.map((holder) => ({
+      discord_id: holder.discordId,
+      player_id: holder.playerId,
+      name: holder.name,
+      ...titleEntry(holder.title),
+      locked_until: holder.lockedUntil.toISOString(),
+      locked: holder.locked,
+      reason: holder.reason,
+      moderator_discord_id: holder.moderatorDiscordId,
+      assigned_at: holder.assignedAt.toISOString(),
     })),
   };
 }
 
 /**
  * A player as GET /players/:discordId answers. Their title in Recharged as the website's profile sends a title
- * (title_style is its look, the colour and glow), "" for none; hidden statistics stay hidden, as on the website.
+ * (title_style is its look, the colour and glow), "" for none, and until when a title of shame keeps them from changing
+ * it; hidden statistics stay hidden, as on the website.
  */
 function playerObject(discordId: string, record: RechargedPlayerRecord): Record<string, unknown> {
   const title = rechargedTitle(record.title);
@@ -403,6 +574,7 @@ function playerObject(discordId: string, record: RechargedPlayerRecord): Record<
     name: record.name,
     title: title ? titleText(title.name) : "",
     title_style: title ? titleLook(title) : "",
+    title_locked_until: toIso(record.titleLockedUntil ?? null),
     stats_hidden: record.hideStats,
     msc_1v1: record.hideStats || !record.season ? null : ratingResponse(record.season, record),
   };
@@ -494,16 +666,36 @@ function memoryPlayerRating(record: RechargedPlayerRecord | null, start: number)
   };
 }
 
+/** A title of shame as the memory store keeps it. */
+export interface MemoryShameTitle {
+  readonly title: CatalogTitle;
+  readonly lockedUntil: Date;
+  readonly reason: string | null;
+  readonly moderatorDiscordId: string;
+  readonly assignedAt: Date;
+}
+
 /**
- * The store of local development and tests: reports and picks in memory, players, their selectable titles, ranks and
- * the active season given. A pick holds one title for the website and Recharged alike. A report is rated by the
- * competitive rules of that season against the players' given ratings (which stay as given), unless options.rate
- * decides otherwise.
+ * The store of local development and tests: reports, picks and titles of shame in memory, players, their selectable
+ * titles, ranks and the active season given. A pick holds one title for the website and Recharged alike. A report is
+ * rated by the competitive rules of that season against the players' given ratings (which stay as given), unless
+ * options.rate decides otherwise.
  */
 export function createMemoryRechargedStore(options: {
   readonly players: (discordId: string) => RechargedPlayerRecord | null;
   /** The titles a player can select (titles/availability.ts), of every game; none when absent. */
   readonly titles?: (discordId: string) => readonly CatalogTitle[];
+  /** The title catalog, whose titles of shame a moderator can force (titles/shame.ts); none when absent. */
+  readonly catalog?: readonly CatalogTitle[];
+  /**
+   * The fixtures' titles of shame by Discord id, so the website's fixtures show them as well. Without them the store
+   * keeps them itself.
+   */
+  readonly shames?: {
+    readonly get: (discordId: string) => MemoryShameTitle | null;
+    readonly set: (discordId: string, shame: MemoryShameTitle | null) => void;
+    readonly list: () => readonly (readonly [discordId: string, shame: MemoryShameTitle])[];
+  };
   /**
    * The fixtures' own title slots: the website's title id, which a pick compares with, and the pick, which sets the
    * website's and the Recharged title alike, as the SQL store does. Without them the store keeps its picks itself.
@@ -524,12 +716,40 @@ export function createMemoryRechargedStore(options: {
   let reportIds = 0;
   let ratedMatchIds = 0;
   const picks = new Map<string, CatalogTitle | null>();
-  const findPlayer = (discordId: string): RechargedPlayerRecord | null => {
+  const kept = new Map<string, MemoryShameTitle>();
+  const shames = options.shames ?? {
+    get: (discordId: string) => kept.get(discordId) ?? null,
+    set: (discordId: string, shame: MemoryShameTitle | null) => {
+      if (shame) kept.set(discordId, shame);
+      else kept.delete(discordId);
+    },
+    list: () => [...kept.entries()],
+  };
+  const forcible = shameTitlesOf(options.catalog ?? []);
+  const isLocked = (shame: MemoryShameTitle): boolean => shame.lockedUntil.getTime() > options.now();
+  const shameOf = (discordId: string): ShameTitle | null => {
+    const shame = shames.get(discordId);
+    return shame ? { title: shame.title, lockedUntil: shame.lockedUntil, locked: isLocked(shame) } : null;
+  };
+  /** The player with their own Recharged title (the pick underneath a title of shame). */
+  const ownRecord = (discordId: string): RechargedPlayerRecord | null => {
     const record = options.players(discordId);
     return record && picks.has(discordId) ? { ...record, title: picks.get(discordId) ?? null } : record;
   };
+  /** The player as GET /players shows them: a title of shame in place of their own title. */
+  const findPlayer = (discordId: string): RechargedPlayerRecord | null => {
+    const record = ownRecord(discordId);
+    const shame = record ? shameOf(discordId) : null;
+    if (!record || !shame) return record;
+    return { ...record, title: shame.title, titleLockedUntil: shame.locked ? shame.lockedUntil : null };
+  };
   const choiceOf = (discordId: string, record: RechargedPlayerRecord): RechargedTitleChoice =>
-    rechargedTitleChoice(record.playerId, options.titles?.(discordId) ?? [], record.title?.id ?? null);
+    rechargedTitleChoice(
+      record.playerId,
+      options.titles?.(discordId) ?? [],
+      record.title?.id ?? null,
+      shameOf(discordId),
+    );
   const thresholds: RankThreshold[] = options.ranks.map((rank) => ({
     rankNumber: rank.rankNumber,
     minElo: rank.minElo,
@@ -558,19 +778,56 @@ export function createMemoryRechargedStore(options: {
   return {
     findPlayer: (discordId) => Promise.resolve(findPlayer(discordId)),
     findTitles: (discordId) => {
-      const record = findPlayer(discordId);
+      const record = ownRecord(discordId);
       return Promise.resolve(record ? choiceOf(discordId, record) : null);
     },
     selectTitle: (discordId, code) => {
-      const record = findPlayer(discordId);
+      const record = ownRecord(discordId);
       if (!record) return Promise.resolve("no-player");
       const recharged = record.title?.id ?? null;
       const website = options.slots ? options.slots.website(discordId) : recharged;
-      const pick = decideTitlePick(choiceOf(discordId, record).titles, code, { website, recharged });
+      const shame = shameOf(discordId);
+      const pick = decideTitlePick(choiceOf(discordId, record).titles, code, { website, recharged, shame });
       if (pick.kind !== "write") return Promise.resolve(pick.kind);
+      if (shame) shames.set(discordId, null);
       if (options.slots) options.slots.pick(discordId, pick.title);
       else picks.set(discordId, pick.title);
       return Promise.resolve("selected");
+    },
+    listShameTitles: () => {
+      const players = shames
+        .list()
+        .flatMap(([discordId, shame]): ShameTitleHolder[] => {
+          const record = options.players(discordId);
+          if (!record) return [];
+          const { title, lockedUntil, reason, moderatorDiscordId, assignedAt } = shame;
+          const locked = isLocked(shame);
+          const { playerId, name } = record;
+          return [{ discordId, playerId, name, title, lockedUntil, locked, reason, moderatorDiscordId, assignedAt }];
+        })
+        .sort((a, b) => b.assignedAt.getTime() - a.assignedAt.getTime() || a.playerId - b.playerId);
+      return Promise.resolve({ titles: forcible, players });
+    },
+    setShameTitle: (discordId, change) => {
+      if (!options.players(discordId)) return Promise.resolve("no-player");
+      const current = shames.get(discordId);
+      const held = current
+        ? { titleId: current.title.id, lockedUntil: current.lockedUntil, reason: current.reason }
+        : null;
+      const decision = decideShameTitle(forcible, change, held);
+      if (decision.kind === "unavailable" || decision.kind === "unchanged") return Promise.resolve(decision.kind);
+      if (decision.kind === "lift") {
+        shames.set(discordId, null);
+        return Promise.resolve("lifted");
+      }
+      shames.set(discordId, {
+        title: decision.title,
+        lockedUntil: decision.lockedUntil,
+        reason: change.reason,
+        moderatorDiscordId: change.moderatorDiscordId,
+        assignedAt: new Date(options.now()),
+      });
+      return Promise.resolve("set");
     },
     listRanks: () =>
       Promise.resolve({

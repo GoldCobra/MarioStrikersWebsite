@@ -60,7 +60,11 @@ const MESSAGES = {
   saving: "Saving…",
   confirmDiscard: "Discard all unsaved changes?",
   noTitle: "No player title",
+  titleLocked: "Locked by a moderator until",
 } as const;
+
+/** A title of shame's deadline, in the viewer's time zone (as My Club writes its times). */
+const LOCK_TIME = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" });
 
 const icon = (paths: string): string =>
   `<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">${paths}</svg>`;
@@ -100,23 +104,30 @@ function savedOf(profile: EditableProfile): SavedProfile {
   };
 }
 
+/** A title as the list shows it: its game's ball, FULL CAPS, its look. */
+function titleOption(title: { code: string; name: string; style: string; game_code?: string }): DropdownOption {
+  return {
+    value: title.code,
+    label: title.name,
+    html: playerTitleHtml(title.name, title.style, title.game_code, "dropdown-text"),
+  };
+}
+
 /**
  * The title list: "No player title", then only the member's titles, in the order the API sends them (by
  * category and each category's own rule, titles/availability.ts), each as every view shows a title (its
- * game's ball, FULL CAPS, its look); no category names.
+ * game's ball, FULL CAPS, its look); no category names. A title of shame whose deadline has passed comes first: it
+ * stays the field's value until the member picks another title, which ends it (docs/adr/0021).
  */
-function titleOptions(titles: EditableProfile["titles"]): DropdownOption[] {
+function titleOptions(titles: EditableProfile["titles"], shame: EditableProfile["shame_title"]): DropdownOption[] {
   return [
+    ...(shame ? [titleOption(shame)] : []),
     {
       value: "",
       label: MESSAGES.noTitle,
       html: `<span class="dropdown-text profile-title-none">${escapeHtml(MESSAGES.noTitle)}</span>`,
     },
-    ...titles.map((title) => ({
-      value: title.code,
-      label: title.name,
-      html: playerTitleHtml(title.name, title.style, title.game_code, "dropdown-text"),
-    })),
+    ...titles.map(titleOption),
   ];
 }
 
@@ -178,7 +189,9 @@ export function createProfileEditor({ root, profile: initial, reload }: ProfileE
   const list = (key: string): HTMLElement | null => root.querySelector<HTMLElement>(`[data-list="${key}"]`);
   const nameOf = (code: string): string =>
     countryLabel(code, profile.countries.find((country) => country.code === code)?.name);
-  const titleOf = (code: string) => profile.titles.find((title) => title.code === code);
+  const titleOf = (code: string) =>
+    profile.titles.find((title) => title.code === code) ??
+    (profile.shame_title?.code === code && code ? { ...profile.shame_title, game_code: "" } : undefined);
   const titleNameOf = (code: string): string => titleOf(code)?.name ?? code.toUpperCase();
 
   // -------------------------------------------------------------------------------------------------
@@ -230,7 +243,7 @@ export function createProfileEditor({ root, profile: initial, reload }: ProfileE
         id: "profile-title-select",
         labelledBy: "profile-title-label",
         describedBy: `${fieldId(TITLE_FIELD)}-error`,
-        options: titleOptions(profile.titles),
+        options: titleOptions(profile.titles, profile.shame_title),
         value: draft.title,
         className: "profile-title-select",
         onChange: (value) => {
@@ -244,14 +257,20 @@ export function createProfileEditor({ root, profile: initial, reload }: ProfileE
       return;
     }
     const title = titleOf(draft.title);
-    mount.innerHTML = viewRow(
-      TITLE_FIELD,
-      title
-        ? playerTitleHtml(title.name, title.style, title.game_code, "player-popup-code-value")
-        : `<span class="player-popup-code-value">${escapeHtml(MESSAGES.noTitle)}</span>`,
-      pencil(TITLE_FIELD, "Change your title"),
-      title ? " profile-title-row" : " profile-title-row profile-code-missing",
-    );
+    // Until a title of shame's deadline the title cannot change: no pencil, and a hint under the line says until when.
+    const lock = profile.shame_title?.locked ? profile.shame_title : null;
+    const hint = lock
+      ? `<p class="profile-row-hint">${escapeHtml(`${MESSAGES.titleLocked} ${LOCK_TIME.format(new Date(lock.locked_until))}.`)}</p>`
+      : "";
+    mount.innerHTML =
+      viewRow(
+        TITLE_FIELD,
+        title
+          ? playerTitleHtml(title.name, title.style, title.game_code, "player-popup-code-value")
+          : `<span class="player-popup-code-value">${escapeHtml(MESSAGES.noTitle)}</span>`,
+        lock ? "" : pencil(TITLE_FIELD, "Change your title"),
+        title ? " profile-title-row" : " profile-title-row profile-code-missing",
+      ) + hint;
   }
 
   /** "Country" as its own section, before the Switch code: only on this page, not in the popup. */

@@ -65,7 +65,26 @@ const PROFILE: StoredProfile = {
   codes: [sw("0012-0000-0340"), msc("NTSC", 1, "", "4444-5555-6666"), msc("PAL", 1, "Wii", "1111-2222-3333")],
   title: "",
   titles: TITLES,
+  shameTitle: null,
 };
+
+/**
+ * A title of shame a moderator forced on the player (docs/adr/0021): the store shows it in place of their own title,
+ * and the titles to pick from never hold it.
+ */
+function shamed(locked: boolean): StoredProfile {
+  const shameTitle = {
+    code: "skill-not-found",
+    name: "SKILL NOT FOUND",
+    category: "shame",
+    categoryName: "Titles of Shame",
+    style: "shame",
+    gameCode: "" as const,
+    lockedUntil: new Date("2026-12-20T18:00:00Z"),
+    locked,
+  };
+  return { ...PROFILE, title: shameTitle.code, shameTitle };
+}
 
 interface Harness {
   store: ProfileStore & { saved: StoredProfile; writes: number; audits: string[]; sources: string[]; names: string[] };
@@ -375,6 +394,7 @@ test("the plan keeps rows of unchanged codes and renumbers the rest from 1", () 
     ],
     title: "",
     titles: [],
+    shameTitle: null,
   };
   const plan = planChanges(current, "", [
     msc("PAL", 0, "Wii", "3333-3333-3333"),
@@ -450,6 +470,56 @@ test("a request without a title leaves it; a title the player cannot select is r
     "title:UNKNOWN_TITLE",
   ]);
   assert.equal(h.store.writes, 1);
+});
+
+test("while a title of shame is locked the title cannot change, but the rest of the profile can", async () => {
+  const h = harness({ profile: shamed(true) });
+  const profile = await editable(h);
+  assert.equal(profile.title, "skill-not-found");
+  assert.equal(profile.shameTitle?.locked, true);
+  // The titles to pick from never hold a title of shame.
+  assert.deepEqual(
+    profile.titles.map((title) => title.code),
+    ["legacy-legend", "og-player"],
+  );
+
+  const refused = await h.service.saveEditableProfile(IDENTITY, request(profile, { title: "og-player" }));
+  assert.deepEqual(refused.kind === "invalid" && refused.errors.map((error) => `${error.field}:${error.code}`), [
+    "title:TITLE_LOCKED",
+  ]);
+  const none = await h.service.saveEditableProfile(IDENTITY, request(profile, { title: "" }));
+  assert.equal(none.kind, "invalid");
+  assert.equal(h.store.writes, 0);
+
+  // Sending the title of shame as it is keeps it: the country still saves.
+  const country = await h.service.saveEditableProfile(
+    IDENTITY,
+    request(profile, { title: "skill-not-found", country: "us" }),
+  );
+  assert.ok(country.kind === "saved" && country.changed);
+  assert.equal(h.store.saved.country, "us");
+  assert.equal(h.store.saved.shameTitle?.code, "skill-not-found");
+  assert.equal(auditOf(h, 0).title, undefined);
+});
+
+test("after a title of shame's deadline the next title ends it", async () => {
+  const h = harness({ profile: shamed(false) });
+  const profile = await editable(h);
+  const changed = await h.service.saveEditableProfile(IDENTITY, request(profile, { title: "og-player" }));
+  assert.ok(changed.kind === "saved" && changed.changed);
+  assert.equal(h.store.saved.title, "og-player");
+  assert.equal(h.store.saved.shameTitle, null);
+  const audit = JSON.parse(h.store.audits[0] ?? "{}") as Record<string, unknown>;
+  assert.deepEqual(audit.title, { from: "skill-not-found", to: "og-player" });
+  assert.equal(audit.shame_title_ended, "skill-not-found");
+
+  // Keeping it after the deadline changes nothing; no title at all ends it as well.
+  assert.equal(planChanges(shamed(false), "de", PROFILE.codes, "skill-not-found"), null);
+  const cleared = harness({ profile: shamed(false) });
+  const removed = await cleared.service.saveEditableProfile(IDENTITY, request(await editable(cleared), { title: "" }));
+  assert.ok(removed.kind === "saved" && removed.changed);
+  assert.equal(cleared.store.saved.title, "");
+  assert.equal(cleared.store.saved.shameTitle, null);
 });
 
 test("the plan changes the title only when asked for another one", () => {

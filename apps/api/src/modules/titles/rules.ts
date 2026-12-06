@@ -4,6 +4,7 @@
 //
 //   everyone                  Free Titles: nothing to award, the category is global
 //   manual                    staff only
+//   shame                     never awarded: moderators force a title of shame on a player (docs/adr/0021)
 //   fixed-players             {"players": [{"player_id": n, "discord_id": "…"}]}: exactly these players, each
 //                             only while dbo.Player still has that Discord account (the fixed WFC titles)
 //   season-titan              {"season_id": n}: Strikers Titan reward level 5/5 in that season (any mode; the
@@ -317,6 +318,7 @@ export function planTitleAwards(sources: TitleSources): TitleAwardPlan {
     switch (title.ruleKind) {
       case "everyone":
       case "manual":
+      case "shame":
       case "season-titan":
         break;
       case "first-titan": {

@@ -6,8 +6,10 @@ import { TITLE_CATEGORY } from "../titles/catalog.ts";
 import {
   changesRechargedTitle,
   createMemoryRechargedStore,
+  decideShameTitle,
   decideTitlePick,
   parseMatchReport,
+  parseShameTitleChange,
   rechargedTitleChoice,
   rechargedTitles,
   submitMatchReport,
@@ -251,6 +253,7 @@ test("a player's MSC 1v1 rating of the season, and the profile's placement rule"
       name: "GoldCobra",
       title: "",
       title_style: "",
+      title_locked_until: null,
       stats_hidden: false,
       msc_1v1: {
         season: { id: 4, name: "Chill Season 2026", ends_at: "2027-03-03T08:00:00.000Z" },
@@ -364,6 +367,7 @@ test("Recharged offers the selectable titles it shows, in their order; a website
     playerId: 223,
     titles: [MSC_SPRING, FREE],
     selected: MSC_SPRING,
+    lockedUntil: null,
   });
   // A Recharged title the player can no longer select, or one Recharged does not show, is none.
   assert.equal(rechargedTitleChoice(223, AVAILABLE, 999).selected, null);
@@ -418,12 +422,17 @@ test("a pick's title is a title code or empty; the titles answer as GET /players
 
   assert.deepEqual(toTitlesResponse(rechargedTitleChoice(223, AVAILABLE, FREE.id)), {
     selected: "msc-is-so-back",
+    locked_until: null,
     titles: [
       { code: "msl-2026-spring-champion-msc", title: "MSL 2026 SPRING CHAMPION", title_style: "msl" },
       { code: "msc-is-so-back", title: "MSC IS SO BACK!", title_style: "free" },
     ],
   });
-  assert.deepEqual(toTitlesResponse(rechargedTitleChoice(223, [], null)), { selected: "", titles: [] });
+  assert.deepEqual(toTitlesResponse(rechargedTitleChoice(223, [], null)), {
+    selected: "",
+    locked_until: null,
+    titles: [],
+  });
 });
 
 test("the memory store's picks: refused, written, already held, and none", async () => {
@@ -434,7 +443,12 @@ test("the memory store's picks: refused, written, already held, and none", async
     seasonId: SEASON.id,
     now: () => NOW,
   });
-  assert.deepEqual(await store.findTitles(ALICE), { playerId: 223, titles: [MSC_SPRING, FREE], selected: FREE });
+  assert.deepEqual(await store.findTitles(ALICE), {
+    playerId: 223,
+    titles: [MSC_SPRING, FREE],
+    selected: FREE,
+    lockedUntil: null,
+  });
   assert.equal(await store.findTitles(BOB), null);
   assert.equal(await store.selectTitle(BOB, FREE.code), "no-player");
   assert.equal(await store.selectTitle(ALICE, MSBL_WORLD.code), "unavailable");
@@ -653,4 +667,85 @@ test("the memory store lists the ranks in order and finds players through its lo
   assert.equal(seasonId, SEASON.id);
   assert.equal((await store.findPlayer(ALICE))?.playerId, 223);
   assert.equal(await store.findPlayer(BOB), null);
+});
+
+test("a title of shame: a pick waits for its deadline and then ends it, whatever it picks (docs/adr/0021)", () => {
+  const titles = rechargedTitles(AVAILABLE);
+  const held = { website: MSC_SPRING.id, recharged: MSC_SPRING.id };
+  assert.deepEqual(decideTitlePick(titles, FREE.code, { ...held, shame: { locked: true } }), { kind: "locked" });
+  assert.deepEqual(decideTitlePick(titles, "no-such-title", { ...held, shame: { locked: true } }), { kind: "locked" });
+  // After the deadline even the pick both hold already is written, as it ends the title of shame.
+  assert.deepEqual(decideTitlePick(titles, MSC_SPRING.code, { ...held, shame: { locked: false } }), {
+    kind: "write",
+    title: MSC_SPRING,
+  });
+  assert.deepEqual(decideTitlePick(titles, "", { ...held, shame: { locked: false } }), { kind: "write", title: null });
+  assert.deepEqual(decideTitlePick(titles, "no-such-title", { ...held, shame: { locked: false } }), {
+    kind: "unavailable",
+  });
+});
+
+test("a moderator's change is checked strictly and decided on the title of shame held now", () => {
+  const now = Date.parse("2026-12-06T12:00:00.000Z");
+  assert.deepEqual(
+    parseShameTitleChange(
+      {
+        title: "skill-not-found",
+        locked_until: "2026-12-20T19:00:00.750+01:00",
+        moderator_discord_id: "300000000000000777",
+        reason: "  cheap goals ",
+      },
+      now,
+    ),
+    {
+      code: "skill-not-found",
+      lockedUntil: new Date("2026-12-20T18:00:00.000Z"),
+      moderatorDiscordId: "300000000000000777",
+      reason: "cheap goals",
+    },
+  );
+  // Lifting needs no deadline; an empty reason is none.
+  assert.deepEqual(parseShameTitleChange({ title: "", moderator_discord_id: "300000000000000777", reason: " " }, now), {
+    code: "",
+    lockedUntil: null,
+    moderatorDiscordId: "300000000000000777",
+    reason: null,
+  });
+  assert.equal(
+    badRequestMessage(() =>
+      parseShameTitleChange(
+        { title: "skill-not-found", locked_until: "2026-12-06T12:00:00Z", moderator_discord_id: "300000000000000777" },
+        now,
+      ),
+    ),
+    "locked_until must lie in the future.",
+  );
+
+  const shame = catalogTitle("SKILL NOT FOUND", { id: 401, category: TITLE_CATEGORY.shame, ruleKind: "shame" });
+  const until = new Date("2026-12-20T18:00:00.000Z");
+  const change = { code: shame.code, lockedUntil: until, moderatorDiscordId: "300000000000000777", reason: null };
+  assert.deepEqual(decideShameTitle([shame], change, null), { kind: "set", title: shame, lockedUntil: until });
+  assert.deepEqual(decideShameTitle([shame], change, { titleId: 401, lockedUntil: until, reason: null }), {
+    kind: "unchanged",
+  });
+  const later = new Date("2026-12-27T18:00:00.000Z");
+  assert.deepEqual(decideShameTitle([shame], change, { titleId: 401, lockedUntil: later, reason: null }), {
+    kind: "set",
+    title: shame,
+    lockedUntil: until,
+  });
+  assert.deepEqual(
+    decideShameTitle([shame], { ...change, reason: "why" }, { titleId: 401, lockedUntil: until, reason: null }),
+    {
+      kind: "set",
+      title: shame,
+      lockedUntil: until,
+    },
+  );
+  assert.deepEqual(decideShameTitle([shame], { ...change, code: FREE.code }, null), { kind: "unavailable" });
+  const lift = { ...change, code: "", lockedUntil: null };
+  assert.deepEqual(decideShameTitle([shame], lift, { titleId: 401, lockedUntil: until, reason: null }), {
+    kind: "lift",
+  });
+  assert.deepEqual(decideShameTitle([shame], lift, null), { kind: "unchanged" });
 });

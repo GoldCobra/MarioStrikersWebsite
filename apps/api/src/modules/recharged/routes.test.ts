@@ -77,6 +77,21 @@ const MSBL_CHAMPION: CatalogTitle = {
 };
 /** The titles Alice can select, as titles/availability.ts lists them. */
 const ALICE_TITLES = [RECHARGED_DEV, MSBL_CHAMPION, MSC_CHAMPION];
+/** A title of shame (docs/adr/0021): in nobody's list; Recharged's moderators force it. */
+const SKILL_NOT_FOUND: CatalogTitle = {
+  ...RECHARGED_DEV,
+  id: 401,
+  code: "skill-not-found",
+  name: "SKILL NOT FOUND",
+  category: TITLE_CATEGORY.shame,
+  categoryName: "Titles of Shame",
+  categorySort: 7,
+  ruleKind: "shame",
+};
+const CATALOG = [RECHARGED_DEV, MSC_CHAMPION, MSBL_CHAMPION, SKILL_NOT_FOUND];
+const MODERATOR = "300000000000000777";
+/** A week after the tests' clock: a title of shame's deadline. */
+const NEXT_WEEK = "2026-09-20T12:00:00Z";
 const SEASON = { id: 4, name: "Chill Season 2026", endsAt: new Date("2027-03-03T08:00:00.000Z") };
 const ALICE_RECORD: RechargedPlayerRecord = {
   playerId: 223,
@@ -113,6 +128,7 @@ async function createRechargedApp(
   const recharged = createMemoryRechargedStore({
     players: (discordId) => (discordId === ALICE ? ALICE_RECORD : null),
     titles: (discordId) => (discordId === ALICE ? ALICE_TITLES : []),
+    catalog: CATALOG,
     ranks: LADDER,
     seasonId: SEASON.id,
     now: () => Date.parse(TEST_NOW),
@@ -132,6 +148,12 @@ const ROUTES = [
     method: "PUT" as const,
     url: `${BASE}/players/title`,
     payload: { discord_access_token: "player-token", title: "" },
+  },
+  { method: "GET" as const, url: `${BASE}/shame-titles` },
+  {
+    method: "PUT" as const,
+    url: `${BASE}/players/${ALICE}/shame-title`,
+    payload: { title: "skill-not-found", locked_until: NEXT_WEEK, moderator_discord_id: MODERATOR },
   },
 ];
 
@@ -207,6 +229,7 @@ test("a player's MSC 1v1 rating by Discord id", async () => {
       name: "GoldCobra",
       title: "RECHARGED DEV",
       title_style: "developer",
+      title_locked_until: null,
       stats_hidden: false,
       msc_1v1: {
         season: { id: 4, name: "Chill Season 2026", ends_at: "2027-03-03T08:00:00.000Z" },
@@ -236,6 +259,7 @@ test("a player's Recharged titles by Discord id: the selectable ones Recharged s
   assert.equal(found.headers["cache-control"], "no-store");
   assert.deepEqual(found.json(), {
     selected: "recharged-dev",
+    locked_until: null,
     titles: [
       { code: "recharged-dev", title: "RECHARGED DEV", title_style: "developer" },
       { code: "msl-2026-spring-champion-msc", title: "MSL 2026 SPRING CHAMPION", title_style: "msl" },
@@ -508,6 +532,7 @@ async function createLoginApp(
   const recharged = createMemoryRechargedStore({
     players: (discordId) => profiles.get(discordId) ?? null,
     titles: (discordId) => (discordId === ALICE ? ALICE_TITLES : []),
+    catalog: CATALOG,
     ranks: LADDER,
     seasonId: SEASON.id,
     now: () => Date.parse(TEST_NOW),
@@ -551,7 +576,14 @@ async function createLoginApp(
       headers: { ...headers, "content-type": "application/json" },
       payload: JSON.stringify(payload),
     });
-  return { app, login, pick, asked, ensured };
+  const shame = (payload: unknown, discordId = ALICE) =>
+    app.inject({
+      method: "PUT",
+      url: `${BASE}/players/${discordId}/shame-title`,
+      headers: { ...AUTH, "content-type": "application/json" },
+      payload: JSON.stringify(payload),
+    });
+  return { app, login, pick, shame, asked, ensured };
 }
 
 /** Discord's answer about PLAYER_TOKEN when it is Alice's, who has a profile and titles. */
@@ -573,6 +605,7 @@ test("the login gives a player's Discord account its profile: created once (201)
       name: "Carol",
       title: "",
       title_style: "",
+      title_locked_until: null,
       stats_hidden: false,
       msc_1v1: {
         season: { id: 4, name: "Chill Season 2026", ends_at: "2027-03-03T08:00:00.000Z" },
@@ -894,4 +927,172 @@ test("without RECHARGED_DISCORD_CLIENT_IDS there is no pick; its limit counts pe
   });
   assert.equal((await limited.pick(MSC_PICK)).headers["x-ratelimit-limit"], "120");
   await limited.app.close();
+});
+
+// Titles of shame (docs/adr/0021) ---------------------------------------------------------------------------------
+
+const SHAME = { title: "skill-not-found", locked_until: NEXT_WEEK, moderator_discord_id: MODERATOR };
+
+test("a moderator forces a title of shame: the player shows it and cannot pick until the deadline; lifting ends it", async () => {
+  const { app, pick, shame } = await createLoginApp(() => Promise.resolve(ALICE_AUTHORIZATION));
+  const player = async () =>
+    (await app.inject({ url: `${BASE}/players/${ALICE}`, headers: AUTH })).json<{
+      player: { title: string; title_style: string; title_locked_until: string | null };
+    }>().player;
+
+  const set = await shame({ ...SHAME, reason: "  Boo deke goals  " });
+  assert.equal(set.statusCode, 200);
+  assert.equal(set.headers["cache-control"], "no-store");
+  const read = await app.inject({ url: `${BASE}/players/${ALICE}`, headers: AUTH });
+  assert.deepEqual(set.json(), read.json(), "the answer is GET /players'");
+  const shown = await player();
+  assert.deepEqual(
+    [shown.title, shown.title_style, shown.title_locked_until],
+    ["SKILL NOT FOUND", "shame", "2026-09-20T12:00:00.000Z"],
+  );
+  const titles = await app.inject({ url: `${BASE}/players/${ALICE}/titles`, headers: AUTH });
+  assert.deepEqual(titles.json<{ selected: string; locked_until: string | null; titles: { code: string }[] }>(), {
+    selected: "skill-not-found",
+    locked_until: "2026-09-20T12:00:00.000Z",
+    titles: [
+      { code: "recharged-dev", title: "RECHARGED DEV", title_style: "developer" },
+      { code: "msl-2026-spring-champion-msc", title: "MSL 2026 SPRING CHAMPION", title_style: "msl" },
+    ],
+  });
+
+  const list = await app.inject({ url: `${BASE}/shame-titles`, headers: AUTH });
+  assert.equal(list.statusCode, 200);
+  assert.deepEqual(list.json(), {
+    titles: [{ code: "skill-not-found", title: "SKILL NOT FOUND", title_style: "shame" }],
+    players: [
+      {
+        discord_id: ALICE,
+        player_id: 223,
+        name: "GoldCobra",
+        code: "skill-not-found",
+        title: "SKILL NOT FOUND",
+        title_style: "shame",
+        locked_until: "2026-09-20T12:00:00.000Z",
+        locked: true,
+        reason: "Boo deke goals",
+        moderator_discord_id: MODERATOR,
+        assigned_at: TEST_NOW,
+      },
+    ],
+  });
+
+  const locked = await pick(MSC_PICK);
+  assert.equal(locked.statusCode, 409);
+  assert.deepEqual(locked.json(), {
+    error: "A moderator has locked the player's title: GET /players shows until when (title_locked_until).",
+    code: "TITLE_LOCKED",
+  });
+  assert.equal((await player()).title, "SKILL NOT FOUND", "a locked pick changes nothing");
+
+  // The same again changes nothing; a later deadline moves it.
+  assert.equal((await shame({ ...SHAME, reason: "Boo deke goals" })).statusCode, 200);
+  const moved = await shame({ ...SHAME, locked_until: "2026-09-27T12:00:00+02:00" });
+  assert.equal(
+    moved.json<{ player: { title_locked_until: string } }>().player.title_locked_until,
+    "2026-09-27T10:00:00.000Z",
+  );
+
+  const lifted = await shame({ title: "", moderator_discord_id: MODERATOR });
+  assert.equal(lifted.statusCode, 200);
+  assert.deepEqual(
+    [(await player()).title, (await player()).title_locked_until],
+    ["RECHARGED DEV", null],
+    "the player's own title shows again",
+  );
+  assert.deepEqual(
+    (await app.inject({ url: `${BASE}/shame-titles`, headers: AUTH })).json<{ players: [] }>().players,
+    [],
+  );
+  assert.equal((await pick(MSC_PICK)).statusCode, 200);
+  await app.close();
+});
+
+test("a title of shame's change is JSON and valid; no title of shame is 422, a player without a profile 404", async () => {
+  const { app, shame } = await createLoginApp(() => Promise.resolve(ALICE_AUTHORIZATION));
+  const notJson = await app.inject({
+    method: "PUT",
+    url: `${BASE}/players/${ALICE}/shame-title`,
+    headers: { ...AUTH, "content-type": "text/plain" },
+    payload: "skill-not-found",
+  });
+  assert.equal(notJson.statusCode, 415);
+  assert.equal(notJson.json<{ code: string }>().code, "UNSUPPORTED_MEDIA_TYPE");
+
+  const invalid: [unknown, string][] = [
+    [[], "Send the title of shame as a JSON object."],
+    [{ ...SHAME, title: "SKILL NOT FOUND" }, 'title must be the code of a title of shame, or "" to lift it.'],
+    [
+      { ...SHAME, moderator_discord_id: 300000000000000 },
+      "moderator_discord_id must be the moderator's Discord user id: 15 to 20 digits, sent as a string.",
+    ],
+    [
+      { ...SHAME, moderator_discord_id: undefined },
+      "moderator_discord_id must be the moderator's Discord user id: 15 to 20 digits, sent as a string.",
+    ],
+    [{ ...SHAME, reason: 7 }, "reason must be text."],
+    [{ ...SHAME, reason: "x".repeat(201) }, "reason must be at most 200 characters."],
+    [
+      { ...SHAME, locked_until: undefined },
+      "locked_until must be an ISO 8601 time with its offset, e.g. 2026-12-20T18:00:00Z.",
+    ],
+    [
+      { ...SHAME, locked_until: "2026-09-20" },
+      "locked_until must be an ISO 8601 time with its offset, e.g. 2026-12-20T18:00:00Z.",
+    ],
+    [{ ...SHAME, locked_until: TEST_NOW }, "locked_until must lie in the future."],
+    [{ ...SHAME, locked_until: "2027-09-15T12:00:00Z" }, "locked_until must lie at most 366 days ahead."],
+  ];
+  for (const [payload, message] of invalid) {
+    const response = await shame(payload);
+    assert.equal(response.statusCode, 400, message);
+    assert.deepEqual(response.json(), { error: message, code: "BAD_REQUEST" });
+  }
+  const badId = await shame(SHAME, "12345");
+  assert.equal(badId.statusCode, 400);
+
+  const notShame = await shame({ ...SHAME, title: "msl-2026-spring-champion-msc" });
+  assert.equal(notShame.statusCode, 422);
+  assert.deepEqual(notShame.json(), {
+    error: "This is no title of shame (GET /shame-titles).",
+    code: "TITLE_NOT_AVAILABLE",
+  });
+  const missing = await shame(SHAME, BOB);
+  assert.equal(missing.statusCode, 404);
+  assert.equal(missing.json<{ code: string }>().code, "PLAYER_NOT_FOUND");
+  const read = await app.inject({ url: `${BASE}/players/${ALICE}`, headers: AUTH });
+  assert.equal(read.json<{ player: { title: string } }>().player.title, "RECHARGED DEV", "nothing changed");
+  await app.close();
+});
+
+test("with the fixtures, a title of shame shows on the website too, until it is lifted", async () => {
+  const { app } = await createTestApp({ env: KEYS_ENV });
+  // Fixture player 3 has a Discord id (910000000000000003) and no title selected.
+  const websiteTitle = async () =>
+    (await app.inject({ url: "/api/players/3/profile" })).json<{ player: { title: string; title_style: string } }>()
+      .player;
+  const before = await websiteTitle();
+  assert.equal(before.title, "");
+
+  const change = (payload: unknown) =>
+    app.inject({
+      method: "PUT",
+      url: `${BASE}/players/910000000000000003/shame-title`,
+      headers: { ...AUTH, "content-type": "application/json" },
+      payload: JSON.stringify(payload),
+    });
+  const set = await change({
+    title: "allergic-to-fair-play",
+    locked_until: NEXT_WEEK,
+    moderator_discord_id: MODERATOR,
+  });
+  assert.equal(set.statusCode, 200);
+  assert.deepEqual(await websiteTitle(), { ...before, title: "ALLERGIC TO FAIR PLAY", title_style: "shame" });
+  assert.equal((await change({ title: "", moderator_discord_id: MODERATOR })).statusCode, 200);
+  assert.deepEqual(await websiteTitle(), before);
+  await app.close();
 });

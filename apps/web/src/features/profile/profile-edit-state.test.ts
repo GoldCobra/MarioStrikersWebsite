@@ -283,6 +283,19 @@ test("a title is chosen in the draft, sent with the profile and checked against 
   assert.equal(isDirty({ ...draft, title: "" }, SAVED), false);
 });
 
+test("a title of shame stays valid as it is, though in no list; another title replaces it (docs/adr/0021)", () => {
+  const saved: SavedProfile = { ...PROFILE, title: "skill-not-found" };
+  const kept = createDraft(saved);
+  assert.equal(checkDraft({ ...kept, country: "us" }, saved, PROFILE.countries, PROFILE.titles).ok, true);
+  assert.equal(draftRequest(kept).request.title, "skill-not-found");
+  const replaced = { ...kept, title: "og-player" };
+  assert.deepEqual([...changedFields(replaced, saved)], ["title"]);
+  assert.equal(checkDraft(replaced, saved, PROFILE.countries, PROFILE.titles).ok, true);
+  // Only the shown one: another title of shame is no title to pick.
+  const other = checkDraft({ ...kept, title: "respect-level-0" }, saved, PROFILE.countries, PROFILE.titles);
+  assert.equal(other.ok, false);
+});
+
 test("a title changed here and elsewhere is a conflict; an untouched one follows the saved one", () => {
   const titled = (title: string): SavedProfile => ({ ...SAVED, title });
   const followed = rebaseDraft(createDraft(SAVED), SAVED, titled("og-player"), name, name);

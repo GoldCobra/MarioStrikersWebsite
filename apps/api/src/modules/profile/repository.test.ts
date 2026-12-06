@@ -12,10 +12,11 @@ const NO_TITLES = { get: () => Promise.resolve([]) };
 const TITLES = seededCatalog();
 const titleId = (code: string): number => TITLES.find((title) => title.code === code)?.id ?? 0;
 
-/** The five result sets of the profile batch: a player from Germany with one Switch code. */
+/** The six result sets of the profile batch: a player from Germany with one Switch code. */
 const PROFILE_SETS = [
   [{ country: "de" }],
   [{ GameType: 3, Region: "SW", LineSeq: 1, Label: "", Code: "0012-0000-0340" }],
+  [],
   [],
   [],
   [],
@@ -28,12 +29,13 @@ function duplicateKeyError(): Error {
   return Object.assign(new Error("Cannot insert duplicate key row in object 'dbo.Player'."), { number: 2601 });
 }
 
-/** The batch a save of `plan` writes after reading the profile under update locks. */
+/** The batch a save of `plan` writes after reading the profile (`sets`) under update locks. */
 async function writtenBatch(
   plan: ChangePlan,
   titles: Pick<TitleCatalog, "get"> = NO_TITLES,
+  sets: readonly (readonly object[])[] = PROFILE_SETS,
 ): Promise<RecordedStatement> {
-  const database = createFakeDatabase(({ text }) => (text.includes("UPDLOCK") ? { sets: PROFILE_SETS } : undefined));
+  const database = createFakeDatabase(({ text }) => (text.includes("UPDLOCK") ? { sets } : undefined));
   await createSqlProfileStore(database, titles).saveProfile(223, [], () => ({ plan, audit: "{}", result: "done" }));
   assert.equal(database.statements.length, 2);
   const [, written] = database.statements;
@@ -170,11 +172,12 @@ test("the editor reads the profile, under update locks when it saves", async () 
     locked.text,
     /SELECT a\.TitleId FROM dbo\.PlayerActiveTitle a WITH \(UPDLOCK, HOLDLOCK\) WHERE a\.PlayerId = @playerId;/,
   );
-  // Without codes to check, the batch ends with the unlocks, read without locks.
+  // Without codes to check, the batch ends with the unlocks, read without locks, and a title of shame under locks.
   assert.match(
     locked.text,
-    /SELECT u\.TitleId FROM dbo\.PlayerTitleUnlock u WHERE u\.PlayerId = @playerId; SELECT x\.TitleId FROM dbo\.PlayerTitleTestUnlock x WHERE x\.PlayerId = @playerId;$/,
+    /SELECT u\.TitleId FROM dbo\.PlayerTitleUnlock u WHERE u\.PlayerId = @playerId; SELECT x\.TitleId FROM dbo\.PlayerTitleTestUnlock x WHERE x\.PlayerId = @playerId; SELECT s\.TitleId AS title_id, s\.LockedUntilUtc AS locked_until, CAST\(CASE WHEN s\.LockedUntilUtc > SYSUTCDATETIME\(\) THEN 1 ELSE 0 END AS BIT\) AS locked FROM dbo\.PlayerShameTitle s WITH \(UPDLOCK, HOLDLOCK\) WHERE s\.PlayerId = @playerId;$/,
   );
+  assert.match(read.text, /FROM dbo\.PlayerShameTitle s WHERE s\.PlayerId = @playerId;$/);
   assert.deepEqual(locked.values, [223]);
   assert.ok(
     withTaken.text.endsWith(
@@ -240,6 +243,7 @@ test("a save reads, decides and writes in one transaction; a failure rolls it ba
       codes: [{ gameType: 3, region: "SW", lineSeq: 1, label: "", code: "0012-0000-0340" }],
       title: "",
       titles: [],
+      shameTitle: null,
     });
     assert.deepEqual(taken, []);
     return {
@@ -334,6 +338,7 @@ test("the stored profile has the selected title only while the player can select
     selected ? [{ TitleId: titleId(selected) }] : [],
     unlocked.map((code) => ({ TitleId: titleId(code) })),
     tests.map((code) => ({ TitleId: titleId(code) })),
+    [],
   ];
   const read = async (selected: string, unlocked: readonly string[], tests: readonly string[] = []) =>
     createSqlProfileStore(
@@ -378,4 +383,36 @@ test("the stored profile has the selected title only while the player can select
   );
   assert.equal((await read("tournament-winner-sms", [])).title, "", "a title no longer unlocked is not selected");
   assert.equal((await read("legacy-rookie", ["legacy-rookie", "legacy-legend"])).title, "");
+});
+
+test("a title of shame shows in place of the selected title; a new title ends it (docs/adr/0021)", async () => {
+  const shame = { title_id: titleId("respect-level-0"), locked_until: new Date("2026-12-20T18:00:00Z"), locked: true };
+  const sets = [[{ country: "" }], [], [{ TitleId: titleId("og-player") }], [], [], [shame]];
+  const catalog = { get: () => Promise.resolve(TITLES) };
+  const profile = await createSqlProfileStore(
+    createFakeDatabase(() => ({ sets })),
+    catalog,
+  ).readProfile(223);
+  assert.equal(profile.title, "respect-level-0");
+  assert.deepEqual(profile.shameTitle, {
+    code: "respect-level-0",
+    name: "RESPECT LEVEL: 0",
+    category: "shame",
+    categoryName: "Titles of Shame",
+    style: "shame",
+    gameCode: "",
+    lockedUntil: new Date("2026-12-20T18:00:00Z"),
+    locked: true,
+  });
+  assert.ok(!profile.titles.some((title) => title.category === "shame"), "nobody selects a title of shame");
+
+  const plan = { country: null, deletes: [], updates: [], inserts: [] };
+  const ended = await writtenBatch({ ...plan, title: "og-player" }, catalog, sets);
+  assert.match(
+    ended.text,
+    /INSERT INTO dbo\.PlayerActiveTitle \(PlayerId, TitleId\) SELECT @playerId, t\.Id FROM dbo\.PlayerTitle t WHERE t\.Code = @p1; DELETE FROM dbo\.PlayerShameTitle WHERE PlayerId = @playerId; DELETE FROM dbo\.PlayerRechargedTitle/,
+  );
+  // Without a title change, and for a player without one, nothing touches the titles of shame.
+  assert.doesNotMatch((await writtenBatch({ ...plan, country: "de", title: null }, catalog, sets)).text, /Shame/);
+  assert.doesNotMatch((await writtenBatch({ ...plan, title: "og-player" }, catalog)).text, /Shame/);
 });

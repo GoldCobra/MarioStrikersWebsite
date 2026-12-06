@@ -55,8 +55,14 @@ import {
 } from "../modules/titles/availability.ts";
 import { buildProfileStats, type ProfileStats } from "../modules/profile/stats.ts";
 import { PLACEMENT_MATCHES } from "../modules/competitive/rating.ts";
-import { changesRechargedTitle, createMemoryRechargedStore, rechargedTitle } from "../modules/recharged/service.ts";
+import {
+  changesRechargedTitle,
+  createMemoryRechargedStore,
+  rechargedTitle,
+  type MemoryShameTitle,
+} from "../modules/recharged/service.ts";
 import { TITLE_CATEGORIES, TITLE_CATEGORY, seededCatalog } from "../modules/titles/catalog.ts";
+import type { ShameTitle } from "../modules/titles/shame.ts";
 
 const DAY_MS = 86_400_000;
 const ASSET_VERSION = "20261204-platinum-turquoise";
@@ -749,8 +755,16 @@ export function createFixtureDataSource(options: FixtureOptions = {}): DataSourc
     const title = selectedTitle(titleCatalog, unlockedTitleIds(playerId), titleIds.get(code) ?? null, { playerId });
     return rechargedPicks.has(playerId) ? title : rechargedTitle(title);
   }
+  // Titles of shame by player id, as dbo.PlayerShameTitle would hold them: none, until Recharged's moderation (the
+  // memory store below) forces one; a title change in the editor or a pick in Recharged after the deadline ends it.
+  const shameTitles = new Map<number, MemoryShameTitle>();
+  function shameTitleOfPlayer(playerId: number): ShameTitle | null {
+    const shame = shameTitles.get(playerId);
+    if (!shame) return null;
+    return { title: shame.title, lockedUntil: shame.lockedUntil, locked: shame.lockedUntil.getTime() > nowFn() };
+  }
   function titleFieldsOf(playerId: number): { title: string; title_style: string; title_game_code: string } {
-    const title = selectedTitleOf(playerId);
+    const title = shameTitleOfPlayer(playerId)?.title ?? selectedTitleOf(playerId);
     return {
       title: title ? titleText(title.name) : "",
       title_style: title ? titleLook(title) : "",
@@ -819,12 +833,24 @@ export function createFixtureDataSource(options: FixtureOptions = {}): DataSourc
   const createdPlayers = new Map<string, { readonly player_id: number; readonly name: string }>();
   const editedProfiles = new Map<number, StoredProfile>();
 
-  /** A player's country, friend codes and title as dbo.Player, dbo.FriendCodes and the title tables would hold them. */
+  /**
+   * A player's country, friend codes and title as dbo.Player, dbo.FriendCodes and the title tables would hold them: a
+   * title of shame in place of the selected title (profile/repository.ts).
+   */
   function storedProfileOf(playerId: number): StoredProfile | null {
+    const own = ownProfileOf(playerId);
+    const shame = shameTitleOfPlayer(playerId);
+    if (!own || !shame) return own;
+    const shameTitle = { ...toTitleOption(shame.title), lockedUntil: shame.lockedUntil, locked: shame.locked };
+    return { ...own, title: shame.title.code, shameTitle };
+  }
+
+  /** The profile with the player's own selected title. */
+  function ownProfileOf(playerId: number): StoredProfile | null {
     const edited = editedProfiles.get(playerId);
-    if (edited) return { ...edited, titles: titleOptionsOf(playerId) };
+    if (edited) return { ...edited, titles: titleOptionsOf(playerId), shameTitle: null };
     if ([...createdPlayers.values()].some((created) => created.player_id === playerId)) {
-      return { playerId, country: "", codes: [], title: "", titles: titleOptionsOf(playerId) };
+      return { playerId, country: "", codes: [], title: "", titles: titleOptionsOf(playerId), shameTitle: null };
     }
     const player = findPlayer(playerId);
     if (!player) return null;
@@ -842,6 +868,7 @@ export function createFixtureDataSource(options: FixtureOptions = {}): DataSourc
       codes,
       title: selectedTitleOf(playerId)?.code ?? "",
       titles: titleOptionsOf(playerId),
+      shameTitle: null,
     };
   }
 
@@ -913,7 +940,10 @@ export function createFixtureDataSource(options: FixtureOptions = {}): DataSourc
       const taken = codes.filter((key) => others.some((row) => row.gameType === key.gameType && row.code === key.code));
       const decision = decide(current, taken);
       if (decision.plan) {
-        editedProfiles.set(playerId, applyPlan(current, decision.plan));
+        // The edited profile keeps the player's own title; a new title ends a title of shame.
+        const ownTitle = decision.plan.title ?? ownProfileOf(playerId)?.title ?? "";
+        editedProfiles.set(playerId, { ...applyPlan(current, decision.plan), title: ownTitle, shameTitle: null });
+        if (decision.plan.title !== null) shameTitles.delete(playerId);
         if (changesRechargedTitle(titleCatalog, decision.plan.title)) {
           rechargedPicks.set(playerId, decision.plan.title ?? "");
         }
@@ -1195,12 +1225,32 @@ export function createFixtureDataSource(options: FixtureOptions = {}): DataSourc
 
   // The Recharged API (docs/adr/0016): this invented ladder and the MSC ratings above, by the players' Discord ids, in
   // the season of the countdown, with the players' Recharged titles; reports stay in memory. A pick in Recharged is the
-  // website's title too, as the SQL store writes both (repository.ts selectTitle).
+  // website's title too, as the SQL store writes both (repository.ts selectTitle), and a title of shame its moderation
+  // forces shows on the website as well (docs/adr/0021).
   const rechargedSeason = { id: 3, name: "Dusk Season 2026", endsAt: new Date(now + 50 * DAY_MS + 5 * 3600000) };
   const playerOfDiscordId = (discordId: string) => players.find((entry) => discordIdFor(entry) === discordId);
   const recharged = createMemoryRechargedStore({
     seasonId: rechargedSeason.id,
     now: nowFn,
+    catalog: titleCatalog,
+    shames: {
+      get: (discordId) => {
+        const player = playerOfDiscordId(discordId);
+        return player ? (shameTitles.get(player.player_id) ?? null) : null;
+      },
+      set: (discordId, shame) => {
+        const player = playerOfDiscordId(discordId);
+        if (!player) return;
+        if (shame) shameTitles.set(player.player_id, shame);
+        else shameTitles.delete(player.player_id);
+      },
+      list: () =>
+        [...shameTitles.entries()].flatMap(([playerId, shame]) => {
+          const player = findPlayer(playerId);
+          const discordId = player ? discordIdFor(player) : null;
+          return discordId ? [[discordId, shame] as const] : [];
+        }),
+    },
     titles: (discordId) => {
       const player = playerOfDiscordId(discordId);
       return player
@@ -1214,7 +1264,7 @@ export function createFixtureDataSource(options: FixtureOptions = {}): DataSourc
       },
       pick: (discordId, title) => {
         const player = playerOfDiscordId(discordId);
-        const current = player ? storedProfileOf(player.player_id) : null;
+        const current = player ? ownProfileOf(player.player_id) : null;
         if (!player || !current) return;
         editedProfiles.set(player.player_id, { ...current, title: title?.code ?? "" });
         rechargedPicks.set(player.player_id, title?.code ?? "");

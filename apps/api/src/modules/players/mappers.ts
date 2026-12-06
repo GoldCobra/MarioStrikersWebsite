@@ -12,6 +12,7 @@ import { normalizeText, toText } from "@ms/shared/text";
 import { isActivityActive, toActivityIso, toIsoDateOnly } from "../../lib/dates.ts";
 import { toPositiveIntId, toPositiveIntOrNull, toSafeCount } from "../../lib/numbers.ts";
 import { selectedTitle, titleLook, titleText, type CatalogTitle } from "../titles/availability.ts";
+import { shameTitleOf, toShameTitleRow } from "../titles/shame.ts";
 import { PROFILE_RECORDSET } from "./repository.ts";
 import { formatSeasonAwardSeasonName } from "./season-awards.ts";
 
@@ -474,18 +475,27 @@ function getRecordset(recordsets: unknown, index: number): Row[] {
   return Array.isArray(set) ? (set as Row[]) : [];
 }
 
-/** The selected title, while the player can still select it (the batch's last three result sets). */
+/**
+ * The title the player shows (the batch's last four result sets): a title of shame a moderator forced on them, else the
+ * selected title while they can still select it.
+ */
 export function buildPlayerTitle(
   selectedRows: readonly Row[],
   unlockedRows: readonly Row[],
   catalog: readonly CatalogTitle[],
-  holder: { readonly playerId: number | null; readonly testRows?: readonly Row[] } = { playerId: null },
+  holder: {
+    readonly playerId: number | null;
+    readonly testRows?: readonly Row[];
+    readonly shameRows?: readonly Row[];
+  } = { playerId: null },
 ): Pick<PlayerProfile["player"], "title" | "title_style" | "title_game_code"> {
   const ids = (rows: readonly Row[]): number[] => rows.map((row) => Number(row.title_id));
-  const title = selectedTitle(catalog, ids(unlockedRows), toPositiveIntId(selectedRows[0]?.title_id), {
-    playerId: holder.playerId,
-    testUnlockedIds: ids(holder.testRows ?? []),
-  });
+  const title =
+    shameTitleOf(catalog, toShameTitleRow(holder.shameRows ?? []))?.title ??
+    selectedTitle(catalog, ids(unlockedRows), toPositiveIntId(selectedRows[0]?.title_id), {
+      playerId: holder.playerId,
+      testUnlockedIds: ids(holder.testRows ?? []),
+    });
   return {
     title: title ? titleText(title.name) : "",
     title_style: title ? titleLook(title) : "",
@@ -493,7 +503,7 @@ export function buildPlayerTitle(
   };
 }
 
-/** The profile DTO from the twelve result sets of the profile batch; null when the player is missing. */
+/** The profile DTO from the thirteen result sets of the profile batch; null when the player is missing. */
 export function buildPlayerProfileFromRecordsets(
   recordsets: unknown,
   titleCatalog: readonly CatalogTitle[] = [],
@@ -523,6 +533,7 @@ export function buildPlayerProfileFromRecordsets(
         {
           playerId: Number(playerRow.player_id) || null,
           testRows: getRecordset(recordsets, PROFILE_RECORDSET.testUnlockedTitles),
+          shameRows: getRecordset(recordsets, PROFILE_RECORDSET.shameTitle),
         },
       ),
     },

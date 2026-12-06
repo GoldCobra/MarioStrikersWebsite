@@ -5,8 +5,9 @@
 // The editor changes the country and the friend codes in the tables robotic_nightmare's /profile
 // commands use, in their exact form: codes "1234-5678-9012" (GameType 3 / region "SW" for Switch,
 // GameType 1 with region and platform for MSC), LineSeq numbered 1..n per player, game and region. It also
-// selects the player's title (dbo.PlayerActiveTitle) from the titles they can select. One save is one
-// transaction. It is refused when the profile changed since the editor loaded it (version), so a change
+// selects the player's title (dbo.PlayerActiveTitle) from the titles they can select; while a moderator's title of
+// shame is locked, the title cannot change, and once its deadline has passed a new title ends it (docs/adr/0021).
+// One save is one transaction. It is refused when the profile changed since the editor loaded it (version), so a change
 // made in Discord meanwhile is never overwritten unseen; a code another profile has is refused.
 
 import { createHash } from "node:crypto";
@@ -55,15 +56,28 @@ export interface StoredFriendCode {
   readonly code: string;
 }
 
+/** A title of shame a moderator forced on the player (titles/shame.ts): shown in place of the selected title. */
+export interface ShameTitleOption extends TitleOption {
+  /** Until when the player cannot change their title. */
+  readonly lockedUntil: Date;
+  /** The deadline is still ahead: the title cannot change. */
+  readonly locked: boolean;
+}
+
 export interface StoredProfile {
   readonly playerId: number;
   /** dbo.Player.Country; "" for none. */
   readonly country: string;
   readonly codes: readonly StoredFriendCode[];
-  /** The selected title's code; "" for none, also when the player can no longer select it. */
+  /**
+   * The code of the title the player shows: a title of shame, else the selected title; "" for none, also when the
+   * player can no longer select it.
+   */
   readonly title: string;
   /** The titles the player can select (titles/availability.ts). */
   readonly titles: readonly TitleOption[];
+  /** A title of shame the player shows; null for none. */
+  readonly shameTitle: ShameTitleOption | null;
 }
 
 export interface CountryOption {
@@ -135,9 +149,10 @@ export interface EditableProfile {
   readonly mscCodes: readonly MscCodeInput[];
   /** The selectable countries, plus the profile's own when it is no longer offered. */
   readonly countries: readonly CountryOption[];
-  /** The selected title's code, "" for none. */
+  /** The code of the title the player shows (a title of shame, else the selected one), "" for none. */
   readonly title: string;
   readonly titles: readonly TitleOption[];
+  readonly shameTitle: ShameTitleOption | null;
 }
 
 export type SaveOutcome =
@@ -301,10 +316,12 @@ export function applyPlan(current: StoredProfile, plan: ChangePlan): StoredProfi
     country: plan.country ?? current.country,
     codes: [...codes, ...plan.inserts],
     title: plan.title ?? current.title,
+    // A new title ends a title of shame (the service lets it change only once the deadline has passed).
+    shameTitle: plan.title === null ? current.shameTitle : null,
   };
 }
 
-function fieldError(field: string, code: "TAKEN"): FieldError {
+function fieldError(field: string, code: "TAKEN" | "TITLE_LOCKED"): FieldError {
   return { field, code, message: FIELD_ERROR_MESSAGES[code] };
 }
 
@@ -333,6 +350,7 @@ function audit(identity: DiscordIdentity, current: StoredProfile, plan: ChangePl
     source: "website profile editor",
     country: plan.country === null ? undefined : { from: current.country, to: plan.country },
     title: plan.title === null ? undefined : { from: current.title, to: plan.title },
+    shame_title_ended: plan.title !== null && current.shameTitle ? current.shameTitle.code : undefined,
     removed: plan.deletes.map(describe),
     added: plan.inserts.map(describe),
     changed: plan.updates
@@ -398,6 +416,7 @@ export function createProfileService({ store, memberList, members, onChange }: P
       countries: offeredCountries(countries, country),
       title: stored.title,
       titles: stored.titles,
+      shameTitle: stored.shameTitle,
     };
   }
 
@@ -467,13 +486,19 @@ export function createProfileService({ store, memberList, members, onChange }: P
         const checked = validateEditableProfile(body, {
           isAllowedCountry: (code) => allowed.has(code),
           storedPlatform: (region, code) => stored.get(`${region}:${code}`) ?? null,
-          isAvailableTitle: (code) => current.titles.some((title) => title.code === code),
+          // The title shown stays valid as it is: a title of shame is in no list, but keeping it changes nothing.
+          isAvailableTitle: (code) => code === current.title || current.titles.some((title) => title.code === code),
         });
         if (!checked.ok) return { plan: null, audit: "", result: { kind: "invalid", errors: checked.errors } };
         const desired = desiredCodes(checked.value);
         const plan = planChanges(current, checked.value.country, desired, checked.value.title);
         // Asking for what is saved already succeeds, also with an old version (a double click).
         if (!plan) return { plan: null, audit: "", result: { kind: "saved", changed: false, current } };
+        // Until a title of shame's deadline has passed, the title cannot change (the rest of the profile can).
+        if (plan.title !== null && current.shameTitle?.locked) {
+          const errors = [fieldError("title", "TITLE_LOCKED")];
+          return { plan: null, audit: "", result: { kind: "invalid", errors } };
+        }
         if (version !== profileVersion(current))
           return { plan: null, audit: "", result: { kind: "conflict", current } };
         const takenKeys = new Set(taken.map((key) => `${key.gameType}:${key.code}`));
