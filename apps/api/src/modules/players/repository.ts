@@ -1,5 +1,5 @@
 // SQL of the player list and profiles, and of the Admin Panel's players (admin.ts). A profile is read in one batch of
-// twelve result sets; their order is the contract with mappers.ts (PROFILE_RECORDSET). The competitive tables live in
+// thirteen result sets; their order is the contract with mappers.ts (PROFILE_RECORDSET). The competitive tables live in
 // the rocci121_toby schema (futbot's), players, clubs, friend codes, tournaments and titles in dbo.
 
 import { normalizeText } from "@ms/shared/text";
@@ -22,6 +22,7 @@ export const PROFILE_RECORDSET = {
   selectedTitle: 9,
   unlockedTitles: 10,
   testUnlockedTitles: 11,
+  shameTitle: 12,
 } as const;
 
 /** A profile as the player list reads it; the name comes from the server's member list (server-names.ts). */
@@ -198,12 +199,15 @@ const PROFILE_COMPETITIVE_HISTORY = sql`
   GROUP BY rating.GameId, rating.ModeCode;
 `;
 
-// 9 to 11: the selected title, the unlocked ones and the temporary test unlocks (titles/availability.ts decides what
-// shows).
+// 9 to 12: the selected title, the unlocked ones, the temporary test unlocks (titles/availability.ts decides what
+// shows) and a title of shame, which shows in place of the selected title (titles/shame.ts).
 const PROFILE_TITLES = sql`
   SELECT active.TitleId AS title_id FROM dbo.PlayerActiveTitle active WHERE active.PlayerId = @playerId;
   SELECT unlock.TitleId AS title_id FROM dbo.PlayerTitleUnlock unlock WHERE unlock.PlayerId = @playerId;
   SELECT test.TitleId AS title_id FROM dbo.PlayerTitleTestUnlock test WHERE test.PlayerId = @playerId;
+  SELECT shame.TitleId AS title_id, shame.LockedUntilUtc AS locked_until,
+    CAST(CASE WHEN shame.LockedUntilUtc > SYSUTCDATETIME() THEN 1 ELSE 0 END AS BIT) AS locked
+  FROM dbo.PlayerShameTitle shame WHERE shame.PlayerId = @playerId;
 `;
 
 /** A player's profile in one round trip: the result sets of PROFILE_RECORDSET, in that order. */

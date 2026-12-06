@@ -30,10 +30,24 @@ export interface EditableProfile {
   readonly switch_code: string;
   readonly msc_codes: readonly MscCodeInput[];
   readonly countries: readonly { readonly code: string; readonly name: string }[];
-  /** The selected title's code, "" for none. */
+  /** The code of the title the member shows (a title of shame, else the selected one), "" for none. */
   readonly title: string;
   /** The titles the member can select, in the order of the list. */
   readonly titles: readonly TitleOption[];
+  /** A title of shame shown in place of the member's title; null for none (older answers lack it). */
+  readonly shame_title?: ShameTitle | null;
+}
+
+/** A title of shame a moderator forced on the member (docs/adr/0021): in no list, shown in place of their title. */
+export interface ShameTitle {
+  readonly code: string;
+  /** FULL CAPS. */
+  readonly name: string;
+  readonly style: string;
+  /** Until when the member cannot change their title (ISO 8601). */
+  readonly locked_until: string;
+  /** The deadline is still ahead: the title cannot change yet. */
+  readonly locked: boolean;
 }
 
 /** A player title the member can select (GET /api/profile/me/editable). */
@@ -229,7 +243,8 @@ export function checkDraft(
   const checked = validateEditableProfile(request, {
     isAllowedCountry: (code) => code === saved.country || countries.some((country) => country.code === code),
     storedPlatform: (region, code) => stored.get(`${region}:${code}`) ?? null,
-    isAvailableTitle: (code) => titles.some((title) => title.code === code),
+    // The title shown stays valid as it is: a title of shame is in no list, but keeping it changes nothing.
+    isAvailableTitle: (code) => code === saved.title || titles.some((title) => title.code === code),
   });
   if (!checked.ok) {
     for (const error of checked.errors) {

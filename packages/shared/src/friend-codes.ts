@@ -102,6 +102,7 @@ export type FieldErrorCode =
   | "TOO_MANY"
   | "UNKNOWN_COUNTRY"
   | "UNKNOWN_TITLE"
+  | "TITLE_LOCKED"
   | "TAKEN";
 
 export interface FieldError {
@@ -120,6 +121,7 @@ export const FIELD_ERROR_MESSAGES: Readonly<Record<FieldErrorCode, string>> = {
   TOO_MANY: `At most ${MAX_MSC_CODES} MSC friend codes can be saved.`,
   UNKNOWN_COUNTRY: "Select a country from the list.",
   UNKNOWN_TITLE: "Select a title from the list.",
+  TITLE_LOCKED: "A moderator has locked your title. You can change it once the lock ends.",
   TAKEN:
     "This friend code is already saved on another profile, so it cannot be added. If it is your code, please contact the MSL staff.",
 };

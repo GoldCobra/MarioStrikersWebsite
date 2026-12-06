@@ -1,9 +1,11 @@
 # Recharged API (v1)
 
 The API the Recharged WFC server uses for MSC rated on mariostrikers.gg: a
-player's title, rating and rank, the titles they can pick, the rank ladder, and
-match results ([ADR 0016](adr/0016-recharged-api-with-keys.md),
-[ADR 0019](adr/0019-website-rates-recharged-reports.md)).
+player's title, rating and rank, the titles they can pick, the titles of shame
+its moderators force on players, the rank ladder, and match results
+([ADR 0016](adr/0016-recharged-api-with-keys.md),
+[ADR 0019](adr/0019-website-rates-recharged-reports.md),
+[ADR 0021](adr/0021-titles-of-shame.md)).
 
 **Rating:** a report is rated in the same request that delivers it: it becomes
 a rated MSC 1v1 match of the season in which it was played (ELO, placement,
@@ -35,7 +37,8 @@ above).
 - Answers are JSON with snake_case keys and `Cache-Control: no-store`.
 - Limits per key and minute: `POST /players` 120, `GET /players` 600,
   `GET /players/…/titles` 600, `PUT /players/title` 120, `GET /ranks` 60,
-  `POST /matches` 120, `GET /matches` 600. The `x-ratelimit-*` headers show the
+  `POST /matches` 120, `GET /matches` 600, `GET /shame-titles` 60,
+  `PUT /players/…/shame-title` 120. The `x-ratelimit-*` headers show the
   state; beyond a limit the answer is `429` with `retry-after`.
 
 ## Errors
@@ -55,9 +58,10 @@ a refused Discord token are both `401`.
 | 404 | `MATCH_NOT_FOUND` | No report with this `match_id` |
 | 404 | `NOT_FOUND` | Unknown path |
 | 409 | `MATCH_ID_CONFLICT` | The `match_id` was already reported with other values |
+| 409 | `TITLE_LOCKED` | Title pick: a moderator's title of shame keeps the player's title until `title_locked_until` |
 | 413 | `FST_ERR_CTP_BODY_TOO_LARGE` | The body is larger than 16 KB |
-| 415 | `UNSUPPORTED_MEDIA_TYPE`, `FST_ERR_CTP_INVALID_MEDIA_TYPE` | A report, a login or a title pick not sent as `application/json` |
-| 422 | `TITLE_NOT_AVAILABLE` | Title pick: the player cannot pick this title in Recharged |
+| 415 | `UNSUPPORTED_MEDIA_TYPE`, `FST_ERR_CTP_INVALID_MEDIA_TYPE` | A report, a login, a title pick or a title of shame not sent as `application/json` |
+| 422 | `TITLE_NOT_AVAILABLE` | Title pick: the player cannot pick this title in Recharged. Title of shame: the code is no title of shame |
 | 429 | `RATE_LIMITED` | Over the limit |
 | 500 | `INTERNAL` | Our side failed; try again later |
 | 503 | `DISCORD_UNAVAILABLE` | Login, title pick: Discord could not be asked; try again |
@@ -101,6 +105,7 @@ login can therefore be repeated safely.
     "name": "Anosch",
     "title": "",
     "title_style": "",
+    "title_locked_until": null,
     "stats_hidden": false,
     "msc_1v1": {
       "season": { "id": 4, "name": "Chill Season 2026", "ends_at": "2027-03-03T08:00:00.000Z" },
@@ -137,6 +142,7 @@ Authorization: Bearer rch_live_…
     "name": "GoldCobra",
     "title": "RECHARGED DEV",
     "title_style": "developer",
+    "title_locked_until": null,
     "stats_hidden": false,
     "msc_1v1": {
       "season": { "id": 3, "name": "Dusk Season 2026", "ends_at": "2026-12-02T08:00:00.000Z" },
@@ -157,12 +163,16 @@ Authorization: Bearer rch_live_…
   Ranks) and the MSC ones (MSL, N-TIME WORLD CHAMPION, Competitive Season,
   Tournament, HOT FRIDAY). A player who then picks an SMS or MSBL title on the
   website keeps this one here. Without a title, `title` and `title_style` are
-  `""`.
+  `""`. A title of shame a moderator forced on the player shows in place of
+  their title, see [Titles of shame](#titles-of-shame-moderation).
 - `title_style` is the title's look on the website: `free`, `special`,
   `developer`, `legacy`, `msl-world`, `msl`, `season`, `tournament`,
-  `tournament-x5`, `hot-friday` (`plain` for a category without a look of its
-  own). Colours and glows: `.player-title.is-look-<style>` in
-  [player-popup.css](../apps/web/src/styles/player-popup.css).
+  `tournament-x5`, `hot-friday`, `shame` (`plain` for a category without a look
+  of its own). Colours and glows: `.player-title.is-look-<style>` in
+  [player-popup.css](../apps/web/src/styles/player-popup.css); `shame` is
+  `#8b5e34` without a glow.
+- `title_locked_until` is set while a title of shame keeps the player from
+  changing their title (ISO 8601, UTC), `null` otherwise.
 - `msc_1v1` is `null` when the player hides their statistics (`stats_hidden`)
   and between two seasons.
 - A player without a rated MSC 1v1 match this season has rank 0 (`Unranked`),
@@ -184,6 +194,7 @@ Authorization: Bearer rch_live_…
 ```json
 {
   "selected": "recharged-dev",
+  "locked_until": null,
   "titles": [
     { "code": "recharged-dev", "title": "RECHARGED DEV", "title_style": "developer" },
     { "code": "tournament-winner-msc", "title": "TOURNAMENT WINNER", "title_style": "tournament" },
@@ -197,6 +208,9 @@ Authorization: Bearer rch_live_…
   the order of the website's title list. Everyone has the Free Titles; the
   others come from what the player has won. The example is shortened.
 - `selected` is the `code` of the title `GET /players` sends; `""` for none.
+  While a title of shame shows, it is that title's code, which is in no list.
+- `locked_until` is `title_locked_until` of `GET /players`: while it is set,
+  the player cannot pick a title.
 - `title` and `title_style` are as in `GET /players`.
 
 ## PUT /players/title (title pick)
@@ -222,10 +236,94 @@ Content-Type: application/json
 - A title the player cannot pick in Recharged (an SMS or MSBL title, one they
   have not won, an unknown code) gets `422 TITLE_NOT_AVAILABLE`; nothing
   changes.
+- While a title of shame's deadline is ahead (`title_locked_until`), every
+  pick gets `409 TITLE_LOCKED`; nothing changes. After the deadline the next
+  pick ends the title of shame, whatever it picks (even the title the player
+  had before, or `""`).
 - Discord is asked about the token as at the login, with the same `401`, `403`
   and `503` answers; the token is never stored or logged. A Discord account
   without a profile gets `404 PLAYER_NOT_FOUND`: log the player in first
   (`POST /players`).
+
+## Titles of shame (moderation)
+
+Recharged's moderators can force a title of shame on a player who plays
+unfairly, until a deadline they set. It shows in place of the player's title
+everywhere: in Recharged, on mariostrikers.gg and on Discord. Until the
+deadline the player cannot change their title, neither in Recharged nor on the
+website. Afterwards the title of shame stays until the player picks a title,
+which ends it. Nobody can pick a title of shame. The player's own title stays
+underneath and shows again once the title of shame ends.
+
+These routes act with the key alone, like a match report: your admin area
+decides who may moderate. Send the moderator's Discord id with each change; it
+is logged with it.
+
+### GET /shame-titles
+
+The titles of shame a moderator can force, and every player who shows one, the
+newest change first.
+
+```json
+{
+  "titles": [
+    { "code": "skill-not-found", "title": "SKILL NOT FOUND", "title_style": "shame" },
+    { "code": "low-skill-high-cheese", "title": "LOW SKILL, HIGH CHEESE", "title_style": "shame" }
+  ],
+  "players": [
+    {
+      "discord_id": "300000000000004242",
+      "player_id": 4242,
+      "name": "Cheap Cheese",
+      "code": "skill-not-found",
+      "title": "SKILL NOT FOUND",
+      "title_style": "shame",
+      "locked_until": "2026-12-20T18:00:00.000Z",
+      "locked": true,
+      "reason": "Boo deke goals, watched the replay",
+      "moderator_discord_id": "300000000000000777",
+      "assigned_at": "2026-12-06T14:00:00.000Z"
+    }
+  ]
+}
+```
+
+- The example is shortened: there are six titles of shame.
+- `locked` is `false` once the deadline has passed: the player can change
+  their title, and the title of shame shows until they do.
+- `assigned_at` is the time of the last change.
+
+### PUT /players/{discord_id}/shame-title
+
+Forces a title of shame on the player, changes it, or lifts it.
+
+```http
+PUT /api/recharged/v1/players/300000000000004242/shame-title
+Authorization: Bearer rch_live_…
+Content-Type: application/json
+
+{
+  "title": "skill-not-found",
+  "locked_until": "2026-12-20T18:00:00Z",
+  "moderator_discord_id": "300000000000000777",
+  "reason": "Boo deke goals, watched the replay"
+}
+```
+
+| Field | Rule |
+| --- | --- |
+| `title` | A `code` from `GET /shame-titles`, or `""` to lift the player's title of shame |
+| `locked_until` | Until when the player cannot change their title: ISO 8601 with seconds and an offset, in the future and at most 366 days ahead; stored in whole seconds. Needed unless `title` is `""` |
+| `moderator_discord_id` | The moderator's Discord id, as a string of 15 to 20 digits |
+| `reason` | Optional: why, for the moderators, at most 200 characters |
+
+- The answer is the player as `GET /players/{discord_id}` gives it, with the
+  title they show now and `title_locked_until`.
+- A new title, deadline or reason replaces the player's title of shame (to
+  shorten or extend it). The same values again change nothing and get the same
+  answer. `""` lifts it at once; lifting a player without one changes nothing.
+- A code that is no title of shame gets `422 TITLE_NOT_AVAILABLE`; a Discord
+  account without a profile `404 PLAYER_NOT_FOUND`. Nothing changes.
 
 ## GET /ranks
 
@@ -300,6 +398,7 @@ The report is rated in the same request, and the answer carries the result:
         "name": "GoldCobra",
         "title": "RECHARGED DEV",
         "title_style": "developer",
+        "title_locked_until": null,
         "stats_hidden": false,
         "msc_1v1": {
           "season": { "id": 4, "name": "Chill Season 2026", "ends_at": "2027-03-03T08:00:00.000Z" },

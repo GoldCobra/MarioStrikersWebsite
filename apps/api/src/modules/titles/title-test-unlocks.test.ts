@@ -97,6 +97,7 @@ test("test unlocks cover every selectable title the player has not earned, nothi
   assert.ok(!titles.includes("og-player"), "Free Titles need none");
   assert.ok(!titles.includes("msl-2023-world-champion"), "a template is never selectable");
   assert.ok(!titles.includes("tournament-winner"), "a retired title is never selectable");
+  assert.ok(!titles.includes("skill-not-found"), "nobody selects a title of shame");
 });
 
 test("grant-all reports first, then writes only test unlocks, once", async () => {

@@ -2,7 +2,9 @@
 // rating of the active season come from the competitive tables, read here only. Their title in Recharged is
 // dbo.PlayerRechargedTitle, read like the profile reads its own (players/repository.ts PROFILE_TITLES,
 // titles/availability.ts decides what shows); a pick in Recharged writes it and the website's dbo.PlayerActiveTitle in
-// one transaction that locks the player first, as the profile editor's save does (profile/repository.ts). The match
+// one transaction that locks the player first, as the profile editor's save does (profile/repository.ts). A title of
+// shame (dbo.PlayerShameTitle, titles/shame.ts, docs/adr/0021) shows in place of it; Recharged's moderators set and
+// lift it, in one transaction that locks the player first as well, and a pick after its deadline ends it. The match
 // reports live in rocci121_toby.ExternalMatchReport; the competitive module rates each in one transaction
 // (competitive/repository.ts, docs/adr/0019) and closes it as rated or rejected (RejectReason, RatedMatchId), which
 // the API reads back, with the rated match's rating changes (CompetitiveRatingChange) for the players' standings. The API writes and reads only its live reports (Environment
@@ -17,7 +19,9 @@ import { toPositiveIntId } from "../../lib/numbers.ts";
 import { isUniqueViolation } from "../../lib/sql-errors.ts";
 import { rateRechargedReport, type RatingSettings } from "../competitive/repository.ts";
 import { availableTitles, selectedTitle, type CatalogTitle } from "../titles/availability.ts";
+import { shameTitleOf, shameTitles, toShameTitleRow } from "../titles/shame.ts";
 import {
+  decideShameTitle,
   decideTitlePick,
   rechargedTitleChoice,
   rechargedTitles,
@@ -29,12 +33,19 @@ import {
   type RatingChange,
   type RechargedTitleChoice,
   type ReportStatus,
+  type ShameTitleChange,
+  type ShameTitleHolder,
+  type ShameTitleList,
+  type ShameTitleOutcome,
   type StoredMatchReport,
   type TitleSelection,
 } from "./service.ts";
 
 /** dbo.CommandLog.Command of a pick in Recharged. */
 export const TITLE_PICK_LOG_COMMAND = "RechargedTitleSelect";
+
+/** dbo.CommandLog.Command of a moderator's change of a title of shame. */
+export const SHAME_TITLE_LOG_COMMAND = "RechargedShameTitle";
 
 const ACTIVE_SEASON = sql`season.IsActive = 1 AND season.LifecycleStatus = 'active'`;
 
@@ -148,16 +159,40 @@ const UNLOCKS = sql`
   SELECT test.TitleId AS title_id FROM dbo.PlayerTitleTestUnlock test WHERE test.PlayerId = @playerId;
 `;
 
+/** Whether a title of shame's deadline is still ahead, by the database's clock. */
+const SHAME_LOCKED = sql`CAST(CASE WHEN shame.LockedUntilUtc > SYSUTCDATETIME() THEN 1 ELSE 0 END AS BIT)`;
+
+/**
+ * A batch's player's (@playerId) title of shame, as toShameTitleRow reads it. With `lock` (a pick) the row, or the empty
+ * key range of a player without one, stays under update locks until the transaction ends.
+ */
+function shameTitleQuery(lock = false) {
+  const hint = lock ? sql` WITH (UPDLOCK, HOLDLOCK)` : sql``;
+  return sql`
+    SELECT shame.TitleId AS title_id, shame.LockedUntilUtc AS locked_until, ${SHAME_LOCKED} AS locked
+    FROM dbo.PlayerShameTitle shame${hint} WHERE shame.PlayerId = @playerId;
+  `;
+}
+
 // Statistics show only for HideStats = 0, as on the profile (players/repository.ts); anything else counts as hidden,
-// even a NULL the NOT NULL column cannot hold today. The title is the player's Recharged title, while the unlocks and
-// test unlocks still offer it, as the profile treats its own; the catalog is read only for a player who has one.
+// even a NULL the NOT NULL column cannot hold today. The title is a title of shame, else the player's Recharged title
+// while the unlocks and test unlocks still offer it, as the profile treats its own; the catalog is read only for a
+// player who has one.
 async function findPlayer(
   db: Queries,
   titles: TitleCatalogSource,
   discordId: string,
 ): Promise<RechargedPlayerRecord | null> {
-  const [players = [], seasons = [], ratings = [], unranked = [], selected = [], unlocked = [], tests = []] =
-    await db.sets(sql`
+  const [
+    players = [],
+    seasons = [],
+    ratings = [],
+    unranked = [],
+    selected = [],
+    unlocked = [],
+    tests = [],
+    shames = [],
+  ] = await db.sets(sql`
     DECLARE @playerId INT = (SELECT ID FROM dbo.Player WHERE DiscordID = ${t.nvarchar(discordId, 25)});
     SELECT p.ID AS player_id, p.Name AS name, CAST(CASE WHEN p.HideStats = 0 THEN 0 ELSE 1 END AS BIT) AS hide_stats
     FROM dbo.Player p WHERE p.ID = @playerId;
@@ -179,6 +214,7 @@ async function findPlayer(
     WHERE threshold.IsActive = 1 AND threshold.RankNumber = 0;
     SELECT recharged.TitleId AS title_id FROM dbo.PlayerRechargedTitle recharged WHERE recharged.PlayerId = @playerId;
     ${UNLOCKS}
+    ${shameTitleQuery()}
   `);
   const player = players[0] as PlayerRecord | undefined;
   if (!player) return null;
@@ -186,13 +222,17 @@ async function findPlayer(
   const rating = ratings[0] as RatingRecord | undefined;
   const rankZero = unranked[0] as UnrankedRecord | undefined;
   const selectedId = toPositiveIntId(selected[0]?.title_id);
+  const shameRow = toShameTitleRow(shames);
+  const catalog = selectedId === null && shameRow === null ? [] : await titles();
+  const shame = shameTitleOf(catalog, shameRow);
   const title =
-    selectedId === null
+    shame?.title ??
+    (selectedId === null
       ? null
-      : selectedTitle(await titles(), titleIds(unlocked), selectedId, {
+      : selectedTitle(catalog, titleIds(unlocked), selectedId, {
           playerId: player.player_id,
           testUnlockedIds: titleIds(tests),
-        });
+        }));
   return {
     playerId: player.player_id,
     name: player.name,
@@ -214,6 +254,7 @@ async function findPlayer(
         : null,
     unranked: rankZero ? { elo: rankZero.elo, name: rankZero.name } : null,
     title,
+    titleLockedUntil: shame?.locked ? shame.lockedUntil : null,
   };
 }
 
@@ -222,23 +263,27 @@ async function findTitles(
   titles: TitleCatalogSource,
   discordId: string,
 ): Promise<RechargedTitleChoice | null> {
-  const [players = [], picked = [], unlocked = [], tests = []] = await db.sets(sql`
+  const [players = [], picked = [], unlocked = [], tests = [], shames = []] = await db.sets(sql`
     DECLARE @playerId INT = (SELECT ID FROM dbo.Player WHERE DiscordID = ${t.nvarchar(discordId, 25)});
     SELECT @playerId AS player_id WHERE @playerId IS NOT NULL;
     SELECT recharged.TitleId AS title_id FROM dbo.PlayerRechargedTitle recharged WHERE recharged.PlayerId = @playerId;
     ${UNLOCKS}
+    ${shameTitleQuery()}
   `);
   const playerId = toPositiveIntId(players[0]?.player_id);
   if (playerId === null) return null;
-  const available = availableTitles(await titles(), titleIds(unlocked), { playerId, testUnlockedIds: titleIds(tests) });
-  return rechargedTitleChoice(playerId, available, toPositiveIntId(picked[0]?.title_id));
+  const catalog = await titles();
+  const available = availableTitles(catalog, titleIds(unlocked), { playerId, testUnlockedIds: titleIds(tests) });
+  const shame = shameTitleOf(catalog, toShameTitleRow(shames));
+  return rechargedTitleChoice(playerId, available, toPositiveIntId(picked[0]?.title_id), shame);
 }
 
 /**
  * A pick in Recharged, decided (decideTitlePick) and written in one transaction. The player's row is locked first, as
- * the profile editor's save locks it, then both titles (UPDLOCK, HOLDLOCK): the two saves of one player wait for each
- * other instead of deadlocking, and nothing changes between the decision and the writes. dbo.PlayerActiveTitle's
- * trigger stamps the player's activity, as for a pick on the website.
+ * the profile editor's save locks it, then both titles and a title of shame (UPDLOCK, HOLDLOCK): the saves of one
+ * player wait for each other instead of deadlocking, and nothing changes between the decision and the writes. A pick
+ * after a title of shame's deadline ends it. dbo.PlayerActiveTitle's trigger stamps the player's activity, as for a
+ * pick on the website.
  */
 async function selectTitle(
   db: Database,
@@ -248,7 +293,7 @@ async function selectTitle(
 ): Promise<TitleSelection> {
   const catalog = await titles();
   return db.transaction(async (tx) => {
-    const [players = [], website = [], recharged = [], unlocked = [], tests = []] = await tx.sets(sql`
+    const [players = [], website = [], recharged = [], unlocked = [], tests = [], shames = []] = await tx.sets(sql`
       DECLARE @playerId INT = (SELECT ID FROM dbo.Player WHERE DiscordID = ${t.nvarchar(discordId, 25)});
       SELECT p.ID AS player_id FROM dbo.Player p WITH (UPDLOCK, HOLDLOCK) WHERE p.ID = @playerId;
       SELECT active.TitleId AS title_id FROM dbo.PlayerActiveTitle active WITH (UPDLOCK, HOLDLOCK)
@@ -256,13 +301,16 @@ async function selectTitle(
       SELECT recharged.TitleId AS title_id FROM dbo.PlayerRechargedTitle recharged WITH (UPDLOCK, HOLDLOCK)
       WHERE recharged.PlayerId = @playerId;
       ${UNLOCKS}
+      ${shameTitleQuery(true)}
     `);
     const playerId = toPositiveIntId(players[0]?.player_id);
     if (playerId === null) return "no-player";
     const available = availableTitles(catalog, titleIds(unlocked), { playerId, testUnlockedIds: titleIds(tests) });
+    const shame = shameTitleOf(catalog, toShameTitleRow(shames));
     const held = {
       website: toPositiveIntId(website[0]?.title_id),
       recharged: toPositiveIntId(recharged[0]?.title_id),
+      shame,
     };
     const pick = decideTitlePick(rechargedTitles(available), code, held);
     if (pick.kind !== "write") return pick.kind;
@@ -276,12 +324,14 @@ async function selectTitle(
       source: "recharged",
       title: { from: codeOf(held.website), to },
       recharged_title: { from: codeOf(held.recharged), to },
+      shame_title_ended: shame?.title.code,
     });
     const statements = [
       sql`DECLARE @playerId INT = ${playerId};`,
       sql`DELETE FROM dbo.PlayerActiveTitle WHERE PlayerId = @playerId;`,
       sql`DELETE FROM dbo.PlayerRechargedTitle WHERE PlayerId = @playerId;`,
     ];
+    if (shame) statements.push(sql`DELETE FROM dbo.PlayerShameTitle WHERE PlayerId = @playerId;`);
     if (pick.title) {
       const titleId = t.int(pick.title.id);
       statements.push(
@@ -398,6 +448,112 @@ async function findStandings(
   };
 }
 
+interface ShameHolderRecord extends Row {
+  discord_id: string | null;
+  player_id: number;
+  name: string;
+  title_id: number;
+  locked_until: Date;
+  locked: boolean;
+  reason: string | null;
+  moderator_discord_id: string;
+  assigned_at: Date;
+}
+
+/** The titles of shame and every player who shows one, the newest change first (a small table, read whole). */
+async function listShameTitles(db: Queries, titles: TitleCatalogSource): Promise<ShameTitleList> {
+  const [catalog, rows] = await Promise.all([
+    titles(),
+    db.rows<ShameHolderRecord>(sql`
+      SELECT p.DiscordID AS discord_id, shame.PlayerId AS player_id, p.Name AS name, shame.TitleId AS title_id,
+        shame.LockedUntilUtc AS locked_until, ${SHAME_LOCKED} AS locked, shame.Reason AS reason,
+        shame.ModeratorDiscordId AS moderator_discord_id, shame.AssignedAtUtc AS assigned_at
+      FROM dbo.PlayerShameTitle shame
+      INNER JOIN dbo.Player p ON p.ID = shame.PlayerId
+      ORDER BY shame.AssignedAtUtc DESC, shame.PlayerId;
+    `),
+  ]);
+  const players = rows.flatMap((row): ShameTitleHolder[] => {
+    const shame = shameTitleOf(catalog, toShameTitleRow([row]));
+    if (!shame || !row.discord_id) return [];
+    return [
+      {
+        discordId: row.discord_id,
+        playerId: row.player_id,
+        name: row.name,
+        title: shame.title,
+        lockedUntil: shame.lockedUntil,
+        locked: shame.locked,
+        reason: row.reason ?? null,
+        moderatorDiscordId: row.moderator_discord_id,
+        assignedAt: toDate(row.assigned_at),
+      },
+    ];
+  });
+  return { titles: shameTitles(catalog), players };
+}
+
+/**
+ * A moderator's change of a player's title of shame, decided (decideShameTitle) and written in one transaction that
+ * locks the player's row first, as a pick does, then the title of shame (UPDLOCK, HOLDLOCK): a pick and a moderator's
+ * change of one player wait for each other. Setting replaces the row (AssignedAtUtc becomes now), lifting deletes it,
+ * and each is logged; the player's own titles stay as they are.
+ */
+async function setShameTitle(
+  db: Database,
+  titles: TitleCatalogSource,
+  discordId: string,
+  change: ShameTitleChange,
+): Promise<ShameTitleOutcome> {
+  const catalog = await titles();
+  return db.transaction(async (tx) => {
+    const [players = [], current = []] = await tx.sets(sql`
+      DECLARE @playerId INT = (SELECT ID FROM dbo.Player WHERE DiscordID = ${t.nvarchar(discordId, 25)});
+      SELECT p.ID AS player_id FROM dbo.Player p WITH (UPDLOCK, HOLDLOCK) WHERE p.ID = @playerId;
+      SELECT shame.TitleId AS title_id, shame.LockedUntilUtc AS locked_until, shame.Reason AS reason
+      FROM dbo.PlayerShameTitle shame WITH (UPDLOCK, HOLDLOCK) WHERE shame.PlayerId = @playerId;
+    `);
+    const playerId = toPositiveIntId(players[0]?.player_id);
+    if (playerId === null) return "no-player";
+    const row = current[0];
+    const heldId = toPositiveIntId(row?.title_id);
+    const held =
+      row && heldId !== null
+        ? { titleId: heldId, lockedUntil: toDate(row.locked_until), reason: (row.reason as string | null) ?? null }
+        : null;
+    const decision = decideShameTitle(shameTitles(catalog), change, held);
+    if (decision.kind === "unavailable" || decision.kind === "unchanged") return decision.kind;
+
+    const codeOf = (id: number | null): string =>
+      id === null ? "" : (catalog.find((title) => title.id === id)?.code ?? String(id));
+    const set = decision.kind === "set" ? decision : null;
+    const audit = JSON.stringify({
+      player_id: playerId,
+      discord_id: discordId,
+      moderator_discord_id: change.moderatorDiscordId,
+      action: set ? "set" : "lifted",
+      title: { from: codeOf(held?.titleId ?? null), to: set?.title.code ?? "" },
+      locked_until: { from: held?.lockedUntil.toISOString() ?? null, to: set?.lockedUntil.toISOString() ?? null },
+      reason: change.reason,
+    });
+    const statements = [
+      sql`DECLARE @playerId INT = ${playerId};`,
+      sql`DELETE FROM dbo.PlayerShameTitle WHERE PlayerId = @playerId;`,
+    ];
+    if (set) {
+      statements.push(sql`INSERT INTO dbo.PlayerShameTitle (PlayerId, TitleId, LockedUntilUtc, Reason, ModeratorDiscordId)
+        VALUES (@playerId, ${t.int(set.title.id)}, ${t.dateTime2(set.lockedUntil, 0)},
+          ${t.nvarchar(change.reason, 200)}, ${t.varchar(change.moderatorDiscordId, 20)});`);
+    }
+    statements.push(
+      sql`INSERT INTO dbo.CommandLog (Command, Parameters)
+        VALUES (${SHAME_TITLE_LOG_COMMAND}, ${t.nvarchar(audit.slice(0, 4000), 4000)});`,
+    );
+    await tx.execute(sql.join(statements, "\n"));
+    return set ? "set" : "lifted";
+  });
+}
+
 /** The live reports still pending, oldest match first (IX_ExternalMatchReport_Status keeps it a seek). */
 async function pendingReportIds(db: Queries): Promise<number[]> {
   const rows = await db.rows<{ id: number }>(sql`
@@ -418,6 +574,8 @@ export function createSqlRechargedStore(
     findPlayer: (discordId) => findPlayer(db, titles, discordId),
     findTitles: (discordId) => findTitles(db, titles, discordId),
     selectTitle: (discordId, code) => selectTitle(db, titles, discordId, code),
+    listShameTitles: () => listShameTitles(db, titles),
+    setShameTitle: (discordId, change) => setShameTitle(db, titles, discordId, change),
     listRanks: () => listRanks(db),
     saveReport: (report) => saveReport(db, report),
     findReport: (matchId) => findReport(db, matchId),

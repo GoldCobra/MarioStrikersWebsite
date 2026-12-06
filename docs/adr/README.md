@@ -26,3 +26,4 @@ change a record's status instead of deleting it when it is replaced.
 | [0018](0018-season-rewards-page.md) | The season rewards page shows what futbot froze when a season was completed |
 | [0019](0019-website-rates-recharged-reports.md) | The website rates Recharged reports in the request that delivers them |
 | [0020](0020-one-competitive-engine.md) | One competitive rating engine, in the website backend; futbot calls it and does Discord |
+| [0021](0021-titles-of-shame.md) | Titles of shame, forced by Recharged's moderation until a deadline |

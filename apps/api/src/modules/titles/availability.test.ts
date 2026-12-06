@@ -4,6 +4,7 @@ import {
   availableTitles,
   compareTitles,
   fixedTitleOwners,
+  isShameTitle,
   isTemplateTitle,
   normalizeTitleCode,
   selectedTitle,
@@ -70,6 +71,16 @@ test("templates and retired titles are offered to nobody, also with their old un
   assert.ok(offered.every((code) => CATALOG.find((title) => title.code === code)?.isGlobal));
   assert.equal(isTemplateTitle(catalogTitle("msl-2023-world-champion")), true);
   assert.equal(isTemplateTitle(catalogTitle("msl-3-time-world-champion-msc")), false);
+});
+
+test("a title of shame is offered to nobody: not unlocked, not as a test unlock, not as the selection", () => {
+  const shame = CATALOG.filter((title) => title.category === "shame");
+  assert.equal(shame.length, 6);
+  assert.ok(shame.every((title) => isShameTitle(title) && titleLook(title) === "shame"));
+  const ids = shame.map((title) => title.id);
+  const offered = availableTitles(CATALOG, ids, { playerId: GOLDCOBRA.player_id, testUnlockedIds: ids });
+  assert.ok(!offered.some((title) => isShameTitle(title)));
+  assert.equal(selectedTitle(CATALOG, ids, id("skill-not-found"), { testUnlockedIds: ids }), null);
 });
 
 test("a fixed title is offered only to its player", () => {
@@ -366,6 +377,7 @@ test("every title has the look of its group: colour and glow are set once per lo
   assert.equal(looks["hot-friday-1-champion"], "hot-friday");
   assert.equal(looks["first-ever-strikers-titan-msc"], "season");
   assert.equal(looks["legacy-megastriker"], "legacy");
+  assert.equal(looks["respect-level-0"], "shame");
   // Every game variant keeps the look of the title it replaces (FIRST EVER STRIKERS TITAN replaces none).
   for (const title of TITLE_CATALOG.filter((entry) => entry.gameCode && entry.ruleKind !== "first-titan")) {
     const base = title.code.replace(/-(?:msbl|msc|sms)$/, "");

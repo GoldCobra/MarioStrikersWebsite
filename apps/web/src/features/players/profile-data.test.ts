@@ -24,6 +24,7 @@ test("a title's look is one class per group, plain when unknown or empty", () =>
     "tournament-x5",
     "hot-friday",
     "legacy",
+    "shame",
   ];
   for (const look of looks) {
     assert.equal(titleLookClass(look), `player-title is-look-${look}`);

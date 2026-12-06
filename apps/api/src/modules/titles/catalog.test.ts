@@ -22,6 +22,7 @@ test("the catalog holds the 63 titles of the title list, the 18 game variants of
     free: 25,
     developer: 1,
     "competitive-season": 3,
+    shame: 6,
   });
   // The Free Titles of 2026-11-09: for everyone, after the 23 of the list.
   assert.deepEqual(
@@ -65,16 +66,35 @@ test("the catalog holds the 63 titles of the title list, the 18 game variants of
       0,
     ]),
   );
+  // The titles of shame of 2026-12-06, in the owner's order: without a game, so Recharged shows them too.
+  assert.deepEqual(
+    TITLE_CATALOG.filter((title) => title.category === "shame").map((title) => [
+      title.code,
+      title.name,
+      title.ruleKind,
+      title.sortOrder,
+      title.gameCode,
+    ]),
+    [
+      ["skill-not-found", "SKILL NOT FOUND", "shame", 1, undefined],
+      ["low-skill-high-cheese", "LOW SKILL, HIGH CHEESE", "shame", 2, undefined],
+      ["cheap-goals-cheap-player", "CHEAP GOALS, CHEAP PLAYER", "shame", 3, undefined],
+      ["hall-of-shame-contender", "HALL OF SHAME CONTENDER", "shame", 4, undefined],
+      ["respect-level-0", "RESPECT LEVEL: 0", "shame", 5, undefined],
+      ["allergic-to-fair-play", "ALLERGIC TO FAIR PLAY", "shame", 6, undefined],
+    ],
+  );
   // The 18 game variants of 2026-10-02, HOT FRIDAY #1 CHAMPION and the three FIRST EVER STRIKERS TITAN.
   assert.equal(TITLE_CATALOG.filter((title) => title.gameCode).length, 22);
   assert.deepEqual(
     TITLE_CATEGORIES.map((category) => category.code),
-    ["special-pre-2014", "developer", "msl", "competitive-season", "tournament", "legacy-rank", "free"],
+    ["special-pre-2014", "developer", "msl", "competitive-season", "tournament", "legacy-rank", "free", "shame"],
   );
-  // The order of the list (owner, 2026-10-20: the developer titles right after the WFC titles).
+  // The order of the list (owner, 2026-10-20: the developer titles right after the WFC titles); the titles of shame
+  // are in no list.
   assert.deepEqual(
     TITLE_CATEGORIES.map((category) => category.sortOrder),
-    [0, 1, 2, 3, 4, 5, 6],
+    [0, 1, 2, 3, 4, 5, 6, 7],
   );
   assert.deepEqual(
     TITLE_CATEGORIES.filter((category) => category.isGlobal).map((category) => category.code),
@@ -107,6 +127,11 @@ test("every rule has the parameters its kind needs", () => {
         break;
       case "manual":
         assert.equal(title.ruleParams, undefined, title.code);
+        break;
+      case "shame":
+        assert.equal(title.category, "shame", title.code);
+        assert.equal(title.ruleParams, undefined, title.code);
+        assert.equal(title.gameCode, undefined, title.code);
         break;
       case "fixed-players": {
         const players = params.players as { player_id: number; discord_id: string }[];

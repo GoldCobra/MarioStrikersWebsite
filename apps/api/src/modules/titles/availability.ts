@@ -1,12 +1,13 @@
 // Which titles a player can select, and in which order: every active title of a global category (the Free
 // Titles) and every active title unlocked for them, but of an exclusive group (legacy ranks, N-TIME WORLD
 // CHAMPION of a game) only the highest level they unlocked. An MSL event template is never offered (its
-// game variants are), and a fixed title only to the players it belongs to. Test unlocks
-// (dbo.PlayerTitleTestUnlock) add titles on top, every level of a group included; they change nothing
-// else. The profile, the editor and the fixtures all use this one definition.
+// game variants are), nor is a title of shame (moderators force those, docs/adr/0021), and a fixed title only
+// to the players it belongs to. Test unlocks (dbo.PlayerTitleTestUnlock) add titles on top, every level of a
+// group included; they change nothing else. The profile, the editor and the fixtures all use this one
+// definition.
 
 import { normalizeText, toText } from "@ms/shared/text";
-import { TEMPLATE_RULE_KIND, TITLE_CATEGORY } from "./catalog.ts";
+import { SHAME_RULE_KIND, TEMPLATE_RULE_KIND, TITLE_CATEGORY } from "./catalog.ts";
 import { gameRank, type TitleGameCode } from "./games.ts";
 
 /** A dbo.PlayerTitle row with its category, as the catalog query reads it. */
@@ -145,6 +146,11 @@ export function isTemplateTitle(title: Pick<CatalogTitle, "ruleKind">): boolean 
   return title.ruleKind === TEMPLATE_RULE_KIND;
 }
 
+/** A title of shame (RuleKind shame): never selected, only forced on a player by moderators (docs/adr/0021). */
+export function isShameTitle(title: Pick<CatalogTitle, "ruleKind">): boolean {
+  return title.ruleKind === SHAME_RULE_KIND;
+}
+
 /** The players a fixed title belongs to (RuleKind fixed-players); null for any other title. */
 export function fixedTitleOwners(title: Pick<CatalogTitle, "ruleKind" | "ruleParams">): ReadonlySet<number> | null {
   if (title.ruleKind !== "fixed-players") return null;
@@ -161,9 +167,9 @@ export function fixedTitleOwners(title: Pick<CatalogTitle, "ruleKind" | "rulePar
   }
 }
 
-/** Selectable at all: active and no template. */
+/** Selectable at all: active, no template and no title of shame. */
 function isOffered(title: CatalogTitle): boolean {
-  return title.isActive && !isTemplateTitle(title);
+  return title.isActive && !isTemplateTitle(title) && !isShameTitle(title);
 }
 
 /** The titles the player can select, in the order of the list (compareTitles). */
@@ -222,6 +228,7 @@ export function selectedTitle(
  *   tournament-x5             #77c300 (the green TOURNAMENT WINNER, style key "green")
  *   hot-friday                #da9000 (HOT FRIDAY #1 CHAMPION, style key "hot-friday", owner 2026-11-14: the old
  *                             msl orange, a little darker and more orange)
+ *   shame                     #8b5e34 without glow (the titles of shame, owner 2026-12-06: "Kotbraun")
  *   plain                     a category without a look of its own, like the Free Titles
  */
 export type TitleLook =
@@ -235,6 +242,7 @@ export type TitleLook =
   | "tournament-x5"
   | "hot-friday"
   | "legacy"
+  | "shame"
   | "plain";
 
 export function titleLook(title: Pick<CatalogTitle, "category" | "name" | "styleKey">): TitleLook {
@@ -254,6 +262,8 @@ export function titleLook(title: Pick<CatalogTitle, "category" | "name" | "style
       return title.styleKey === "hot-friday" ? "hot-friday" : "tournament";
     case TITLE_CATEGORY.legacy:
       return "legacy";
+    case TITLE_CATEGORY.shame:
+      return "shame";
     default:
       return "plain";
   }

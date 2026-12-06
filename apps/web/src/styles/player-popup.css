@@ -153,6 +153,11 @@ body.player-popup-open {
   color: #da9000;
 }
 
+/* The titles of shame (owner, 2026-12-06: "Kotbraun", no glow), which moderators force on players (docs/adr/0021). */
+.player-title.is-look-shame {
+  color: #8b5e34;
+}
+
 /* The ball of a title's game (MSL, tournament and season titles; player-profile-view.ts titleBallHtml), the
    same 16px ball as the accolades and season rewards, right before the title: sunk 3px so it sits centred
    on the capitals and inside the line's height, so a card with a title grows by nothing. No glow (a

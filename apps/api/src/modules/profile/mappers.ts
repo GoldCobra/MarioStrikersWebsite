@@ -76,5 +76,15 @@ export function toEditableResponse(profile: EditableProfile): Record<string, unk
       style: title.style,
       game_code: title.gameCode,
     })),
+    // A title of shame shown in place of the selected title (docs/adr/0021); `locked` until its deadline.
+    shame_title: profile.shameTitle
+      ? {
+          code: profile.shameTitle.code,
+          name: profile.shameTitle.name,
+          style: profile.shameTitle.style,
+          locked_until: profile.shameTitle.lockedUntil.toISOString(),
+          locked: profile.shameTitle.locked,
+        }
+      : null,
   };
 }

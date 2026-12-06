@@ -2,9 +2,10 @@
 // is created by dbo.EnsurePlayer (player-identity.ts, docs/adr/0017), the one routine that creates profiles: it locks
 // the Discord id's key range, so parallel logins wait for each other and reuse the row the first one created, and it
 // logs every creation in dbo.CommandLog. A save reads the profile under update locks, decides and writes in one
-// transaction, and is logged too. The selected title, the player's unlocked titles and their temporary test unlocks
-// are read with the profile; the title catalog comes from its cache. A new title that Recharged shows, or none,
-// becomes the player's Recharged title as well (dbo.PlayerRechargedTitle, docs/adr/0016).
+// transaction, and is logged too. The selected title, the player's unlocked titles, their temporary test unlocks and a
+// title of shame are read with the profile; the title catalog comes from its cache. A new title that Recharged shows,
+// or none, becomes the player's Recharged title as well (dbo.PlayerRechargedTitle, docs/adr/0016); a new title ends a
+// title of shame whose deadline has passed (titles/shame.ts, docs/adr/0021).
 
 import { normalizeText } from "@ms/shared/text";
 import type { Database, Queries, Row } from "../../db/database.ts";
@@ -14,6 +15,7 @@ import { fetchClubIdsByDiscordId, fetchPlayerIdByDiscordId } from "../players/re
 import { changesRechargedTitle } from "../recharged/service.ts";
 import { availableTitles, selectedTitle, toTitleOption, type CatalogTitle } from "../titles/availability.ts";
 import type { TitleCatalog } from "../titles/repository.ts";
+import { shameTitleOf, toShameTitleRow } from "../titles/shame.ts";
 import type {
   ChangePlan,
   CodeKey,
@@ -69,6 +71,7 @@ type ProfileSets = [
   activeTitles: TitleIdRecord[],
   unlocks: TitleIdRecord[],
   testUnlocks: TitleIdRecord[],
+  shameTitles: Row[],
   taken?: TakenCodeRecord[],
 ];
 
@@ -98,9 +101,9 @@ async function fetchCountries(db: Queries): Promise<CountryOption[]> {
 }
 
 /**
- * The profile batch. With `lock` (a save), the player, the codes and the selected title stay under update locks
- * until the transaction ends, so nothing changes them between the decision and the writes. With `taken`, it also
- * reads which of these codes other players have in the same game.
+ * The profile batch. With `lock` (a save), the player, the codes, the selected title and a title of shame stay under
+ * update locks until the transaction ends, so nothing changes them between the decision and the writes. With `taken`,
+ * it also reads which of these codes other players have in the same game.
  */
 function profileStatement(playerId: number, lock: boolean, taken: readonly CodeKey[]): Statement {
   const hint = lock ? sql` WITH (UPDLOCK, HOLDLOCK)` : sql``;
@@ -121,6 +124,9 @@ function profileStatement(playerId: number, lock: boolean, taken: readonly CodeK
     SELECT a.TitleId FROM dbo.PlayerActiveTitle a${hint} WHERE a.PlayerId = @playerId;
     SELECT u.TitleId FROM dbo.PlayerTitleUnlock u WHERE u.PlayerId = @playerId;
     SELECT x.TitleId FROM dbo.PlayerTitleTestUnlock x WHERE x.PlayerId = @playerId;
+    SELECT s.TitleId AS title_id, s.LockedUntilUtc AS locked_until,
+      CAST(CASE WHEN s.LockedUntilUtc > SYSUTCDATETIME() THEN 1 ELSE 0 END AS BIT) AS locked
+    FROM dbo.PlayerShameTitle s${hint} WHERE s.PlayerId = @playerId;
     ${takenCodes}
   `;
 }
@@ -131,7 +137,7 @@ async function fetchProfile(
   catalog: readonly CatalogTitle[],
   options: { readonly lock: boolean; readonly taken?: readonly CodeKey[] },
 ): Promise<{ profile: StoredProfile; taken: CodeKey[] }> {
-  const [players, codes, activeTitles, unlocks, testUnlocks, taken = []] = (await db.sets(
+  const [players, codes, activeTitles, unlocks, testUnlocks, shameTitles, taken = []] = (await db.sets(
     profileStatement(playerId, options.lock, options.taken ?? []),
   )) as ProfileSets;
   const [player] = players;
@@ -139,6 +145,8 @@ async function fetchProfile(
   const unlocked = unlocks.map((row) => row.TitleId);
   const holder = { playerId, testUnlockedIds: testUnlocks.map((row) => row.TitleId) };
   const selected = selectedTitle(catalog, unlocked, activeTitles[0]?.TitleId ?? null, holder);
+  // A title of shame shows in place of the selected one; the editor keeps the selection as it is underneath.
+  const shame = shameTitleOf(catalog, toShameTitleRow(shameTitles));
   return {
     profile: {
       playerId,
@@ -150,8 +158,11 @@ async function fetchProfile(
         label: normalizeText(row.Label),
         code: normalizeText(row.Code),
       })),
-      title: selected?.code ?? "",
+      title: shame?.title.code ?? selected?.code ?? "",
       titles: availableTitles(catalog, unlocked, holder).map(toTitleOption),
+      shameTitle: shame
+        ? { ...toTitleOption(shame.title), lockedUntil: shame.lockedUntil, locked: shame.locked }
+        : null,
     },
     taken: taken.map((row) => ({ gameType: row.GameType, code: normalizeText(row.Code) })),
   };
@@ -159,9 +170,15 @@ async function fetchProfile(
 
 /**
  * The writes of a plan as one batch, in the plan's order (kept rows ascending, so no key collides), then the log. With
- * `recharged`, the title change is written to the player's Recharged title as well (changesRechargedTitle).
+ * `recharged`, the title change is written to the player's Recharged title as well (changesRechargedTitle); with
+ * `endsShame`, it ends the player's title of shame (its deadline has passed, as the service checked).
  */
-function planStatement(playerId: number, plan: ChangePlan, audit: string, recharged: boolean): Statement {
+function planStatement(
+  playerId: number,
+  plan: ChangePlan,
+  audit: string,
+  titles: { readonly recharged: boolean; readonly endsShame: boolean },
+): Statement {
   // A friend code's key: the player's line in one game and region.
   const key = (row: StoredFriendCode): Statement =>
     sql`Player = @playerId AND GameType = ${row.gameType} AND Region = ${t.nvarchar(row.region, 4)}
@@ -190,7 +207,8 @@ function planStatement(playerId: number, plan: ChangePlan, audit: string, rechar
       statements.push(sql`INSERT INTO dbo.PlayerActiveTitle (PlayerId, TitleId)
         SELECT @playerId, t.Id FROM dbo.PlayerTitle t WHERE t.Code = ${t.varchar(plan.title, 64)};`);
     }
-    if (recharged) {
+    if (titles.endsShame) statements.push(sql`DELETE FROM dbo.PlayerShameTitle WHERE PlayerId = @playerId;`);
+    if (titles.recharged) {
       statements.push(sql`DELETE FROM dbo.PlayerRechargedTitle WHERE PlayerId = @playerId;`);
       if (plan.title) {
         statements.push(sql`INSERT INTO dbo.PlayerRechargedTitle (PlayerId, TitleId)
@@ -249,7 +267,8 @@ export function createSqlProfileStore(database: Database, titles: Pick<TitleCata
         const decision = decide(profile, taken);
         if (decision.plan) {
           const recharged = changesRechargedTitle(catalog, decision.plan.title);
-          await tx.execute(planStatement(playerId, decision.plan, decision.audit, recharged));
+          const endsShame = decision.plan.title !== null && profile.shameTitle !== null;
+          await tx.execute(planStatement(playerId, decision.plan, decision.audit, { recharged, endsShame }));
         }
         return decision.result;
       });

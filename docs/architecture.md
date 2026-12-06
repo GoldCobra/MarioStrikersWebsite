@@ -321,17 +321,21 @@ and `playerTitleHtml()`/`showPlayerTitle()` (`player-profile-view.ts`) build eve
 title with its ball. A title of one game
 (`dbo.PlayerTitle.GameCode`: MSL, tournament and season titles; `games.ts`) shows
 that game's ball before it everywhere (`titleBallHtml` in
-`features/players/player-profile-view.ts`, the accolades' 16px ball). Six
+`features/players/player-profile-view.ts`, the accolades' 16px ball). Seven
 `dbo` tables hold them: categories, titles (with the rule that awards each one and
 its game), unlocks (one per player and title, with their source), temporary test
-unlocks (apart from the earned ones), the selected title and the title in
+unlocks (apart from the earned ones), the selected title, the title in
 Recharged (`dbo.PlayerRechargedTitle`: a website pick of a title without a game or
-of MSC, or of none, is Recharged's too; an SMS or MSBL pick leaves it).
+of MSC, or of none, is Recharged's too; an SMS or MSBL pick leaves it), and a title of
+shame ([ADR 0021](adr/0021-titles-of-shame.md), `dbo.PlayerShameTitle`, `shame.ts`):
+Recharged's moderators force it until a deadline, it shows in place of the player's
+own title everywhere, the title cannot change until the deadline, and the next pick
+after it ends the title of shame.
 Free Titles are available to everyone; of an exclusive group (legacy ranks,
 N-TIME WORLD CHAMPION of a game) only the highest unlocked level is offered, while
 the green and the plain TOURNAMENT WINNER can both be selected; an MSL event
-template is never offered, a fixed title only to its owners, and test unlocks add
-every level on top (`availability.ts`). The same file sets the list's order, which
+template is never offered, nor is a title of shame, a fixed title only to its owners,
+and test unlocks add every level on top (`availability.ts`). The same file sets the list's order, which
 the profile page shows as it comes, without category names: categories by
 `SortOrder` (the WFC titles first, then the developer titles), Free Titles always
 last (a new category falls in before them); MSL in
@@ -408,7 +412,9 @@ reports, stored in `rocci121_toby.ExternalMatchReport` and rated in the same req
 Discord access token, asks Discord whose it is and which application issued it
 (`readDiscordAuthorization` in `auth/discord-oauth.ts`), and gives that account its profile through
 `dbo.EnsurePlayer`, like the website's login. The title pick (`PUT /players/title`, the same token check)
-sets the player's Recharged title and website title in one transaction.
+sets the player's Recharged title and website title in one transaction. Recharged's moderation
+(`GET /shame-titles`, `PUT /players/{discord_id}/shame-title`; [ADR 0021](adr/0021-titles-of-shame.md)) forces,
+changes or lifts a title of shame with the key alone and names its moderator in the log.
 
 The competitive rating engine ([ADR 0020](adr/0020-one-competitive-engine.md), `modules/competitive/`) is the only code
 that rates a match, rolls one back or rebuilds a partition; `rating.ts` and `rewards.ts` are its rules, held to numbers

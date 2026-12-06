@@ -20,6 +20,7 @@ export const TITLE_CATEGORY = {
   tournament: "tournament",
   legacy: "legacy-rank",
   free: "free",
+  shame: "shame",
 } as const;
 
 /** How a title is awarded; rules.ts describes each kind and its parameters. */
@@ -29,6 +30,7 @@ export type TitleRuleKind =
   | "fixed-players"
   | "season-titan"
   | "first-titan"
+  | "shame"
   | "msl-event"
   | "tournament-name"
   | "world-championship-count"
@@ -37,6 +39,12 @@ export type TitleRuleKind =
 
 /** An MSL event title: a template that no player selects; the sync creates and awards its game variants. */
 export const TEMPLATE_RULE_KIND = "msl-event";
+
+/**
+ * A title of shame: never awarded and never offered; only moderators force it on a player, for a time
+ * (dbo.PlayerShameTitle, docs/adr/0021).
+ */
+export const SHAME_RULE_KIND = "shame";
 
 /** The owners of the fixed WFC titles (owner, 2026-10-02): the player and the Discord account it must have. */
 export const GOLDCOBRA = { player_id: 223, discord_id: "195905866527014912" } as const;
@@ -119,10 +127,19 @@ export const TITLE_CATEGORIES: readonly TitleCategoryDefinition[] = [
     sortOrder: 5,
   },
   { code: TITLE_CATEGORY.free, name: "Free Titles", availability: "Everyone", isGlobal: true, sortOrder: 6 },
+  // Titles of shame (owner, 2026-12-06): nobody selects them; moderators force one on a player (docs/adr/0021).
+  {
+    code: TITLE_CATEGORY.shame,
+    name: "Titles of Shame",
+    availability: "Forced on players by moderators",
+    isGlobal: false,
+    sortOrder: 7,
+  },
 ];
 
 const EVERYONE: TitleRule = { ruleKind: "everyone" };
 const MANUAL: TitleRule = { ruleKind: "manual" };
+const SHAME: TitleRule = { ruleKind: SHAME_RULE_KIND };
 
 /** Replaced by its game variants on 2026-10-02; kept because its code is in the database. */
 const retired = (rule: TitleRule): TitleRule => ({ ...rule, isActive: false });
@@ -316,6 +333,17 @@ export const TITLE_CATALOG: readonly TitleDefinition[] = [
     sortOrder: 0,
     ...firstTitan(game),
   })),
+  // The titles of shame (owner, 2026-12-06), in the owner's order: for players who score the cheap Boo deke goals
+  // and watch the replay to annoy their opponent. Moderators force them on a player in Recharged's moderation, and
+  // the player cannot change their title until the moderator's deadline has passed (docs/adr/0021).
+  ...inCategory(TITLE_CATEGORY.shame, [
+    ["skill-not-found", "SKILL NOT FOUND", SHAME],
+    ["low-skill-high-cheese", "LOW SKILL, HIGH CHEESE", SHAME],
+    ["cheap-goals-cheap-player", "CHEAP GOALS, CHEAP PLAYER", SHAME],
+    ["hall-of-shame-contender", "HALL OF SHAME CONTENDER", SHAME],
+    ["respect-level-0", "RESPECT LEVEL: 0", SHAME],
+    ["allergic-to-fair-play", "ALLERGIC TO FAIR PLAY", SHAME],
+  ]),
 ];
 
 /** The catalog as the database holds it after ops:player-titles (ids in list order), for fixtures and tests. */

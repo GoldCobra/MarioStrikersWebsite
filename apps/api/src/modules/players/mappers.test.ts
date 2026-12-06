@@ -500,7 +500,7 @@ test("profile batch query reads all profile data in one multi-recordset batch", 
   assert.match(sql, /SUM\(rating\.MatchWins \+ rating\.MatchLosses\) AS TotalMatches/);
   assert.match(
     sql,
-    /GROUP BY rating\.GameId, rating\.ModeCode;\s+SELECT active\.TitleId AS title_id FROM dbo\.PlayerActiveTitle active WHERE active\.PlayerId = @playerId;\s+SELECT unlock\.TitleId AS title_id FROM dbo\.PlayerTitleUnlock unlock WHERE unlock\.PlayerId = @playerId;\s+SELECT test\.TitleId AS title_id FROM dbo\.PlayerTitleTestUnlock test WHERE test\.PlayerId = @playerId;\s*$/,
+    /GROUP BY rating\.GameId, rating\.ModeCode;\s+SELECT active\.TitleId AS title_id FROM dbo\.PlayerActiveTitle active WHERE active\.PlayerId = @playerId;\s+SELECT unlock\.TitleId AS title_id FROM dbo\.PlayerTitleUnlock unlock WHERE unlock\.PlayerId = @playerId;\s+SELECT test\.TitleId AS title_id FROM dbo\.PlayerTitleTestUnlock test WHERE test\.PlayerId = @playerId;\s+SELECT shame\.TitleId AS title_id, shame\.LockedUntilUtc AS locked_until,\s+CAST\(CASE WHEN shame\.LockedUntilUtc > SYSUTCDATETIME\(\) THEN 1 ELSE 0 END AS BIT\) AS locked\s+FROM dbo\.PlayerShameTitle shame WHERE shame\.PlayerId = @playerId;\s*$/,
   );
   assert.match(sql, /CompetitiveSeasonRewardProgress/);
   assert.match(sql, /progress\.GameId/);
@@ -1015,4 +1015,27 @@ test("the selected title shows in FULL CAPS with its game while the player can s
     "WFC 5012 DAILY POINTS WORLD RECORD",
   );
   assert.equal(buildPlayerProfileFromRecordsets(sets("og-player", []))?.player.title, "", "no catalog, no title");
+});
+
+test("a title of shame shows in place of the selected title, in its brown look (docs/adr/0021)", () => {
+  const catalog = seededCatalog();
+  const id = (code: string): number => catalog.find((title) => title.code === code)?.id ?? 0;
+  const sets = (shame: string, locked: boolean): unknown[][] => {
+    const recordsets: unknown[][] = Array.from({ length: 13 }, () => []);
+    recordsets[0] = [{ player_id: 9, name: "Someone" }];
+    recordsets[9] = [{ title_id: id("og-player") }];
+    recordsets[12] = shame ? [{ title_id: id(shame), locked_until: new Date("2026-12-20T18:00:00Z"), locked }] : [];
+    return recordsets;
+  };
+  const shown = (shame: string, locked = true) => {
+    const player = buildPlayerProfileFromRecordsets(sets(shame, locked), catalog)?.player;
+    return { title: player?.title, title_style: player?.title_style, title_game_code: player?.title_game_code };
+  };
+  const shame = { title: "CHEAP GOALS, CHEAP PLAYER", title_style: "shame", title_game_code: "" };
+  assert.deepEqual(shown("cheap-goals-cheap-player"), shame);
+  // After the deadline it still shows, until the player picks another title.
+  assert.deepEqual(shown("cheap-goals-cheap-player", false), shame);
+  assert.deepEqual(shown(""), { title: "OG PLAYER", title_style: "free", title_game_code: "" });
+  // A row whose title is no title of shame never replaces the player's own.
+  assert.equal(shown("legacy-legend").title, "OG PLAYER");
 });
