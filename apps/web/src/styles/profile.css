@@ -127,8 +127,8 @@
 
 .player-popup-rating-reward.is-reward-tier-5,
 .player-popup-rating-compact-rank.is-rank-tier-5 {
-  --profile-rating-reward-accent: #7199fe;
-  --profile-rating-reward-glow: rgba(113, 153, 254, 0.44);
+  --profile-rating-reward-accent: #7ea4ff;
+  --profile-rating-reward-glow: rgba(126, 164, 255, 0.44);
 }
 
 .player-popup-rating-reward.is-reward-tier-6,

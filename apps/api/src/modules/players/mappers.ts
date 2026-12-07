@@ -11,6 +11,7 @@ import {
 import { normalizeText, toText } from "@ms/shared/text";
 import { isActivityActive, toActivityIso, toIsoDateOnly } from "../../lib/dates.ts";
 import { toPositiveIntId, toPositiveIntOrNull, toSafeCount } from "../../lib/numbers.ts";
+import { shownRewardLevel } from "../competitive/rewards.ts";
 import { selectedTitle, titleLook, titleText, type CatalogTitle } from "../titles/availability.ts";
 import { shameTitleOf, toShameTitleRow } from "../titles/shame.ts";
 import { PROFILE_RECORDSET } from "./repository.ts";
@@ -246,7 +247,6 @@ function toRewardWins(value: unknown, fallback: number): number {
 
 interface PlacementProgress {
   readonly currentWins: number;
-  readonly requiredWins: number;
   readonly placementComplete: boolean;
 }
 
@@ -257,53 +257,29 @@ function normalizePlacementProgress(competitive: Row | null): PlacementProgress 
   const totalMatches = toSafeCount(competitive.MatchWins) + toSafeCount(competitive.MatchLosses);
   return {
     currentWins: Math.min(5, Math.max(placementPlayed, totalMatches)),
-    requiredWins: 5,
     placementComplete: Boolean(competitive.PlacementComplete) || placementPlayed >= 5 || rankNumber > 0,
   };
 }
 
+/** The level the player shows (shownRewardLevel); in placement the card counts the placement matches ("3/5"). */
 function buildSeasonRewardProgressLevel(
   row: Row | null,
   placementProgress: PlacementProgress | null,
 ): SeasonRewardLevelDto {
-  const requiredWins = Math.max(1, toRewardWins(row?.RequiredWins, 5));
-  if (!row) {
-    return {
-      ...buildSeasonRewardLevel(placementProgress?.placementComplete ? 1 : 0),
-      current_wins:
-        placementProgress && !placementProgress.placementComplete
-          ? Math.min(requiredWins, placementProgress.currentWins)
-          : 0,
-      required_wins: placementProgress ? placementProgress.requiredWins : requiredWins,
-    };
-  }
-
-  const highestOrder = Number(row.HighestEarnedTierOrder);
-  const targetOrder = Number(row.CurrentTargetTierOrder);
-  // A valid current target / earned tier is an actual reward tier (Bronze=1 … Titan=7);
-  // order 0 (Unranked) is never a reward target. NB: Number(null) === 0, so the `> 0` guard
-  // also treats "no current target left" (all tiers earned) as the all-earned case.
-  const isTargetValid =
-    Number.isInteger(targetOrder) && targetOrder > 0 && Boolean(SEASON_REWARD_LEVEL_BY_ORDER[targetOrder]);
-  const isHighestEarnedTier =
-    Number.isInteger(highestOrder) && highestOrder > 0 && Boolean(SEASON_REWARD_LEVEL_BY_ORDER[highestOrder]);
-  const targetWins = Math.min(
-    requiredWins,
-    toRewardWins(row.CurrentTargetWins, placementProgress ? placementProgress.currentWins : 0),
+  const placed = placementProgress?.placementComplete ?? false;
+  const shown = shownRewardLevel(
+    row && {
+      highestEarnedTierOrder: Number(row.HighestEarnedTierOrder),
+      currentTargetTierOrder: Number(row.CurrentTargetTierOrder),
+      currentTargetWins: toRewardWins(row.CurrentTargetWins, placementProgress?.currentWins ?? 0),
+      requiredWins: Math.max(1, toRewardWins(row.RequiredWins, 5)),
+    },
+    placed,
   );
-
-  // A completed tier is shown at full — e.g. "Bronze 5/5" — until the next tier records its
-  // first qualifying win. Completion resets the target's win count to 0 (and advances the
-  // target), so "earned a tier AND the current target has no wins yet" means just-completed;
-  // "no current target left" means every tier is earned. Otherwise show the in-progress tier
-  // with its live win count, e.g. "Silver 2/5".
-  if (isHighestEarnedTier && (!isTargetValid || targetWins === 0)) {
-    return { ...buildSeasonRewardLevel(highestOrder), current_wins: requiredWins, required_wins: requiredWins };
-  }
   return {
-    ...buildSeasonRewardLevel(isTargetValid ? targetOrder : 0),
-    current_wins: targetWins,
-    required_wins: requiredWins,
+    ...buildSeasonRewardLevel(shown.order),
+    current_wins: row || placed ? shown.wins : (placementProgress?.currentWins ?? 0),
+    required_wins: shown.requiredWins,
   };
 }
 

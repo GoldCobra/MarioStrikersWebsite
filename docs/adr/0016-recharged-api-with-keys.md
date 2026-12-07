@@ -55,6 +55,10 @@ by Discord id, and the rank ladder is not served at all.
   and its look (`title`, `title_style`, as the profile sends a title). Only
   titles that apply to MSC go out, those without a game and the MSC ones; SMS
   and MSBL titles never do (owner, 2026-11-10 and 2026-11-29).
+- **The season reward level** (owner, 2026-12-07): `msc_1v1` carries
+  `season_reward_level`, the MSC level the website's rating card shows, by the
+  same rule (`shownRewardLevel` in `competitive/rewards.ts`). It is part of the
+  player, so the answer to a match report has the new one at once.
 - **The title pick in Recharged** (owner, 2026-11-29): players see and pick
   their titles in Recharged as well (`GET /players/{discord_id}/titles`;
   `PUT /players/title` with the player's Discord access token, checked as at the

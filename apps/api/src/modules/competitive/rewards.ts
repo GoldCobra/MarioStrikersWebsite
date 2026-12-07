@@ -3,7 +3,8 @@
 // Strikers Titan; each tier takes 5 counted wins, and a win counts toward the current target only when the player was
 // placed before the match and the rank after it belongs to the target's tier or a higher one. Live play only moves the
 // progress; the earned tiers (CompetitiveSeasonRewardEarned) are written when futbot finalizes the season. Pure: the
-// repository reads and writes CompetitiveSeasonRewardProgress.
+// repository reads and writes CompetitiveSeasonRewardProgress. shownRewardLevel is the level the website's rating cards
+// and Recharged show of it.
 
 import { PLACEMENT_MATCHES } from "./rating.ts";
 
@@ -51,6 +52,34 @@ export function initialRewardProgress(): RewardProgress {
     currentTargetWins: 0,
     requiredWins: REWARD_REQUIRED_WINS,
   };
+}
+
+/** What shownRewardLevel needs of a CompetitiveSeasonRewardProgress row. */
+export type RewardCounts = Pick<
+  RewardProgress,
+  "highestEarnedTierOrder" | "currentTargetTierOrder" | "currentTargetWins" | "requiredWins"
+>;
+
+/** The season reward level a player shows: a tier (0 Unranked, 1 Bronze … 7 Strikers Titan) and its wins. */
+export interface ShownRewardLevel {
+  readonly order: number;
+  readonly wins: number;
+  readonly requiredWins: number;
+}
+
+/**
+ * The season reward level a player shows: the tier they work on with its wins ("Silver 2/5"). An earned tier shows in
+ * full ("Bronze 5/5") until the next one has its first win, as does the last one, Strikers Titan. Without a row it is
+ * Bronze without a win once the player is placed, Unranked before.
+ */
+export function shownRewardLevel(progress: RewardCounts | null, placed: boolean): ShownRewardLevel {
+  if (!progress) return { order: placed ? 1 : 0, wins: 0, requiredWins: REWARD_REQUIRED_WINS };
+  const { highestEarnedTierOrder: earned, currentTargetTierOrder: target, requiredWins } = progress;
+  const working = target !== null && TIER_BY_ORDER.has(target) ? target : 0;
+  const wins = Math.min(requiredWins, progress.currentTargetWins);
+  // Earning a tier sets the next one's wins to 0, so "earned, and no win yet" is a tier just completed.
+  if (TIER_BY_ORDER.has(earned) && (!working || !wins)) return { order: earned, wins: requiredWins, requiredWins };
+  return { order: working, wins, requiredWins };
 }
 
 /** The reward tier of a rank (by its threshold's Tier), or null for ranks outside the tiers (Unranked). */

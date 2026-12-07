@@ -404,7 +404,7 @@ invitations, creating a club and the open clubs.
 The Recharged API ([ADR 0016](adr/0016-recharged-api-with-keys.md); the contract for its team is
 [recharged-api.md](recharged-api.md)) serves the Recharged WFC server under `/api/recharged/v1/`, only
 with a key whose SHA-256 is in `RECHARGED_API_KEYS` (without one the routes do not exist): a player's
-title and MSC 1v1 rating by Discord id, the titles they can pick in Recharged, the rank ladder, and match
+title, MSC 1v1 rating and season reward level by Discord id, the titles they can pick in Recharged, the rank ladder, and match
 reports, stored in `rocci121_toby.ExternalMatchReport` and rated in the same request as rated MSC 1v1 matches
 ([ADR 0019](adr/0019-website-rates-recharged-reports.md): `modules/competitive/`, futbot's rating rules with the MSC
 1v1 placement, one transaction; `modules/recharged/rater.ts` rates later what had to wait). Its login

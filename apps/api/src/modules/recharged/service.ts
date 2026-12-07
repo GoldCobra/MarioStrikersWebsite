@@ -1,11 +1,12 @@
 // The Recharged API's rules and answers (docs/adr/0016, 0019, 0021, docs/recharged-api.md), without database code: the
-// fixtures use them too. A player's title and MSC 1v1 rating of the active season, the titles they may pick in
-// Recharged and the pick, the titles of shame Recharged's moderators force on players (titles/shame.ts), the rank
-// ladder, and match reports: checked, stored once per match id, and rated in the same request
+// fixtures use them too. A player's title, MSC 1v1 rating and season reward level of the active season, the titles they
+// may pick in Recharged and the pick, the titles of shame Recharged's moderators force on players (titles/shame.ts), the
+// rank ladder, and match reports: checked, stored once per match id, and rated in the same request
 // (competitive/repository.ts), so the answer carries both players' new standings and Recharged shows the new ELO when
-// the match ends. A report that cannot be rated yet (its season is not activated, a player has no profile,
-// a lock futbot holds) stays pending and is rated as soon as it can be (rater.ts).
+// the match ends. A report that cannot be rated yet (its season is not activated, a player has no profile, a lock futbot
+// holds) stays pending and is rated as soon as it can be (rater.ts).
 
+import { SEASON_REWARD_LEVEL_BY_ORDER } from "@ms/shared/ranks";
 import { HttpError, badRequest } from "../../http/errors.ts";
 import {
   CURRENT_PLACEMENT_FIRST_SEASON_ID,
@@ -18,6 +19,7 @@ import {
   type RankThreshold,
 } from "../competitive/rating.ts";
 import type { RatingAttempt } from "../competitive/repository.ts";
+import { shownRewardLevel, type RewardCounts } from "../competitive/rewards.ts";
 import { titleLook, titleText, type CatalogTitle } from "../titles/availability.ts";
 import { shameTitles as shameTitlesOf, type ShameTitle } from "../titles/shame.ts";
 /** 1 to 64 characters, compared exactly (the column's collation is binary). */
@@ -52,6 +54,8 @@ export interface RechargedRating {
   readonly placementComplete: boolean;
   readonly wins: number;
   readonly losses: number;
+  /** The season reward progress in MSC 1v1; absent or null until the player is placed. */
+  readonly reward?: RewardCounts | null;
 }
 
 /** A player with the MSC 1v1 rating of the active season, as the store reads them. */
@@ -375,6 +379,12 @@ function placementOf(rating: RechargedRating): { played: number; required: numbe
   return { played, required: PLACEMENT_MATCHES, complete };
 }
 
+/** The season reward level as the website's MSC card shows it (competitive/rewards.ts); 0 (Unranked) in placement. */
+function rewardLevelOf(rating: RechargedRating): { number: number; name: string; wins: number; required: number } {
+  const { order, wins, requiredWins } = shownRewardLevel(rating.reward ?? null, placementOf(rating).complete);
+  return { number: order, name: SEASON_REWARD_LEVEL_BY_ORDER[order]?.name ?? "", wins, required: requiredWins };
+}
+
 function ratingResponse(season: RechargedSeason, record: RechargedPlayerRecord): Record<string, unknown> {
   const rating = record.rating ?? newPlayerRating(season.id, record.unranked);
   return {
@@ -382,6 +392,7 @@ function ratingResponse(season: RechargedSeason, record: RechargedPlayerRecord):
     elo: Math.round(rating.elo),
     rank: { number: rating.rankNumber, name: rating.rankName },
     placement: placementOf(rating),
+    season_reward_level: rewardLevelOf(rating),
     wins: rating.wins,
     losses: rating.losses,
   };

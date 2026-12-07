@@ -7,6 +7,7 @@ import {
   hasRewardProgress,
   initialRewardProgress,
   rewardTierOrderForRank,
+  shownRewardLevel,
   type RewardProgress,
 } from "./rewards.ts";
 
@@ -68,4 +69,19 @@ test("35 wins at Titan earn all seven tiers, then nothing counts", () => {
   assert.equal(progress.currentTargetTier, null);
   assert.equal(progress.currentTargetTierOrder, null);
   assert.equal(advanceRewardProgress(progress, 7), null);
+});
+
+test("the level shown: the tier worked on with its wins; an earned one in full until the next has a win", () => {
+  assert.deepEqual(shownRewardLevel(null, false), { order: 0, wins: 0, requiredWins: 5 }, "in placement: Unranked");
+  assert.deepEqual(shownRewardLevel(null, true), { order: 1, wins: 0, requiredWins: 5 }, "placed: Bronze, no win yet");
+  let progress: RewardProgress = initialRewardProgress();
+  const shown: string[] = [];
+  for (let win = 0; win <= REWARD_TIERS.length * 5; win += 1) {
+    const level = shownRewardLevel(progress, true);
+    shown.push(`${String(level.order)} ${String(level.wins)}/${String(level.requiredWins)}`);
+    progress = advanceRewardProgress(progress, 7) ?? progress;
+  }
+  assert.deepEqual(shown.slice(0, 8), ["1 0/5", "1 1/5", "1 2/5", "1 3/5", "1 4/5", "1 5/5", "2 1/5", "2 2/5"]);
+  assert.deepEqual(shown.slice(-6), ["6 5/5", "7 1/5", "7 2/5", "7 3/5", "7 4/5", "7 5/5"]);
+  assert.deepEqual(shownRewardLevel(progress, true), { order: 7, wins: 5, requiredWins: 5 }, "the last one stays");
 });
