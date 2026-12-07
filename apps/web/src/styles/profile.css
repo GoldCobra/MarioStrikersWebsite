@@ -99,7 +99,8 @@
 }
 
 /* Tier colours of the reward icons (1 Bronze to 7 Strikers Titan). The compact rank icon of the same
-   tier glows in the same colour (rating-cards.css), as both show the same rank. */
+   tier glows in the same colour (rating-cards.css), as both show the same rank. Diamond's is the
+   bright blue of its icons (owner, 2026-12-07; #82d8ff before). */
 .player-popup-rating-reward.is-reward-tier-1,
 .player-popup-rating-compact-rank.is-rank-tier-1 {
   --profile-rating-reward-accent: #d47a2d;
@@ -126,8 +127,8 @@
 
 .player-popup-rating-reward.is-reward-tier-5,
 .player-popup-rating-compact-rank.is-rank-tier-5 {
-  --profile-rating-reward-accent: #82d8ff;
-  --profile-rating-reward-glow: rgba(130, 216, 255, 0.44);
+  --profile-rating-reward-accent: #7199fe;
+  --profile-rating-reward-glow: rgba(113, 153, 254, 0.44);
 }
 
 .player-popup-rating-reward.is-reward-tier-6,
