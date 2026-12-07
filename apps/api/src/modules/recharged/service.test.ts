@@ -260,6 +260,7 @@ test("a player's MSC 1v1 rating of the season, and the profile's placement rule"
         elo: 812,
         rank: { number: 5, name: "Silver II" },
         placement: { played: 5, required: 5, complete: true },
+        season_reward_level: { number: 1, name: "Bronze", wins: 0, required: 5 },
         wins: 12,
         losses: 7,
       },
@@ -283,6 +284,33 @@ test("a player's MSC 1v1 rating of the season, and the profile's placement rule"
   });
 });
 
+test("the season reward level is the one the website's MSC card shows", () => {
+  const levelOf = (rating: Partial<NonNullable<RechargedPlayerRecord["rating"]>>): unknown => {
+    const base = player().rating;
+    assert.ok(base);
+    const answer = toPlayerResponse(ALICE, player({ rating: { ...base, ...rating } })).player as {
+      msc_1v1: { season_reward_level: unknown };
+    };
+    return answer.msc_1v1.season_reward_level;
+  };
+  const reward = { highestEarnedTierOrder: 4, currentTargetTierOrder: 5, currentTargetWins: 3, requiredWins: 5 };
+  assert.deepEqual(levelOf({ reward }), { number: 5, name: "Diamond", wins: 3, required: 5 });
+  // Diamond earned: 5/5 until the first win toward Master.
+  const earned = { ...reward, highestEarnedTierOrder: 5, currentTargetTierOrder: 6, currentTargetWins: 0 };
+  assert.deepEqual(levelOf({ reward: earned }), { number: 5, name: "Diamond", wins: 5, required: 5 });
+  assert.deepEqual(levelOf({ reward: { ...earned, currentTargetWins: 1 } }), {
+    number: 6,
+    name: "Master",
+    wins: 1,
+    required: 5,
+  });
+  const all = { highestEarnedTierOrder: 7, currentTargetTierOrder: null, currentTargetWins: 0, requiredWins: 5 };
+  assert.deepEqual(levelOf({ reward: all }), { number: 7, name: "Strikers Titan", wins: 5, required: 5 });
+  // In placement there is none yet, whatever was played (placement counts the matches).
+  const placing = { placementPlayed: 3, placementComplete: false, rankNumber: 0, wins: 2, losses: 1, reward: null };
+  assert.deepEqual(levelOf(placing), { number: 0, name: "Unranked", wins: 0, required: 5 });
+});
+
 test("a player without a rating this season is unranked at the MSC placement start, hidden statistics stay hidden", () => {
   const fresh = toPlayerResponse(BOB, player({ rating: null })).player as Record<string, unknown>;
   assert.deepEqual(fresh.msc_1v1, {
@@ -290,6 +318,7 @@ test("a player without a rating this season is unranked at the MSC placement sta
     elo: 1000,
     rank: { number: 0, name: "Unranked" },
     placement: { played: 0, required: 5, complete: false },
+    season_reward_level: { number: 0, name: "Unranked", wins: 0, required: 5 },
     wins: 0,
     losses: 0,
   });

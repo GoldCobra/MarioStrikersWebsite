@@ -1,23 +1,24 @@
-// The Recharged API's store on the database (RechargedStore of service.ts, docs/adr/0016). Players and their MSC 1v1
-// rating of the active season come from the competitive tables, read here only. Their title in Recharged is
-// dbo.PlayerRechargedTitle, read like the profile reads its own (players/repository.ts PROFILE_TITLES,
-// titles/availability.ts decides what shows); a pick in Recharged writes it and the website's dbo.PlayerActiveTitle in
-// one transaction that locks the player first, as the profile editor's save does (profile/repository.ts). A title of
-// shame (dbo.PlayerShameTitle, titles/shame.ts, docs/adr/0021) shows in place of it; Recharged's moderators set and
-// lift it, in one transaction that locks the player first as well, and a pick after its deadline ends it. The match
-// reports live in rocci121_toby.ExternalMatchReport; the competitive module rates each in one transaction
-// (competitive/repository.ts, docs/adr/0019) and closes it as rated or rejected (RejectReason, RatedMatchId), which
-// the API reads back, with the rated match's rating changes (CompetitiveRatingChange) for the players' standings. The API writes and reads only its live reports (Environment
-// 'live'); the test phase's reports (27-28 Nov 2026) stay there as 'test', which can never be rated. A report is stored
-// in one batch that first locks its match id's key range (UPDLOCK, HOLDLOCK), so two deliveries of the same report
-// wait for each other and the second finds the first; the unique constraint UQ_ExternalMatchReport_Match stays the
-// last guard.
+// The Recharged API's store on the database (RechargedStore of service.ts, docs/adr/0016). Players, their MSC 1v1
+// rating and their season reward progress in the active season come from the competitive tables, read here only. Their
+// title in Recharged is dbo.PlayerRechargedTitle, read like the profile reads its own (players/repository.ts
+// PROFILE_TITLES, titles/availability.ts decides what shows); a pick in Recharged writes it and the website's
+// dbo.PlayerActiveTitle in one transaction that locks the player first, as the profile editor's save does
+// (profile/repository.ts). A title of shame (dbo.PlayerShameTitle, titles/shame.ts, docs/adr/0021) shows in place of
+// it; Recharged's moderators set and lift it, in one transaction that locks the player first as well, and a pick after
+// its deadline ends it. The match reports live in rocci121_toby.ExternalMatchReport; the competitive module rates each
+// in one transaction (competitive/repository.ts, docs/adr/0019) and closes it as rated or rejected (RejectReason,
+// RatedMatchId), which the API reads back, with the rated match's rating changes (CompetitiveRatingChange) for the
+// players' standings. The API writes and reads only its live reports (Environment 'live'); the test phase's reports
+// (27-28 Nov 2026) stay there as 'test', which can never be rated. A report is stored in one batch that first locks its
+// match id's key range (UPDLOCK, HOLDLOCK), so two deliveries of the same report wait for each other and the second
+// finds the first; the unique constraint UQ_ExternalMatchReport_Match stays the last guard.
 
 import type { Database, Queries, Row } from "../../db/database.ts";
 import { sql, t } from "../../db/sql.ts";
 import { toPositiveIntId } from "../../lib/numbers.ts";
 import { isUniqueViolation } from "../../lib/sql-errors.ts";
 import { rateRechargedReport, type RatingSettings } from "../competitive/repository.ts";
+import type { RewardCounts } from "../competitive/rewards.ts";
 import { availableTitles, selectedTitle, type CatalogTitle } from "../titles/availability.ts";
 import { shameTitleOf, shameTitles, toShameTitleRow } from "../titles/shame.ts";
 import {
@@ -82,6 +83,11 @@ interface RatingRecord extends Row {
   placement_complete: boolean;
   wins: number;
   losses: number;
+  /** The reward progress (CompetitiveSeasonRewardProgress), all null without a row. */
+  reward_earned: number | null;
+  reward_target: number | null;
+  reward_wins: number | null;
+  reward_required: number | null;
 }
 
 interface UnrankedRecord extends Row {
@@ -174,6 +180,17 @@ function shameTitleQuery(lock = false) {
   `;
 }
 
+/** The joined reward progress; null without a row (RequiredWins is never null in one). */
+function rewardCounts(rating: RatingRecord): RewardCounts | null {
+  if (!rating.reward_required) return null;
+  return {
+    highestEarnedTierOrder: rating.reward_earned ?? 0,
+    currentTargetTierOrder: rating.reward_target,
+    currentTargetWins: rating.reward_wins ?? 0,
+    requiredWins: rating.reward_required,
+  };
+}
+
 // Statistics show only for HideStats = 0, as on the profile (players/repository.ts); anything else counts as hidden,
 // even a NULL the NOT NULL column cannot hold today. The title is a title of shame, else the player's Recharged title
 // while the unlocks and test unlocks still offer it, as the profile treats its own; the catalog is read only for a
@@ -202,11 +219,16 @@ async function findPlayer(
     ORDER BY season.Id DESC;
     SELECT TOP 1 rating.Elo AS elo, rating.RankNumber AS rank_number, threshold.Name AS rank_name,
       rating.PlacementPlayed AS placement_played, rating.PlacementComplete AS placement_complete,
-      rating.MatchWins AS wins, rating.MatchLosses AS losses
+      rating.MatchWins AS wins, rating.MatchLosses AS losses,
+      progress.HighestEarnedTierOrder AS reward_earned, progress.CurrentTargetTierOrder AS reward_target,
+      progress.CurrentTargetWins AS reward_wins, progress.RequiredWins AS reward_required
     FROM rocci121_toby.CompetitivePlayerRating rating
     INNER JOIN rocci121_toby.CompetitiveSeason season ON season.Id = rating.SeasonId
     LEFT JOIN rocci121_toby.CompetitiveRankThreshold threshold
       ON threshold.RankNumber = rating.RankNumber AND threshold.IsActive = 1
+    LEFT JOIN rocci121_toby.CompetitiveSeasonRewardProgress progress
+      ON progress.SeasonId = rating.SeasonId AND progress.PlayerId = rating.PlayerId
+      AND progress.GameId = 1 AND progress.ModeCode = '1v1'
     WHERE ${ACTIVE_SEASON} AND rating.PlayerId = @playerId AND rating.GameId = 1 AND rating.ModeCode = '1v1'
     ORDER BY season.Id DESC;
     SELECT TOP 1 threshold.MinElo AS elo, threshold.Name AS name
@@ -250,6 +272,7 @@ async function findPlayer(
             placementComplete: rating.placement_complete,
             wins: rating.wins,
             losses: rating.losses,
+            reward: rewardCounts(rating),
           }
         : null,
     unranked: rankZero ? { elo: rankZero.elo, name: rankZero.name } : null,

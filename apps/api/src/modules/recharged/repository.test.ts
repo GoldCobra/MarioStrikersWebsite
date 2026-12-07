@@ -2,10 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { silentLogger } from "../../lib/logger.ts";
 import { createFakeDatabase } from "../../test-support/fake-database.ts";
+import { buildRatingBlock } from "../players/mappers.ts";
 import type { CatalogTitle } from "../titles/availability.ts";
 import { TITLE_CATEGORY } from "../titles/catalog.ts";
 import { createSqlRechargedStore } from "./repository.ts";
-import type { MatchReport, ShameTitleChange } from "./service.ts";
+import { toPlayerResponse, type MatchReport, type ShameTitleChange } from "./service.ts";
 
 /** A statement's text on one line, as the assertions read it. */
 const flat = (text = ""): string => text.replace(/\s+/g, " ").trim();
@@ -102,6 +103,10 @@ test("a player is read in one batch: the player, the season, the MSC 1v1 rating,
           placement_complete: true,
           wins: 12,
           losses: 7,
+          reward_earned: 1,
+          reward_target: 2,
+          reward_wins: 3,
+          reward_required: 5,
         },
       ],
       [{ elo: 500, name: "Unranked" }],
@@ -123,6 +128,7 @@ test("a player is read in one batch: the player, the season, the MSC 1v1 rating,
       placementComplete: true,
       wins: 12,
       losses: 7,
+      reward: { highestEarnedTierOrder: 1, currentTargetTierOrder: 2, currentTargetWins: 3, requiredWins: 5 },
     },
     unranked: { elo: 500, name: "Unranked" },
     title: FREE_TITLE,
@@ -137,6 +143,11 @@ test("a player is read in one batch: the player, the season, the MSC 1v1 rating,
   // Only HideStats = 0 shows statistics, as on the profile; anything else, NULL included, is hidden.
   assert.match(text, /CAST\(CASE WHEN p\.HideStats = 0 THEN 0 ELSE 1 END AS BIT\) AS hide_stats/);
   assert.match(text, /rating\.PlayerId = @playerId AND rating\.GameId = 1 AND rating\.ModeCode = '1v1'/);
+  // The reward progress of the same season and player in MSC 1v1; a player in placement has none yet.
+  assert.match(
+    text,
+    /LEFT JOIN rocci121_toby\.CompetitiveSeasonRewardProgress progress ON progress\.SeasonId = rating\.SeasonId AND progress\.PlayerId = rating\.PlayerId AND progress\.GameId = 1 AND progress\.ModeCode = '1v1'/,
+  );
   assert.equal(text.match(/season\.IsActive = 1 AND season\.LifecycleStatus = 'active'/g)?.length, 2);
   assert.match(text, /WHERE threshold\.IsActive = 1 AND threshold\.RankNumber = 0;/);
   // The Recharged title, read as the profile reads its own (players/repository.ts PROFILE_TITLES): the title, the
@@ -154,6 +165,73 @@ test("a player is read in one batch: the player, the season, the MSC 1v1 rating,
     text,
     /SELECT test\.TitleId AS title_id FROM dbo\.PlayerTitleTestUnlock test WHERE test\.PlayerId = @playerId; SELECT shame\.TitleId AS title_id, shame\.LockedUntilUtc AS locked_until, CAST\(CASE WHEN shame\.LockedUntilUtc > SYSUTCDATETIME\(\) THEN 1 ELSE 0 END AS BIT\) AS locked FROM dbo\.PlayerShameTitle shame WHERE shame\.PlayerId = @playerId;$/,
   );
+});
+
+test("the same rows give the reward level the website's MSC card shows; in placement it is Unranked", async () => {
+  const season = { season_id: 4, season_name: "Chill Season 2026", ends_at: null };
+  const player = { player_id: 223, name: "GoldCobra", hide_stats: false };
+  /** A player's rating and reward progress (null in placement), read by the Recharged store and by the website. */
+  const levels = async (played: number, progress: { earned: number; target: number | null; wins: number } | null) => {
+    const placed = played >= 5;
+    const rating = {
+      elo: 1100,
+      rank_number: placed ? 8 : 0,
+      rank_name: "",
+      placement_played: Math.min(5, played),
+      placement_complete: placed,
+      wins: played,
+      losses: 0,
+      reward_earned: progress?.earned ?? null,
+      reward_target: progress?.target ?? null,
+      reward_wins: progress?.wins ?? null,
+      reward_required: progress ? 5 : null,
+    };
+    const db = createFakeDatabase(() => ({ sets: [[player], [season], [rating], [], [], [], [], []] }));
+    const record = await createSqlRechargedStore(db, titles, RATING).findPlayer(ALICE);
+    assert.ok(record);
+    const answer = toPlayerResponse(ALICE, record).player as { msc_1v1: { season_reward_level: unknown } };
+    const card = buildRatingBlock({
+      competitive: {
+        Elo: rating.elo,
+        RankNumber: rating.rank_number,
+        PlacementPlayed: rating.placement_played,
+        PlacementComplete: rating.placement_complete,
+        MatchWins: rating.wins,
+        MatchLosses: rating.losses,
+      },
+      rewardProgress: progress && {
+        HighestEarnedTierOrder: progress.earned,
+        CurrentTargetTierOrder: progress.target,
+        CurrentTargetWins: progress.wins,
+        RequiredWins: 5,
+      },
+      games: "",
+      metricName: "whr",
+      metricValue: null,
+    }) as { season_reward_level: { order: number; name: string; current_wins: number; required_wins: number } };
+    const { order, name, current_wins: wins, required_wins: required } = card.season_reward_level;
+    return { recharged: answer.msc_1v1.season_reward_level, website: { number: order, name, wins, required } };
+  };
+
+  // Every step from Bronze without a win to Strikers Titan earned.
+  for (let earned = 0; earned <= 7; earned += 1) {
+    for (let wins = 0; wins < (earned === 7 ? 1 : 5); wins += 1) {
+      const { recharged, website } = await levels(20, { earned, target: earned === 7 ? null : earned + 1, wins });
+      assert.deepEqual(recharged, website, `${String(earned)} earned, ${String(wins)} wins`);
+    }
+  }
+  assert.deepEqual((await levels(20, { earned: 5, target: 6, wins: 0 })).recharged, {
+    number: 5,
+    name: "Diamond",
+    wins: 5,
+    required: 5,
+  });
+  const placed = await levels(5, null);
+  assert.deepEqual(placed.recharged, placed.website, "placed, before the first row: Bronze without a win");
+  // In placement the website's card counts the matches; the API has them in `placement`.
+  const placing = await levels(3, null);
+  assert.deepEqual(placing.recharged, { number: 0, name: "Unranked", wins: 0, required: 5 });
+  assert.deepEqual(placing.website, { number: 0, name: "Unranked", wins: 3, required: 5 });
 });
 
 test("the title is the Recharged one, while an unlock or a test unlock offers it", async () => {

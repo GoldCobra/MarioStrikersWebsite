@@ -1,8 +1,9 @@
 # Recharged API (v1)
 
 The API the Recharged WFC server uses for MSC rated on mariostrikers.gg: a
-player's title, rating and rank, the titles they can pick, the titles of shame
-its moderators force on players, the rank ladder, and match results
+player's title, rating, rank and season reward level, the titles they can pick,
+the titles of shame its moderators force on players, the rank ladder, and match
+results
 ([ADR 0016](adr/0016-recharged-api-with-keys.md),
 [ADR 0019](adr/0019-website-rates-recharged-reports.md),
 [ADR 0021](adr/0021-titles-of-shame.md)).
@@ -112,6 +113,7 @@ login can therefore be repeated safely.
       "elo": 1000,
       "rank": { "number": 0, "name": "Unranked" },
       "placement": { "played": 0, "required": 5, "complete": false },
+      "season_reward_level": { "number": 0, "name": "Unranked", "wins": 0, "required": 5 },
       "wins": 0,
       "losses": 0
     }
@@ -149,6 +151,7 @@ Authorization: Bearer rch_live_…
       "elo": 812,
       "rank": { "number": 5, "name": "Silver II" },
       "placement": { "played": 5, "required": 5, "complete": true },
+      "season_reward_level": { "number": 2, "name": "Silver", "wins": 3, "required": 5 },
       "wins": 12,
       "losses": 7
     }
@@ -179,6 +182,13 @@ Authorization: Bearer rch_live_…
   the starting ELO and `placement.played` 0.
 - During placement the rank stays 0; afterwards it is the highest rank whose
   `min_elo` the ELO reaches (see `/ranks`).
+- `season_reward_level` is the MSC season reward level as the website shows it,
+  e.g. `Silver 3/5`: `number` 1 Bronze, 2 Silver, 3 Gold, 4 Platinum,
+  5 Diamond, 6 Master, 7 Strikers Titan, its `name`, and how many of the
+  `required` wins the player has. Each level takes 5 wins at that rank or
+  higher, one level after the other. A finished level stays at 5 of 5 until
+  the first win toward the next one. During placement it is 0 (`Unranked`);
+  the website then shows the placement matches (`placement`) instead.
 - `elo` is rounded to a whole number. `wins` and `losses` count rated matches
   this season.
 
@@ -405,6 +415,7 @@ The report is rated in the same request, and the answer carries the result:
           "elo": 1100,
           "rank": { "number": 0, "name": "Unranked" },
           "placement": { "played": 1, "required": 5, "complete": false },
+          "season_reward_level": { "number": 0, "name": "Unranked", "wins": 0, "required": 5 },
           "wins": 1,
           "losses": 0
         }
@@ -432,7 +443,8 @@ The report is rated in the same request, and the answer carries the result:
   rare case it could not be read: then read `GET /matches` again. Each side's
   `player` is
   exactly what `GET /players/{discord_id}` answers now, so it can replace the
-  player data you keep (the new ELO, rank, placement and title).
+  player data you keep (the new ELO, rank, placement, season reward level and
+  title).
   `elo_before` and `elo_change` are the match's: the ELO before it and the
   change, as the whole numbers shown (right after the match,
   `elo_before + elo_change` is the player's `elo`; later matches move `elo`
