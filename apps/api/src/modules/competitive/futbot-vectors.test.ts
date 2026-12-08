@@ -12,6 +12,7 @@ import {
   CURRENT_PLACEMENT,
   MSC_GAME_ID,
   RECHARGED_FIRST_SEASON_ID,
+  STANDARD_PLACED_K,
   STANDARD_PLACEMENT,
   newPlayerRating,
   rateTeams,
@@ -28,6 +29,9 @@ import {
   rewardTierOrderForRank,
   type RewardProgress,
 } from "./rewards.ts";
+
+/** When the vectors were recorded: every match has futbot's K bands (placedKFor). */
+const RECORDED_AT = new Date("2026-12-04T20:00:00Z");
 
 type ProgressTuple = [string | null, number, string | null, number | null, number, number];
 
@@ -101,6 +105,7 @@ test("a partition replays to futbot's rebuild, value for value", () => {
     );
     const matches: CompletedMatch[] = partition.matches.map(([id, winnerTeamNumber, participants]) => ({
       id,
+      completedAt: RECORDED_AT,
       winnerTeamNumber,
       participants: participants.map(([participantId, playerId, teamNumber]) => ({
         participantId,
@@ -200,7 +205,7 @@ test("a match rates every player as futbot's live rating does, reward progress i
         : newPlayerRating(startRating(rules, thresholds));
       return { playerId, teamNumber, rating };
     });
-    const results = rateTeams(players, match.winner, thresholds, rules);
+    const results = rateTeams(players, match.winner, thresholds, { ...rules, placedK: STANDARD_PLACED_K });
     assert.deepEqual(
       results.map((result) => [
         result.eloBefore,

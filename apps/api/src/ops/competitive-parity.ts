@@ -6,13 +6,13 @@
 //   _rebuildRatingPartitionCore): every player starts from their first change row, the completed matches follow in
 //   completion order, each from the ratings the matches before it left: the proof that a rebuild would not move a
 //   stored rating.
-// Each partition follows its placement rules (placementRulesFor, docs/adr/0019). Placement counts are compared while
+// Each match follows the rules it was rated by (ratingRulesFor, docs/adr/0019): its season's placement, its time's K. Placement counts are compared while
 // placement runs only: a finished placement keeps the count as stored. Ranks are compared in the active season only:
 // the thresholds changed in the past without rewriting older rows.
 
 import type { Row } from "../db/database.ts";
 import { sql } from "../db/sql.ts";
-import { PLACEMENT_MATCHES, placementRulesFor, ratePlayer, type RankThreshold } from "../modules/competitive/rating.ts";
+import { PLACEMENT_MATCHES, ratePlayer, ratingRulesFor, type RankThreshold } from "../modules/competitive/rating.ts";
 import { replayPartition, type CompletedMatch } from "../modules/competitive/replay.ts";
 import { runOperation } from "./run-operation.ts";
 
@@ -37,6 +37,7 @@ interface ChangeRow extends Row {
   mode: string;
   season_id: number;
   status: string;
+  completed_at: Date;
   active_season: boolean;
 }
 
@@ -84,7 +85,7 @@ function checkRows(rows: readonly ChangeRow[], thresholds: readonly RankThreshol
       opponentElo,
       row.outcome === "win",
       thresholds,
-      placementRulesFor(row.season_id),
+      ratingRulesFor({ seasonId: row.season_id, gameId: row.game_id }, row.completed_at),
     );
     const difference = Math.abs(result.eloAfter - row.elo_after);
     report.max_elo_difference = Math.max(report.max_elo_difference, rounded(difference));
@@ -166,6 +167,7 @@ await runOperation("ops:competitive-parity", async ({ database }) => {
   }));
   const participantRows = await database.rows<{
     match_id: number;
+    completed_at: Date;
     winner: number;
     season_id: number;
     game_id: number;
@@ -174,9 +176,9 @@ await runOperation("ops:competitive-parity", async ({ database }) => {
     player_id: number;
     team: number;
   }>(sql`
-    SELECT rated.Id AS match_id, rated.WinnerTeamNumber AS winner, rated.SeasonId AS season_id, rated.GameId AS game_id,
-      rated.ModeCode AS mode, participant.Id AS participant_id, participant.PlayerId AS player_id,
-      participant.TeamNumber AS team
+    SELECT rated.Id AS match_id, rated.CompletedAtUtc AS completed_at, rated.WinnerTeamNumber AS winner,
+      rated.SeasonId AS season_id, rated.GameId AS game_id, rated.ModeCode AS mode, participant.Id AS participant_id,
+      participant.PlayerId AS player_id, participant.TeamNumber AS team
     FROM rocci121_toby.RatedMatch rated
     INNER JOIN rocci121_toby.RatedMatchParticipant participant ON participant.RatedMatchId = rated.Id
     WHERE rated.Status = 'completed'
@@ -185,12 +187,12 @@ await runOperation("ops:competitive-parity", async ({ database }) => {
   const matchesByPartition = new Map<string, CompletedMatch[]>();
   const matchById = new Map<
     number,
-    { id: number; winnerTeamNumber: number; participants: CompletedMatch["participants"][number][] }
+    { id: number; completedAt: Date; winnerTeamNumber: number; participants: CompletedMatch["participants"][number][] }
   >();
   for (const row of participantRows) {
     let match = matchById.get(row.match_id);
     if (!match) {
-      match = { id: row.match_id, winnerTeamNumber: row.winner, participants: [] };
+      match = { id: row.match_id, completedAt: row.completed_at, winnerTeamNumber: row.winner, participants: [] };
       matchById.set(row.match_id, match);
       const key = `season ${String(row.season_id)} game ${String(row.game_id)} ${row.mode}`;
       matchesByPartition.set(key, [...(matchesByPartition.get(key) ?? []), match]);
@@ -202,7 +204,8 @@ await runOperation("ops:competitive-parity", async ({ database }) => {
       change.Outcome AS outcome, change.EloBefore AS elo_before, change.EloAfter AS elo_after,
       change.RankBefore AS rank_before, change.RankAfter AS rank_after, change.PlacementBefore AS placement_before,
       change.PlacementAfter AS placement_after, change.GameId AS game_id, change.ModeCode AS mode,
-      change.SeasonId AS season_id, rated.Status AS status, season.IsActive AS active_season
+      change.SeasonId AS season_id, rated.Status AS status, rated.CompletedAtUtc AS completed_at,
+      season.IsActive AS active_season
     FROM rocci121_toby.CompetitiveRatingChange change
     INNER JOIN rocci121_toby.RatedMatch rated ON rated.Id = change.RatedMatchId
     INNER JOIN rocci121_toby.CompetitiveSeason season ON season.Id = change.SeasonId

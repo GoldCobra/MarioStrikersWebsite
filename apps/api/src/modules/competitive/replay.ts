@@ -7,7 +7,8 @@
 //   holds the season start (a carried-over rating, the partition's start rating). A player without any change starts at
 //   the partition's start rating.
 // - Only completed matches are replayed, in completion order (CompletedAtUtc, then Id). Each team plays against the
-//   other team's average rating before the match, and every player of a match moves at once.
+//   other team's average rating before the match, and every player of a match moves at once, by the K that applied when
+//   the match was completed (placedKFor).
 // - Ratings chain unrounded, as futbot's rebuild does; the DECIMAL(10,4) columns round on the way into the database.
 // - The season reward progress is replayed from the rewritten change rows of the completed matches; a completed
 //   season also gets its earned tiers.
@@ -16,8 +17,8 @@ import {
   PLACEMENT_MATCHES,
   defaultRating,
   expectedScore,
-  kFactor,
   nextPlacementPlayed,
+  placedKFor,
   placementRulesFor,
   rankForElo,
   type PlacementRules,
@@ -45,6 +46,8 @@ export interface StoredChange {
 /** A completed match of the partition, in completion order, with its participants (team, then participant order). */
 export interface CompletedMatch {
   readonly id: number;
+  /** RatedMatch.CompletedAtUtc. */
+  readonly completedAt: Date;
   readonly winnerTeamNumber: number;
   readonly participants: readonly {
     readonly participantId: number;
@@ -162,6 +165,7 @@ export function replayPartition(input: PartitionInput): PartitionReplay {
 
   const changes: ReplayedChange[] = [];
   for (const match of input.matches) {
+    const placedK = placedKFor(input.gameId, match.completedAt);
     const average = (teamNumber: number): number => {
       const team = match.participants.filter((participant) => participant.teamNumber === teamNumber);
       if (!team.length) {
@@ -178,7 +182,7 @@ export function replayPartition(input: PartitionInput): PartitionReplay {
       const won = participant.teamNumber === match.winnerTeamNumber;
       const opponentElo = averages.get(participant.teamNumber === 1 ? 2 : 1) ?? 0;
       const isPlacement = !state.placementComplete;
-      const k = isPlacement ? rules.k(state.placementPlayed) : kFactor(state.elo, false);
+      const k = isPlacement ? rules.k(state.placementPlayed) : placedK(state.elo);
       const delta = k * ((won ? 1 : 0) - expectedScore(state.elo, opponentElo));
       const floored = Math.max(state.elo + delta, floor);
       const eloAfter = isPlacement && rules.cap !== null ? Math.min(floored, Math.max(rules.cap, state.elo)) : floored;

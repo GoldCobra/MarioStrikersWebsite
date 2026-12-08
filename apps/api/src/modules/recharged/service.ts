@@ -10,7 +10,9 @@ import { SEASON_REWARD_LEVEL_BY_ORDER } from "@ms/shared/ranks";
 import { HttpError, badRequest } from "../../http/errors.ts";
 import {
   CURRENT_PLACEMENT_FIRST_SEASON_ID,
+  MSC_GAME_ID,
   PLACEMENT_MATCHES,
+  placedKFor,
   placementRulesFor,
   rateOneVOne,
   startRating,
@@ -774,7 +776,7 @@ export function createMemoryRechargedStore(options: {
       memoryPlayerRating(findPlayer(report.player2.discordId), start),
       report.player1.score > report.player2.score,
       thresholds,
-      rules,
+      { ...rules, placedK: placedKFor(MSC_GAME_ID, new Date(options.now())) },
     );
     return {
       status: "rated",

@@ -281,7 +281,7 @@ export async function createRatedMatch(
     if (!participantId) throw new Error(`No participant row for player ${String(player.playerId)}`);
     return { participantId, playerId: player.playerId, discordId: player.discordId, teamNumber: player.teamNumber };
   });
-  const rated = rateSides(sides, ratings, winnerTeamNumber, thresholds, partition);
+  const rated = rateSides(sides, ratings, winnerTeamNumber, thresholds, partition, input.completedAt ?? new Date());
   const progress = await writeChangesAndRatings(tx, partition, matchId, rated);
   await writeRewardProgress(tx, partition, rated, progress, thresholds);
   await linkLegacyRow(tx, { ratedMatchId: matchId, ...input.legacy });
