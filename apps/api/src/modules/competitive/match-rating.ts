@@ -19,6 +19,7 @@ import {
   PLACEMENT_MATCHES,
   placementRulesFor,
   rateTeams,
+  ratingRulesFor,
   startRating,
   type PlayerRating,
   type RankThreshold,
@@ -273,13 +274,17 @@ export async function lockPartitionRatings(
   return { ratings: new Map(rows.map((row) => [row.player_id, row])), matchNumber, seasonMatchNumber };
 }
 
-/** The players rated: their rating rows and what the match does to each, in participant order. */
+/**
+ * The players rated: their rating rows and what the match does to each, in participant order, by the rules that apply
+ * when the match is completed.
+ */
 export function rateSides(
   sides: readonly RatingSide[],
   ratings: ReadonlyMap<number, RatingRow>,
   winnerTeamNumber: number,
   thresholds: readonly Threshold[],
   partition: Partition,
+  completedAt: Date,
 ): { readonly side: RatingSide; readonly ratingId: number; readonly result: RatingResult }[] {
   const entries = sides.map((side) => {
     const row = ratings.get(side.playerId);
@@ -294,7 +299,7 @@ export function rateSides(
     })),
     winnerTeamNumber,
     thresholds,
-    placementRulesFor(partition.seasonId),
+    ratingRulesFor(partition, completedAt),
   );
   return entries.map(({ side, row }, index) => {
     const result = results[index];
@@ -471,6 +476,7 @@ export async function completeMatchInTransaction(
   tx: Queries,
   ratedMatchId: number,
   result: MatchResult,
+  completedAt?: Date,
 ): Promise<CompletionOutcome> {
   await takeAppLock(tx, SEASON_TRANSITION_LOCK, "Shared", RATING_LOCK_TIMEOUT_MS);
   const [matches = [], participantRows = [], existingRows = []] = await tx.sets(sql`
@@ -537,7 +543,7 @@ export async function completeMatchInTransaction(
     startRating(placementRulesFor(partition.seasonId), thresholds),
     { numbers: false },
   );
-  const rated = rateSides(sides, ratings, result.winnerTeamNumber, thresholds, partition);
+  const rated = rateSides(sides, ratings, result.winnerTeamNumber, thresholds, partition, completedAt ?? new Date());
   const progress = await writeChangesAndRatings(tx, partition, match.id, rated);
   await writeRewardProgress(tx, partition, rated, progress, thresholds);
   await tx.execute(sql`

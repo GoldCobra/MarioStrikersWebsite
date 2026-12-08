@@ -163,7 +163,7 @@ export async function rebuildPartitionInTransaction(
     INNER JOIN rocci121_toby.RatedMatch rm ON rm.Id = crc.RatedMatchId
     WHERE crc.SeasonId = @seasonId AND crc.GameId = @gameId AND crc.ModeCode = @mode
     ORDER BY rm.CompletedAtUtc ASC, rm.Id ASC, crc.Id ASC;
-    SELECT Id AS id, WinnerTeamNumber AS winner_team_number
+    SELECT Id AS id, CompletedAtUtc AS completed_at, WinnerTeamNumber AS winner_team_number
     FROM rocci121_toby.RatedMatch WITH (HOLDLOCK)
     WHERE SeasonId = @seasonId AND GameId = @gameId AND ModeCode = @mode AND Status = 'completed'
     ORDER BY CompletedAtUtc ASC, Id ASC;
@@ -200,12 +200,14 @@ export async function rebuildPartitionInTransaction(
     list.push({ participantId: row.participant_id, playerId: row.player_id, teamNumber: row.team_number });
     participantsByMatch.set(row.rated_match_id, list);
   }
-  const matches: CompletedMatch[] = (matchRows as { id: number; winner_team_number: number }[]).map((row) => {
-    const participants = participantsByMatch.get(row.id) ?? [];
-    if (!participants.length)
-      throw new Error(`Completed match ${String(row.id)} has no participants during rating rebuild`);
-    return { id: row.id, winnerTeamNumber: row.winner_team_number, participants };
-  });
+  const matches: CompletedMatch[] = (matchRows as { id: number; completed_at: Date; winner_team_number: number }[]).map(
+    (row) => {
+      const participants = participantsByMatch.get(row.id) ?? [];
+      if (!participants.length)
+        throw new Error(`Completed match ${String(row.id)} has no participants during rating rebuild`);
+      return { id: row.id, completedAt: row.completed_at, winnerTeamNumber: row.winner_team_number, participants };
+    },
+  );
   const replay = replayPartition({
     ...partition,
     thresholds,

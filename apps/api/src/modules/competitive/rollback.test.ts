@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createFakeDatabase, type RecordedStatement } from "../../test-support/fake-database.ts";
 import { CompetitiveLockBusyError, RollbackRefusedError } from "./errors.ts";
+import { MSC_PLACED_K_FROM } from "./rating.ts";
 import { rollbackMatch, type RollbackRequest } from "./rollback.ts";
 
 const REQUEST: RollbackRequest = {
@@ -118,8 +119,8 @@ function database(scenario: Scenario = {}) {
             { rated_match_id: 902, player_id: 22, elo_before: 1000, rank_before: 7, placement_before: 5 },
           ],
           [
-            { id: 900, winner_team_number: 1 },
-            { id: 901, winner_team_number: 2 },
+            { id: 900, completed_at: new Date(MSC_PLACED_K_FROM.getTime() - 60_000), winner_team_number: 1 },
+            { id: 901, completed_at: new Date(MSC_PLACED_K_FROM.getTime() + 60_000), winner_team_number: 2 },
           ],
           [
             { participant_id: 61, rated_match_id: 900, player_id: 11, team_number: 1 },
@@ -264,6 +265,26 @@ test("a rollback: locks, audit row and snapshot, the partition replayed and rewr
   assert.equal(summary.whrSync?.syncStatus, "rolled_back");
   assert.ok(db.statements.some((statement) => statement.text.includes("DELETE FROM dbo.Match")));
   assert.equal(summary.dbVerification.verified, true);
+});
+
+test("a rollback replays each MSC match by the K of its time; SMS has one K throughout", async () => {
+  /** The rewritten EloDelta of both players in match 900 (a minute before the change) and 901 (a minute after it). */
+  const deltas = async (gameId: number, gameCode: string): Promise<number[]> => {
+    const db = database({ match: { ...MATCH, GameId: gameId, GameCode: gameCode } });
+    assert.ok(await rollbackMatch(db, { ...REQUEST, gameId }));
+    const read = db.statements.find((statement) => statement.text.includes("crc.RatedMatchId AS rated_match_id"));
+    assert.ok(read?.text.includes("SELECT Id AS id, CompletedAtUtc AS completed_at,"));
+    const batch = db.statements.find((statement) =>
+      statement.text.includes("UPDATE rocci121_toby.CompetitiveRatingChange"),
+    );
+    const values = batch?.values ?? [];
+    // Each change row's values: ..., Outcome, EloBefore, EloAfter, EloDelta, ...
+    return values.flatMap((value, index) =>
+      value === "win" || value === "loss" ? [Number(Number(values[index + 3]).toFixed(1))] : [],
+    );
+  };
+  assert.deepEqual(await deltas(1, "MSC"), [32, -32, -23.6, 23.6]);
+  assert.deepEqual(await deltas(2, "SMS"), [32, -32, -37.8, 37.8]);
 });
 
 test("a rollback in a completed season writes the earned tiers and the awards again", async () => {

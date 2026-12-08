@@ -3,8 +3,9 @@
 // CompetitiveRatingDao.recordMatchCompletion), whose seasons up to Dusk 2026 they rate exactly as futbot did. The
 // website is the only engine since engine phase 2 (docs/adr/0020). From Chill Season 2026 on, placement starts in
 // the middle of the ladder and moves fast, like a modern ranked placement, in every game and mode (owner: MSC 1v1 on
-// 2026-12-04 for Recharged, SMS, MSBL and 2v2 alike on 2026-12-05; PlacementRules below). Pure functions: the
-// repository loads the ratings and the rank thresholds and writes what these return.
+// 2026-12-04 for Recharged, SMS, MSBL and 2v2 alike on 2026-12-05; PlacementRules below). Placed players' matches move
+// less in MSC since 2026-12-08 (MSC_PLACED_K below). Pure functions: the repository loads the ratings and the rank
+// thresholds and writes what these return.
 
 /** futbot's PLACEMENT_GAMES_REQUIRED: rated matches of a season before a player has a rank. */
 export const PLACEMENT_MATCHES = 5;
@@ -69,6 +70,42 @@ export const CURRENT_PLACEMENT_FIRST_SEASON_ID = 4;
 /** The placement rules of a season: the same in every game and mode. */
 export function placementRulesFor(seasonId: number): PlacementRules {
   return seasonId >= CURRENT_PLACEMENT_FIRST_SEASON_ID ? CURRENT_PLACEMENT : STANDARD_PLACEMENT;
+}
+
+/** K of a placed player, by the rating before the match. */
+export type PlacedK = (elo: number) => number;
+
+/** futbot's K bands (kFactor): SMS and MSBL, and MSC before MSC_PLACED_K_FROM. */
+export const STANDARD_PLACED_K: PlacedK = (elo) => kFactor(elo, false);
+
+/**
+ * MSC since MSC_PLACED_K_FROM (owner, 2026-12-08): a Recharged RANKED match is a single game, not the queue's best of 3,
+ * and there are many a day, so each one moves less: 20 instead of 32 against an equal opponent below 1250, 18 instead
+ * of 26 below 1550, 16 instead of 20 below 1750, 12 instead of 16 above.
+ */
+export const MSC_PLACED_K: PlacedK = (elo) => (elo < 1250 ? 40 : elo < 1550 ? 36 : elo < 1750 ? 32 : 24);
+export const MSC_PLACED_K_FROM = new Date("2026-12-08T09:00:00Z");
+
+/**
+ * K of a match's placed players, by its game and the time it was rated (RatedMatch.CompletedAtUtc): matches from before
+ * a change keep the K they were rated with, also when a rollback replays them.
+ */
+export function placedKFor(gameId: number, completedAt: Date): PlacedK {
+  return gameId === MSC_GAME_ID && completedAt >= MSC_PLACED_K_FROM ? MSC_PLACED_K : STANDARD_PLACED_K;
+}
+
+/** The rules one match is rated by: its season's placement and the K of its placed players. */
+export interface RatingRules extends PlacementRules {
+  readonly placedK: PlacedK;
+}
+
+const STANDARD_RULES: RatingRules = { ...STANDARD_PLACEMENT, placedK: STANDARD_PLACED_K };
+
+export function ratingRulesFor(
+  partition: { readonly seasonId: number; readonly gameId: number },
+  completedAt: Date,
+): RatingRules {
+  return { ...placementRulesFor(partition.seasonId), placedK: placedKFor(partition.gameId, completedAt) };
 }
 
 export interface RankThreshold {
@@ -154,12 +191,12 @@ export function ratePlayer(
   opponentElo: number,
   won: boolean,
   thresholds: readonly RankThreshold[],
-  rules: PlacementRules = STANDARD_PLACEMENT,
+  rules: RatingRules = STANDARD_RULES,
 ): RatingResult {
   const floor = defaultRating(thresholds);
   const eloBefore = rating.elo;
   const isPlacement = !rating.placementComplete;
-  const k = isPlacement ? rules.k(rating.placementPlayed) : kFactor(eloBefore, false);
+  const k = isPlacement ? rules.k(rating.placementPlayed) : rules.placedK(eloBefore);
   const floored = Math.max(eloBefore + k * ((won ? 1 : 0) - expectedScore(eloBefore, opponentElo)), floor);
   const eloAfter = isPlacement && rules.cap !== null ? Math.min(floored, Math.max(rules.cap, eloBefore)) : floored;
   const placementAfter = nextPlacementPlayed(rating.placementPlayed);
@@ -196,7 +233,7 @@ export function rateTeams(
   players: readonly MatchPlayer[],
   winnerTeamNumber: number,
   thresholds: readonly RankThreshold[],
-  rules: PlacementRules = STANDARD_PLACEMENT,
+  rules: RatingRules = STANDARD_RULES,
 ): RatingResult[] {
   const average = (teamNumber: number): number => {
     const team = players.filter((player) => player.teamNumber === teamNumber);
@@ -221,7 +258,7 @@ export function rateOneVOne(
   second: PlayerRating,
   firstWon: boolean,
   thresholds: readonly RankThreshold[],
-  rules: PlacementRules = STANDARD_PLACEMENT,
+  rules: RatingRules = STANDARD_RULES,
 ): readonly [RatingResult, RatingResult] {
   return [
     ratePlayer(first, second.elo, firstWon, thresholds, rules),

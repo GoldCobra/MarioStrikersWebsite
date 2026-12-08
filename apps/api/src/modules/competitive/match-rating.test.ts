@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { createFakeDatabase, type RecordedStatement } from "../../test-support/fake-database.ts";
 import { CompetitiveLockBusyError } from "./errors.ts";
 import { completeMatchInTransaction, type MatchResult } from "./match-rating.ts";
-import { newPlayerRating, rateTeams, type PlayerRating } from "./rating.ts";
+import { MSC_PLACED_K_FROM, newPlayerRating, rateTeams, type PlayerRating } from "./rating.ts";
 
 const THRESHOLDS = [
   { rank_number: 0, min_elo: 500, tier: "Unranked" },
@@ -158,6 +158,25 @@ test("a queue match is rated in the lock order, its rows written as futbot wrote
     ],
   );
   assert.equal(outcome.match.seasonName, "Chill Season 2026");
+});
+
+test("a placed player's match moves by the K of its game and time", async () => {
+  const before = new Date(MSC_PLACED_K_FROM.getTime() - 1);
+  const msc = { ...MATCH, game_id: 1, game_code: "MSC" };
+  for (const [match, completedAt, delta] of [
+    [msc, before, 32],
+    [msc, MSC_PLACED_K_FROM, 20],
+    [MATCH, MSC_PLACED_K_FROM, 32],
+  ] as const) {
+    const db = database({ match, ratings: [rating(11), rating(22)] });
+    const outcome = await completeMatchInTransaction(db, 900, RESULT, completedAt);
+    assert.ok(outcome.status === "rated");
+    assert.deepEqual(
+      outcome.changes.map((change) => change.eloDelta),
+      [delta, -delta],
+      `${match.game_code} ${completedAt.toISOString()}`,
+    );
+  }
 });
 
 test("a new player's rating row starts at the season's start: 1000 in every game from season 4, 500 before", async () => {

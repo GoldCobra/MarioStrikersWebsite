@@ -49,6 +49,13 @@ play through it.
   play their placement from the carried ELO.
   The Recharged API takes a new player's ELO and `default_elo` from the same
   rule for the active season (`placementRulesFor`).
+- **MSC matches move less since 2026-12-08, 09:00 UTC** (owner). A RANKED match
+  is a single game, not the queue's best of 3, and players play many a day. With
+  the K bands above, two or three wins more than losses were a new rank. The K
+  of placed players in MSC is now 40 below 1250, 36 below 1550, 32 below 1750
+  and 24 above (64, 52, 40 and 32 before). SMS, MSBL and the placement stay as
+  they are. The K follows a match's completion time (`ratingRulesFor`), so older
+  matches keep the K they were rated with, also when a rollback replays them.
 - **One transaction** (`modules/competitive/repository.ts`) writes the rating:
   - the completed rated match and its participants (MatchCode
     `recharged:<report id>`, with futbot's match numbers);

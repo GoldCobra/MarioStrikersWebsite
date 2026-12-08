@@ -20,9 +20,14 @@ profile yet, or during a short database problem.
 **Placement (MSC 1v1):** a new player starts unranked at 1000 ELO, the middle of
 the ladder. The first placement match moves the rating the most, each one less
 (K 200, 175, 150, 125, 100), and placement alone reaches at most 1500
-(Diamond I). After the 5th match the player has a rank, and every match moves
-the rating by the normal K (64 below 1250, 52 below 1550, 40 below 1750, 32
-above).
+(Diamond I).
+
+**After placement** the player has a rank, and every match moves the rating by
+K x (result - win chance): the result is 1 for a win and 0 for a loss, the win
+chance is 1 / (1 + 10^((opponent - own ELO) / 400)). K goes by the player's own
+ELO: 40 below 1250, 36 below 1550, 32 below 1750, 24 above (since 2026-12-08,
+09:00 UTC; 64, 52, 40 and 32 before). So a win against an equal opponent gives
+20, 18, 16 or 12.
 
 ## Access
 

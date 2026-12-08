@@ -2,20 +2,26 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   CURRENT_PLACEMENT,
+  MSC_GAME_ID,
+  MSC_PLACED_K_FROM,
+  STANDARD_PLACED_K,
   STANDARD_PLACEMENT,
   defaultRating,
   eloDelta,
   kFactor,
   newPlayerRating,
   nextPlacementPlayed,
+  placedKFor,
   placementRulesFor,
   rankForElo,
   rateOneVOne,
   rateTeams,
   ratePlayer,
+  ratingRulesFor,
   startRating,
   type PlayerRating,
   type RankThreshold,
+  type RatingRules,
 } from "./rating.ts";
 
 // The live ladder (futbot's scripts/migrateCompetitiveRankThresholds.js): rank 0 Unranked starts at 500.
@@ -169,11 +175,14 @@ test("placement from Chill 2026 starts at 1000 in every game and mode; older sea
   assert.equal(startRating(STANDARD_PLACEMENT, THRESHOLDS), 500);
 });
 
+/** The current placement with the K bands of every game but MSC. */
+const CURRENT: RatingRules = { ...CURRENT_PLACEMENT, placedK: STANDARD_PLACED_K };
+
 test("placement K falls from 200 to 100 over the five placement matches", () => {
   assert.deepEqual([0, 1, 2, 3, 4].map(CURRENT_PLACEMENT.k), [200, 175, 150, 125, 100]);
-  const first = ratePlayer(newPlayerRating(1000), 1000, true, THRESHOLDS, CURRENT_PLACEMENT);
+  const first = ratePlayer(newPlayerRating(1000), 1000, true, THRESHOLDS, CURRENT);
   assert.equal(first.eloAfter, 1100);
-  const placed = ratePlayer(placed1000(), 1000, true, THRESHOLDS, CURRENT_PLACEMENT);
+  const placed = ratePlayer(placed1000(), 1000, true, THRESHOLDS, CURRENT);
   assert.equal(placed.eloAfter, 1000 + eloDelta(1000, 1000, true, false), "placed players use the normal K bands");
 });
 
@@ -184,7 +193,7 @@ function placed1000(): PlayerRating {
 function placement(results: readonly boolean[], opponentElo: number): PlayerRating {
   let rating = newPlayerRating(1000);
   for (const won of results) {
-    const result = ratePlayer(rating, opponentElo, won, THRESHOLDS, CURRENT_PLACEMENT);
+    const result = ratePlayer(rating, opponentElo, won, THRESHOLDS, CURRENT);
     rating = {
       elo: result.eloAfter,
       rankNumber: result.rankAfter,
@@ -212,13 +221,10 @@ test("placement never lifts a rating above 1500, also against the strongest oppo
   assert.equal(perfect.elo, 1500);
   assert.equal(perfect.rankNumber, 13, "Diamond I at most");
   const aboveCap: PlayerRating = { ...newPlayerRating(1000), elo: 1600, peakElo: 1600, placementPlayed: 2 };
-  assert.equal(ratePlayer(aboveCap, 1600, true, THRESHOLDS, CURRENT_PLACEMENT).eloAfter, 1600);
-  assert.ok(ratePlayer(aboveCap, 1600, false, THRESHOLDS, CURRENT_PLACEMENT).eloAfter < 1600);
+  assert.equal(ratePlayer(aboveCap, 1600, true, THRESHOLDS, CURRENT).eloAfter, 1600);
+  assert.ok(ratePlayer(aboveCap, 1600, false, THRESHOLDS, CURRENT).eloAfter < 1600);
   const placedHigh = { ...placed1000(), elo: 1490, peakElo: 1490 };
-  assert.ok(
-    ratePlayer(placedHigh, 1490, true, THRESHOLDS, CURRENT_PLACEMENT).eloAfter > 1500,
-    "no cap after placement",
-  );
+  assert.ok(ratePlayer(placedHigh, 1490, true, THRESHOLDS, CURRENT).eloAfter > 1500, "no cap after placement");
 });
 
 test("rateTeams rates every player against the other team's average before the match, in the given order", () => {
@@ -240,4 +246,25 @@ test("rateTeams rates every player against the other team's average before the m
     ],
   );
   assert.throws(() => rateTeams(players.slice(0, 2), 1, THRESHOLDS), /no team 2 players/);
+});
+
+test("MSC matches of placed players move less since 2026-12-08, 09:00 UTC; older ones and other games keep their K", () => {
+  const before = new Date(MSC_PLACED_K_FROM.getTime() - 1);
+  assert.equal(MSC_PLACED_K_FROM.toISOString(), "2026-12-08T09:00:00.000Z");
+  const elos = [500, 1249.9999, 1250, 1549.9999, 1550, 1749.9999, 1750, 3000];
+  const kOf = (gameId: number, completedAt: Date) => elos.map((elo) => placedKFor(gameId, completedAt)(elo));
+  assert.deepEqual(kOf(MSC_GAME_ID, MSC_PLACED_K_FROM), [40, 40, 36, 36, 32, 32, 24, 24]);
+  const standard = [64, 64, 52, 52, 40, 40, 32, 32];
+  assert.deepEqual(kOf(MSC_GAME_ID, before), standard, "an older MSC match");
+  assert.deepEqual(kOf(2, MSC_PLACED_K_FROM), standard, "SMS");
+  assert.deepEqual(kOf(3, MSC_PLACED_K_FROM), standard, "MSBL");
+
+  const rules = ratingRulesFor({ seasonId: 4, gameId: MSC_GAME_ID }, MSC_PLACED_K_FROM);
+  const win = (elo: number, opponent: number) =>
+    Math.round(ratePlayer(placed(elo), opponent, true, THRESHOLDS, rules).eloDelta);
+  assert.deepEqual([win(1000, 1000), win(1300, 1300), win(1600, 1600), win(1800, 1800)], [20, 18, 16, 12]);
+  assert.deepEqual([win(1000, 1200), win(1000, 800)], [30, 10], "a stronger and a weaker opponent");
+  // Placement stays as it is in every game.
+  assert.equal(ratePlayer(newPlayerRating(1000), 1000, true, THRESHOLDS, rules).eloAfter, 1100);
+  assert.equal(rules.cap, 1500);
 });

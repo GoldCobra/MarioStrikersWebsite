@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createFakeDatabase, type RecordedStatement } from "../../test-support/fake-database.ts";
 import { silentLogger } from "../../lib/logger.ts";
+import { MSC_PLACED_K_FROM } from "./rating.ts";
 import {
   CompetitiveLockBusyError,
   PROFILE_GRACE_MS,
@@ -193,6 +194,19 @@ test("completing placement creates the reward progress; a placed player's counte
   assert.match(finish.text, /UPDATE rocci121_toby\.CompetitiveSeasonRewardProgress/);
   assert.match(finish.text, /INSERT INTO rocci121_toby\.CompetitiveSeasonRewardProgress/);
   assert.ok(finish.values.includes(3), "the third counted win toward Bronze");
+});
+
+test("a placed player's RANKED match moves 20 instead of 32 since 2026-12-08, 09:00 UTC", async () => {
+  const placed = { rank_number: 7, placement_played: 5, placement_complete: true };
+  for (const [now, winner, loser] of [
+    [MSC_PLACED_K_FROM.getTime() - 1, 1032, 968],
+    [MSC_PLACED_K_FROM.getTime(), 1020, 980],
+  ] as const) {
+    const db = database({ ratings: [rating(5, placed), rating(12, placed)] });
+    assert.equal((await rateRechargedReport(db, 77, { ...SETTINGS, now: () => now })).status, "rated");
+    const write = db.statements.find((statement) => statement.text.includes("INSERT INTO rocci121_toby.RatedMatch"));
+    assert.ok(write?.values.includes(winner) && write.values.includes(loser), String(winner));
+  }
 });
 
 test("a report whose season has not been activated yet waits; nothing is written", async () => {

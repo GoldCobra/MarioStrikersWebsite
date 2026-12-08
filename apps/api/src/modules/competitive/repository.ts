@@ -31,6 +31,7 @@ import {
   MSC_GAME_ID,
   placementRulesFor,
   rateOneVOne,
+  ratingRulesFor,
   startRating,
   type PlayerRating,
   type RankThreshold,
@@ -626,7 +627,6 @@ export async function rateReportInTransaction(
       : { attempt: { status: "waiting", reason: "profile_missing" }, mirror: null };
   }
   const seasonId = context.season.season_id;
-  const rules = placementRulesFor(seasonId);
   const sides: readonly [Side, Side] = [
     { teamNumber: 1, playerId: player1.player_id, discordId: player1.discord_id, score: report.player1_score },
     { teamNumber: 2, playerId: player2.player_id, discordId: player2.discord_id, score: report.player2_score },
@@ -635,7 +635,7 @@ export async function rateReportInTransaction(
     tx,
     seasonId,
     [player1.player_id, player2.player_id],
-    startRating(rules, context.thresholds),
+    startRating(placementRulesFor(seasonId), context.thresholds),
   );
   const ratingOf = (side: Side): RatingRow => {
     const row = partition.ratings.get(side.playerId);
@@ -648,7 +648,7 @@ export async function rateReportInTransaction(
     toPlayerRating(second),
     report.player1_score > report.player2_score,
     context.thresholds,
-    rules,
+    ratingRulesFor({ seasonId, gameId: MSC_GAME_ID }, new Date(settings.now())),
   );
   const rated: readonly [Rated, Rated] = [
     { side: sides[0], ratingId: first.id, result: result1 },
