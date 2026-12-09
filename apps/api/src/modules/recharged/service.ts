@@ -24,6 +24,7 @@ import type { RatingAttempt } from "../competitive/repository.ts";
 import { shownRewardLevel, type RewardCounts } from "../competitive/rewards.ts";
 import { titleLook, titleText, type CatalogTitle } from "../titles/availability.ts";
 import { shameTitles as shameTitlesOf, type ShameTitle } from "../titles/shame.ts";
+import { toMatchXpResponse, type MatchXpView } from "../xp/service.ts";
 /** 1 to 64 characters, compared exactly (the column's collation is binary). */
 export const MATCH_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/;
 export const DISCORD_ID = /^\d{15,20}$/;
@@ -32,6 +33,10 @@ export const TITLE_CODE = /^[a-z0-9-]{1,64}$/;
 const PLAYED_AT = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?(?:Z|([+-])(\d{2}):(\d{2}))$/;
 const MAX_SCORE = 99;
 const MAX_GOALS = 99;
+/** A match's length from kick-off to the end, in whole seconds (two hours at most). */
+export const MAX_DURATION_SECONDS = 7200;
+/** The WFC server's name for the RANKED rules a match used. */
+export const RULESET = /^[A-Za-z0-9._:-]{1,64}$/;
 const FUTURE_TOLERANCE_MS = 5 * 60 * 1000;
 const MAX_AGE_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -170,6 +175,12 @@ export interface MatchReport {
   readonly playedAt: Date;
   readonly player1: MatchSide;
   readonly player2: MatchSide;
+  /** The player who gave up or left (1 or 2), always the loser; null when the match was played to the end. */
+  readonly forfeit: 1 | 2 | null;
+  /** The match's length, when the report sends it. */
+  readonly durationSeconds: number | null;
+  /** The RANKED rules the match used, when the report sends them. */
+  readonly ruleset: string | null;
 }
 
 export interface StoredMatchReport extends MatchReport {
@@ -304,14 +315,49 @@ export function parseMatchReport(body: unknown, now: number): MatchReport {
   if ((player1.goals === null) !== (player2.goals === null)) {
     throw badRequest("Send goals for both players or for neither.");
   }
-  // In a match of one game the game's winner scored more goals.
-  if (player1.goals !== null && player2.goals !== null && player1.score + player2.score === 1) {
+  const forfeit = parseForfeit(body.forfeit, player1, player2);
+  // In a match of one game played to the end the game's winner scored more goals; a forfeit keeps the real goals.
+  if (forfeit === null && player1.goals !== null && player2.goals !== null && player1.score + player2.score === 1) {
     const firstWon = player1.score > player2.score;
     if (firstWon ? player1.goals <= player2.goals : player2.goals <= player1.goals) {
       throw badRequest("The winner of a one-game match must have scored more goals.");
     }
   }
-  return { matchId, playedAt, player1, player2 };
+  return {
+    matchId,
+    playedAt,
+    player1,
+    player2,
+    forfeit,
+    durationSeconds: parseDuration(body.duration_seconds),
+    ruleset: parseRuleset(body.ruleset),
+  };
+}
+
+/** Who forfeited: "player1" or "player2", always the loser; absent or null when the match was played to the end. */
+function parseForfeit(value: unknown, player1: MatchSide, player2: MatchSide): 1 | 2 | null {
+  if (value === undefined || value === null) return null;
+  if (value !== "player1" && value !== "player2") throw badRequest('forfeit must be "player1" or "player2".');
+  const side = value === "player1" ? 1 : 2;
+  const [own, other] = side === 1 ? [player1, player2] : [player2, player1];
+  if (own.score >= other.score) throw badRequest("forfeit must name the player who lost the match.");
+  return side;
+}
+
+function parseDuration(value: unknown): number | null {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 0 || value > MAX_DURATION_SECONDS) {
+    throw badRequest(`duration_seconds must be a whole number from 0 to ${String(MAX_DURATION_SECONDS)}.`);
+  }
+  return value;
+}
+
+function parseRuleset(value: unknown): string | null {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== "string" || !RULESET.test(value)) {
+    throw badRequest("ruleset must be 1 to 64 letters, digits or . _ : -.");
+  }
+  return value;
 }
 
 function sameReport(stored: MatchReport, sent: MatchReport): boolean {
@@ -322,7 +368,9 @@ function sameReport(stored: MatchReport, sent: MatchReport): boolean {
     stored.player2.discordId === sent.player2.discordId &&
     stored.player2.score === sent.player2.score &&
     stored.player1.goals === sent.player1.goals &&
-    stored.player2.goals === sent.player2.goals
+    stored.player2.goals === sent.player2.goals &&
+    // Who forfeited is part of the result; the duration and the ruleset stay as the first delivery sent them.
+    stored.forfeit === sent.forfeit
   );
 }
 
@@ -600,8 +648,10 @@ export function toPlayerResponse(discordId: string, record: RechargedPlayerRecor
 /**
  * One side of a rated report: the player exactly as GET /players sends them now, and the match's ELO change as the
  * whole numbers shown (elo_change is the difference of the rounded values); both null while statistics are hidden.
+ * Then the player's XP (docs/adr/0022): what the match gave and their XP now, null while XP is not shown to them. XP is
+ * the player's own and shown only to them, so hidden statistics do not hide it.
  */
-function standingResponse(standing: MatchStanding): Record<string, unknown> | null {
+function standingResponse(standing: MatchStanding, xp: MatchXpView | null): Record<string, unknown> | null {
   const { record, change } = standing;
   if (!record) return null;
   const shown = change !== null && !record.hideStats;
@@ -609,16 +659,30 @@ function standingResponse(standing: MatchStanding): Record<string, unknown> | nu
     player: playerObject(standing.discordId, record),
     elo_before: shown ? Math.round(change.eloBefore) : null,
     elo_change: shown ? Math.round(change.eloAfter) - Math.round(change.eloBefore) : null,
+    xp: xp ? toMatchXpResponse(xp) : null,
   };
 }
 
+/** Both sides' XP of a rated report, in the order of the standings. */
+export interface MatchXp {
+  readonly player1: MatchXpView | null;
+  readonly player2: MatchXpView | null;
+}
+
 /** A report as POST and GET /matches answer it: the report, and both players' standings once it is rated. */
-export function toMatchResponse(report: StoredMatchReport, standings: MatchStandings | null): Record<string, unknown> {
+export function toMatchResponse(
+  report: StoredMatchReport,
+  standings: MatchStandings | null,
+  xp: MatchXp | null = null,
+): Record<string, unknown> {
   return {
     report: toReportResponse(report),
     standings:
       report.status === "rated" && standings
-        ? { player1: standingResponse(standings.player1), player2: standingResponse(standings.player2) }
+        ? {
+            player1: standingResponse(standings.player1, xp?.player1 ?? null),
+            player2: standingResponse(standings.player2, xp?.player2 ?? null),
+          }
         : null,
   };
 }
@@ -645,6 +709,9 @@ export function toReportResponse(report: StoredMatchReport): Record<string, unkn
     reject_reason: report.status === "rejected" ? report.rejectReason : null,
     player1: { discord_id: report.player1.discordId, score: report.player1.score, goals: report.player1.goals },
     player2: { discord_id: report.player2.discordId, score: report.player2.score, goals: report.player2.goals },
+    forfeit: report.forfeit === null ? null : `player${String(report.forfeit)}`,
+    duration_seconds: report.durationSeconds,
+    ruleset: report.ruleset,
   };
 }
 

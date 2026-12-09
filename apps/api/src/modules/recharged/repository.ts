@@ -11,7 +11,8 @@
 // players' standings. The API writes and reads only its live reports (Environment 'live'); the test phase's reports
 // (27-28 Nov 2026) stay there as 'test', which can never be rated. A report is stored in one batch that first locks its
 // match id's key range (UPDLOCK, HOLDLOCK), so two deliveries of the same report wait for each other and the second
-// finds the first; the unique constraint UQ_ExternalMatchReport_Match stays the last guard.
+// finds the first; the unique constraint UQ_ExternalMatchReport_Match stays the last guard. A report that ends rated
+// gets its players' XP right after (docs/adr/0022, modules/xp/).
 
 import type { Database, Queries, Row } from "../../db/database.ts";
 import { sql, t } from "../../db/sql.ts";
@@ -55,7 +56,7 @@ const REPORT_COLUMNS = sql.raw(
     "Player1DiscordId AS player1_discord_id, Player1Score AS player1_score, Player1Goals AS player1_goals, " +
     "Player2DiscordId AS player2_discord_id, Player2Score AS player2_score, Player2Goals AS player2_goals, " +
     "Status AS status, ReceivedAtUtc AS received_at, ProcessedAtUtc AS processed_at, RejectReason AS reject_reason, " +
-    "RatedMatchId AS rated_match_id",
+    "RatedMatchId AS rated_match_id, ForfeitTeam AS forfeit_team, DurationSeconds AS duration_seconds, Ruleset AS ruleset",
 );
 
 const REPORT_STATUSES: readonly ReportStatus[] = ["pending", "rated", "rejected"];
@@ -117,6 +118,9 @@ interface ReportRecord extends Row {
   processed_at: Date | null;
   reject_reason: string | null;
   rated_match_id: number | null;
+  forfeit_team: number | null;
+  duration_seconds: number | null;
+  ruleset: string | null;
 }
 
 interface ChangeRecord extends Row {
@@ -154,6 +158,9 @@ function toStoredReport(record: ReportRecord): StoredMatchReport {
     processedAt: record.processed_at ? toDate(record.processed_at) : null,
     rejectReason: status === "rejected" ? (record.reject_reason ?? null) : null,
     ratedMatchId: status === "rated" ? toPositiveIntId(record.rated_match_id) : null,
+    forfeit: record.forfeit_team === 1 || record.forfeit_team === 2 ? record.forfeit_team : null,
+    durationSeconds: record.duration_seconds ?? null,
+    ruleset: record.ruleset ?? null,
   };
 }
 
@@ -416,11 +423,12 @@ async function saveReport(db: Queries, report: MatchReport): Promise<{ created: 
       BEGIN
         INSERT INTO rocci121_toby.ExternalMatchReport
           (Source, Environment, ExternalMatchId, GameId, ModeCode, Player1DiscordId, Player1Score, Player1Goals,
-           Player2DiscordId, Player2Score, Player2Goals, PlayedAtUtc, Status)
+           Player2DiscordId, Player2Score, Player2Goals, PlayedAtUtc, Status, ForfeitTeam, DurationSeconds, Ruleset)
         VALUES ('recharged', 'live', @matchId, 1, '1v1',
           ${t.nvarchar(report.player1.discordId, 25)}, ${t.int(report.player1.score)}, ${t.int(report.player1.goals)},
           ${t.nvarchar(report.player2.discordId, 25)}, ${t.int(report.player2.score)}, ${t.int(report.player2.goals)},
-          ${t.dateTime2(report.playedAt, 0)}, 'pending');
+          ${t.dateTime2(report.playedAt, 0)}, 'pending', ${t.tinyInt(report.forfeit)}, ${t.int(report.durationSeconds)},
+          ${t.varchar(report.ruleset, 64)});
         SET @created = 1;
       END;
       COMMIT TRANSACTION;
@@ -588,10 +596,15 @@ async function pendingReportIds(db: Queries): Promise<number[]> {
   return rows.map((row) => row.id);
 }
 
+/**
+ * The store; `afterRated` runs after every rating that ends rated (the XP step, docs/adr/0022). It must not throw:
+ * the rating is committed by then, and the XP service logs its own failures for the catch-up.
+ */
 export function createSqlRechargedStore(
   db: Database,
   titles: TitleCatalogSource,
   rating: RatingSettings,
+  afterRated: (reportId: number) => Promise<void> = () => Promise.resolve(),
 ): RechargedStore {
   return {
     findPlayer: (discordId) => findPlayer(db, titles, discordId),
@@ -602,7 +615,11 @@ export function createSqlRechargedStore(
     listRanks: () => listRanks(db),
     saveReport: (report) => saveReport(db, report),
     findReport: (matchId) => findReport(db, matchId),
-    rateReport: (reportId) => rateRechargedReport(db, reportId, rating),
+    async rateReport(reportId) {
+      const attempt = await rateRechargedReport(db, reportId, rating);
+      if (attempt.status === "rated") await afterRated(reportId);
+      return attempt;
+    },
     pendingReportIds: () => pendingReportIds(db),
     findStandings: (report) => findStandings(db, titles, report),
   };

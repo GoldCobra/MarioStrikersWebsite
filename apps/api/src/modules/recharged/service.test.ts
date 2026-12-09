@@ -107,6 +107,9 @@ test("a valid report is read with its time in whole UTC seconds", () => {
     playedAt: new Date("2026-11-27T17:54:11.000Z"),
     player1: { discordId: ALICE, score: 2, goals: null },
     player2: { discordId: BOB, score: 1, goals: null },
+    forfeit: null,
+    durationSeconds: null,
+    ruleset: null,
   });
   const offset = parseMatchReport({ ...VALID, played_at: "2026-11-27T19:54:11+02:00" }, NOW);
   assert.equal(offset.playedAt.toISOString(), "2026-11-27T17:54:11.000Z");
@@ -178,6 +181,74 @@ test("every rule of a report has its own message", () => {
   assert.ok(parseMatchReport({ ...VALID, match_id: "x".repeat(64) }, NOW));
   assert.ok(parseMatchReport({ ...VALID, match_id: "A" }, NOW));
   assert.ok(parseMatchReport({ ...VALID, player1: { discord_id: ALICE, score: 99 } }, NOW));
+});
+
+test("a forfeit names the loser and keeps the real goals; duration and ruleset are checked (docs/adr/0022)", () => {
+  const forfeited = (forfeit: unknown, goals1 = 3, goals2 = 5) => ({
+    ...VALID,
+    player1: { discord_id: ALICE, score: 1, goals: goals1 },
+    player2: { discord_id: BOB, score: 0, goals: goals2 },
+    forfeit,
+  });
+  const report = parseMatchReport({ ...forfeited("player2"), duration_seconds: 312, ruleset: "ranked-ft10-bo1" }, NOW);
+  assert.deepEqual([report.forfeit, report.durationSeconds, report.ruleset], [2, 312, "ranked-ft10-bo1"]);
+  assert.equal(parseMatchReport(forfeited(null, 10, 0), NOW).forfeit, null);
+  assert.equal(
+    badRequestMessage(() => parseMatchReport(forfeited(null), NOW)),
+    "The winner of a one-game match must have scored more goals.",
+  );
+  assert.equal(
+    badRequestMessage(() => parseMatchReport(forfeited("player1"), NOW)),
+    "forfeit must name the player who lost the match.",
+  );
+  for (const forfeit of ["both", 2, true, ""]) {
+    assert.equal(
+      badRequestMessage(() => parseMatchReport(forfeited(forfeit), NOW)),
+      'forfeit must be "player1" or "player2".',
+    );
+  }
+  for (const duration of [-1, 7201, 1.5, "300"]) {
+    assert.equal(
+      badRequestMessage(() => parseMatchReport({ ...VALID, duration_seconds: duration }, NOW)),
+      "duration_seconds must be a whole number from 0 to 7200.",
+    );
+  }
+  assert.equal(parseMatchReport({ ...VALID, duration_seconds: 0 }, NOW).durationSeconds, 0);
+  for (const ruleset of ["", "has space", "x".repeat(65), 7]) {
+    assert.equal(
+      badRequestMessage(() => parseMatchReport({ ...VALID, ruleset }, NOW)),
+      "ruleset must be 1 to 64 letters, digits or . _ : -.",
+    );
+  }
+});
+
+test("another forfeit is another result (409); the duration and ruleset of the first delivery stay", async () => {
+  const store = createMemoryRechargedStore({
+    players: () => null,
+    catalog: [],
+    ranks: [],
+    seasonId: 4,
+    now: () => NOW,
+  });
+  const sent = {
+    ...VALID,
+    player1: { discord_id: ALICE, score: 1, goals: 3 },
+    player2: { discord_id: BOB, score: 0, goals: 5 },
+    forfeit: "player2",
+    duration_seconds: 312,
+    ruleset: "ranked-ft10-bo1",
+  };
+  const first = await submitMatchReport(store, sent, NOW);
+  assert.equal(first.created, true);
+  const repeat = await submitMatchReport(store, { ...sent, duration_seconds: 300, ruleset: "other" }, NOW);
+  assert.equal(repeat.created, false);
+  assert.deepEqual([repeat.report.durationSeconds, repeat.report.ruleset], [312, "ranked-ft10-bo1"]);
+  await assert.rejects(
+    submitMatchReport(store, { ...sent, forfeit: undefined, player1: { ...sent.player1, goals: 10 } }, NOW),
+    (error: unknown) => error instanceof HttpError && error.statusCode === 409,
+  );
+  const echoed = toReportResponse(first.report);
+  assert.deepEqual([echoed.forfeit, echoed.duration_seconds, echoed.ruleset], ["player2", 312, "ranked-ft10-bo1"]);
 });
 
 test("goals are optional, for both players or neither; in one game the winner scored more", () => {
@@ -552,6 +623,9 @@ test("the ladder, and a report, as the routes answer them", () => {
     reject_reason: null,
     player1: { discord_id: ALICE, score: 2, goals: null },
     player2: { discord_id: BOB, score: 1, goals: null },
+    forfeit: null,
+    duration_seconds: null,
+    ruleset: null,
   });
   const processedAt = new Date(NOW + 61_000);
   const rejected = toReportResponse({ ...pending, status: "rejected", processedAt, rejectReason: "player_not_found" });
@@ -595,9 +669,9 @@ test("a rated report's answer carries both players as GET /players sends them, w
   const answer = toMatchResponse(rated, standings);
   assert.deepEqual(answer.report, toReportResponse(rated));
   assert.deepEqual(answer.standings, {
-    player1: { player: toPlayerResponse(ALICE, alice).player, elo_before: 500, elo_change: 50 },
+    player1: { player: toPlayerResponse(ALICE, alice).player, elo_before: 500, elo_change: 50, xp: null },
     // Hidden statistics stay hidden: no ELO before or change either.
-    player2: { player: toPlayerResponse(BOB, bob).player, elo_before: null, elo_change: null },
+    player2: { player: toPlayerResponse(BOB, bob).player, elo_before: null, elo_change: null, xp: null },
   });
 
   const unknownAndRolledBack = toMatchResponse(rated, {
@@ -606,7 +680,7 @@ test("a rated report's answer carries both players as GET /players sends them, w
   });
   assert.deepEqual(unknownAndRolledBack.standings, {
     player1: null,
-    player2: { player: toPlayerResponse(BOB, alice).player, elo_before: null, elo_change: null },
+    player2: { player: toPlayerResponse(BOB, alice).player, elo_before: null, elo_change: null, xp: null },
   });
 
   for (const status of ["pending", "rejected"] as const) {

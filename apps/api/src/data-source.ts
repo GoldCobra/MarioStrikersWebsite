@@ -57,6 +57,8 @@ import { getSeasonRewards } from "./modules/season-rewards/repository.ts";
 import { createTitleCatalog } from "./modules/titles/repository.ts";
 import { createTitleSyncSchedule } from "./modules/titles/service.ts";
 import { WiimmfiService, fetchWiimmfiPlayers, type WiimmfiPlayer } from "./modules/wiimmfi/service.ts";
+import { createSqlXpStore } from "./modules/xp/repository.ts";
+import { createXpService, type XpService } from "./modules/xp/service.ts";
 
 export type { UploadedLogo };
 
@@ -95,6 +97,8 @@ export interface DataSource {
   readonly recharged: RechargedStore;
   /** The competitive rating engine futbot's internal routes use (docs/adr/0020); absent with the fixtures. */
   readonly competitive: CompetitiveEngine | null;
+  /** The XP system (docs/adr/0022): written after each rating, shown only to the player it belongs to. */
+  readonly xp: XpService;
   /**
    * Discord's answer about a user's access token (GET /oauth2/@me) for the Recharged login: null when Discord refuses
    * the token; throws DiscordUnavailableError when Discord cannot be asked.
@@ -280,11 +284,16 @@ export function createLiveDataSource(config: Config, log: Logger): DataSource {
     onChange: refreshClubLists,
   });
 
-  // The engine's background jobs (docs/adr/0020): season steps, mirror fallback, WHR, as COMPETITIVE_JOBS lists them.
+  // The XP system (docs/adr/0022): each rated Recharged report's XP right after its rating, the catch-up as a job.
+  const xp = createXpService({ store: createSqlXpStore(database), log });
+
+  // The engine's background jobs (docs/adr/0020): season steps, mirror fallback, WHR and the XP catch-up, as
+  // COMPETITIVE_JOBS lists them.
   const competitiveJobs = createCompetitiveJobs({
     database,
     log,
     jobs: config.competitive.jobs,
+    xp,
     onSeasonChange: () => {
       publicData.invalidate(seasonStepDatasetKeys());
     },
@@ -323,11 +332,17 @@ export function createLiveDataSource(config: Config, log: Logger): DataSource {
         publicData.invalidate(competitiveDatasetKeys(change.gameCode, change.mode, change.seasonCompleted));
       },
     }),
-    recharged: createSqlRechargedStore(database, () => titleCatalog.get(), {
-      guildId: config.discord.guildId || null,
-      now: () => Date.now(),
-      log,
-    }),
+    recharged: createSqlRechargedStore(
+      database,
+      () => titleCatalog.get(),
+      {
+        guildId: config.discord.guildId || null,
+        now: () => Date.now(),
+        log,
+      },
+      (reportId) => xp.awardAfterRating(reportId),
+    ),
+    xp,
     readDiscordAuthorization: (accessToken) =>
       readDiscordAuthorization(accessToken, { apiBase: config.discord.apiBase }),
     start() {

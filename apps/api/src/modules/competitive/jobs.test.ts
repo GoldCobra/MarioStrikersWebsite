@@ -188,3 +188,30 @@ test("a job still running is joined, not started again", async () => {
   await first;
   assert.equal(whr.calls.length, 1);
 });
+
+test("the XP catch-up runs as the job xp; its failure is logged only, never put in the rated log threads", async () => {
+  const db = createFakeDatabase();
+  const { log, lines } = recordingLogger();
+  let runs = 0;
+  const jobs = createCompetitiveJobs({
+    database: db,
+    log,
+    jobs: ["xp"],
+    xp: {
+      catchUp: () => {
+        runs += 1;
+        return runs === 1 ? Promise.resolve({ reports: 0 }) : Promise.reject(new Error("XP table missing"));
+      },
+    },
+  });
+  assert.deepEqual(jobs.enabled, ["xp"]);
+  await jobs.run("xp");
+  assert.equal(runs, 1);
+  await jobs.run("xp");
+  assert.equal(runs, 2);
+  assert.deepEqual(
+    lines.map((line) => [line.level, line.message]),
+    [["error", "[competitive] Job failed"]],
+  );
+  assert.deepEqual(events(db.statements), []);
+});

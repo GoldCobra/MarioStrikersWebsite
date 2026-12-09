@@ -416,6 +416,15 @@ sets the player's Recharged title and website title in one transaction. Recharge
 (`GET /shame-titles`, `PUT /players/{discord_id}/shame-title`; [ADR 0021](adr/0021-titles-of-shame.md)) forces,
 changes or lifts a title of shame with the key alone and names its moderator in the log.
 
+The XP system ([ADR 0022](adr/0022-xp-for-ranked-matches.md), `modules/xp/`) gives every RANKED match XP and each
+player a private XP level, from 1 to 9999. `rules.ts` and `curve.ts` hold the numbers as versions (a change is a new
+version from a start time). Right after a rating's commit, `service.ts` writes both players' entries into the ledger
+`dbo.PlayerXpEntry` and their totals into `dbo.PlayerXp`, one transaction each (`repository.ts`): the switch row
+`dbo.XpSystemState` is read `WITH (HOLDLOCK)` and the player's total locked, and a failure is only logged. The job
+`xp` (`COMPETITIVE_JOBS`) writes what a failed step left out. The switch holds `off`, `test` (only `dbo.XpTester`)
+or `on` and the epoch, which the go-live starts anew. The Recharged API carries each player's own XP in the login, both
+sides of a rated report and `GET /players/{discord_id}/xp`; XP never enters the shared profile view.
+
 The competitive rating engine ([ADR 0020](adr/0020-one-competitive-engine.md), `modules/competitive/`) is the only code
 that rates a match, rolls one back or rebuilds a partition; `rating.ts` and `rewards.ts` are its rules, held to numbers
 recorded from futbot (`futbot-vectors.json`). futbot runs its Discord match threads and calls it through internal routes
@@ -424,9 +433,9 @@ with the shared `COMPETITIVE_INTERNAL_SECRET` (404 otherwise; nginx never proxie
 stores a tournament report with its legacy row in one transaction (`reports.ts`), `/internal/competitive/rollbacks`
 rolls a match back and replays its partition (`rollback.ts`, `replay.ts`, a completed season's `awards.ts`). The legacy
 mirror (`mirror.ts`) follows each rating in a transaction of its own; every write reloads the lists it changed. Its
-background jobs (`jobs.ts`, each on by its name in `COMPETITIVE_JOBS`; production runs all three) are the season steps
-(`seasons.ts`), which leave futbot's Discord work in `CompetitiveDiscordEvent` (`outbox.ts`), the mirror fallback, and
-WHR (`modules/whr/`, the math in a worker thread).
+background jobs (`jobs.ts`, each on by its name in `COMPETITIVE_JOBS`; production runs all four) are the season steps
+(`seasons.ts`), which leave futbot's Discord work in `CompetitiveDiscordEvent` (`outbox.ts`), the mirror fallback,
+WHR (`modules/whr/`, the math in a worker thread) and the XP catch-up (`modules/xp/`).
 
 Responses use snake_case keys throughout; code inside the API uses camelCase
 and converts at the route (the season route shows how, since its cached

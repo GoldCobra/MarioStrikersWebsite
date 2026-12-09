@@ -7,7 +7,9 @@
 // RECHARGED_DISCORD_CLIENT_IDS. Recharged's moderation (GET /shame-titles, PUT /players/:discordId/shame-title,
 // docs/adr/0021) acts with the key and names its moderator, as the server's own decision. A new report is rated in its own request (docs/adr/0019), so its answer carries both
 // players' new standings, and each rating reloads the MSC ladder and the players list at once; a report that cannot be
-// rated yet stays pending and is rated as soon as it can be (rater.ts).
+// rated yet stays pending and is rated as soon as it can be (rater.ts). Each player's XP (docs/adr/0022) rides on the
+// answers that are theirs: the login, both sides of a rated report, and GET /players/:discordId/xp; null while XP is
+// not shown to the player, and never a reason for an answer to fail.
 
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { RECHARGED_RATING_DATASET_KEYS } from "../../cache/public-data-keys.ts";
@@ -17,6 +19,7 @@ import { HttpError, badRequest } from "../../http/errors.ts";
 import { sendNoStore, type RouteContext } from "../../http/route-context.ts";
 import { DiscordUnavailableError, type DiscordAuthorization } from "../auth/discord-oauth.ts";
 import { findApiKey, parseApiKeys, type ApiKey } from "./keys.ts";
+import { toXpResponse } from "../xp/service.ts";
 import { accessTokenOf, checkAuthorization, parseDiscordClientIds, type LoginUser } from "./login.ts";
 import { createReportRater } from "./rater.ts";
 import {
@@ -30,6 +33,8 @@ import {
   toRanksResponse,
   toShameTitlesResponse,
   toTitlesResponse,
+  type MatchStandings,
+  type MatchXp,
   type StoredMatchReport,
 } from "./service.ts";
 
@@ -76,11 +81,40 @@ export function registerRechargedRoutes(app: FastifyInstance, { config, data }: 
    */
   const matchAnswer = async (request: FastifyRequest, report: StoredMatchReport): Promise<Record<string, unknown>> => {
     if (report.status !== "rated") return toMatchResponse(report, null);
+    let standings: MatchStandings;
     try {
-      return toMatchResponse(report, await store.findStandings(report));
+      standings = await store.findStandings(report);
     } catch (error) {
       request.log.warn({ err: error, recharged: { match_id: report.matchId } }, "[recharged] Standings not read");
       return toMatchResponse(report, null);
+    }
+    return toMatchResponse(report, standings, await matchXp(request, report, standings));
+  };
+  /** Both sides' XP of a rated report; null for both when it cannot be read (logged), never a failed answer. */
+  const matchXp = async (
+    request: FastifyRequest,
+    report: StoredMatchReport,
+    standings: MatchStandings,
+  ): Promise<MatchXp | null> => {
+    try {
+      const [player1 = null, player2 = null] = await data.xp.matchViews(report, [
+        standings.player1.record?.playerId ?? null,
+        standings.player2.record?.playerId ?? null,
+      ]);
+      return { player1, player2 };
+    } catch (error) {
+      request.log.warn({ err: error, recharged: { match_id: report.matchId } }, "[recharged] XP not read");
+      return null;
+    }
+  };
+  /** A player's XP for their own answer: null while it is not shown to them, or when it cannot be read (logged). */
+  const playerXp = async (request: FastifyRequest, playerId: number): Promise<Record<string, unknown> | null> => {
+    try {
+      const view = await data.xp.stateView(playerId);
+      return view ? toXpResponse(view) : null;
+    } catch (error) {
+      request.log.warn({ err: error, recharged: { player_id: playerId } }, "[recharged] XP not read");
+      return null;
     }
   };
 
@@ -143,6 +177,22 @@ export function registerRechargedRoutes(app: FastifyInstance, { config, data }: 
           const record = await store.findPlayer(discordId);
           if (!record) throw playerNotFound();
           return sendNoStore(reply, toPlayerResponse(discordId, record));
+        },
+      );
+
+      // The player's XP (docs/adr/0022), for the WFC server to refresh what it shows that player; null while XP is
+      // not shown to them. Only the player it belongs to may see it: the contract says so.
+      recharged.get<{ Params: { discordId: string } }>(
+        "/players/:discordId/xp",
+        keyRateLimit(config, 600),
+        async (request, reply) => {
+          const { discordId } = request.params;
+          if (!DISCORD_ID.test(discordId)) throw badRequest("The Discord user id must be 15 to 20 digits.");
+          const record = await store.findPlayer(discordId);
+          if (!record) throw playerNotFound();
+          // Its own route: a failed read is an error the server can retry, not "XP off".
+          const view = await data.xp.stateView(record.playerId);
+          return sendNoStore(reply, { xp: view ? toXpResponse(view) : null });
         },
       );
 
@@ -256,7 +306,11 @@ export function registerRechargedRoutes(app: FastifyInstance, { config, data }: 
           );
           return sendNoStore(
             reply,
-            { created: ensured.created, ...toPlayerResponse(user.id, record) },
+            {
+              created: ensured.created,
+              ...toPlayerResponse(user.id, record),
+              xp: await playerXp(request, record.playerId),
+            },
             ensured.created ? 201 : 200,
           );
         });
