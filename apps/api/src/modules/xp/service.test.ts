@@ -42,6 +42,13 @@ function report(id: number, overrides: Partial<XpReportFacts> = {}): XpReportFac
   };
 }
 
+/** Makes a tester one since the day before NOW (testers count from when they were added). */
+function backdateTester(store: ReturnType<typeof createMemoryXpStore>, playerId: number): void {
+  const tester = store.testers.get(playerId);
+  assert.ok(tester);
+  store.testers.set(playerId, { ...tester, addedAt: new Date(NOW - 86_400_000) });
+}
+
 function setup(state: Partial<XpState> = LIVE, reports: XpReportFacts[] = [report(1)]) {
   const byId = new Map(reports.map((entry) => [entry.reportId, entry]));
   const names: Record<number, string> = { 11: "Cobra", 22: "Bowser", 33: "Daisy" };
@@ -131,6 +138,8 @@ test("test mode: only testers earn and see XP", async () => {
   assert.equal(await xp.admin.addTester(11, "900"), "added");
   assert.equal(await xp.admin.addTester(11, "900"), "exists");
   assert.equal(await xp.admin.addTester(99, "900"), "no-player");
+  // A tester earns only for matches rated after they were added: this one became a tester the day before.
+  backdateTester(store, 11);
   const summary = await xp.awardReport(1, "rating");
   assert.deepEqual(
     summary.players.map((player) => player.result.kind),
@@ -254,6 +263,7 @@ test("go-live starts everyone at level 1, testers too", async () => {
     playedLater,
   ]);
   await xp.admin.addTester(11, "900");
+  backdateTester(store, 11);
   await xp.awardReport(1, "rating");
   assert.equal((await xp.stateView(11))?.totalXp, 460);
   await xp.admin.goLive("GO LIVE", "900");
@@ -273,4 +283,26 @@ test("the Admin Panel's player: XP, tester flag and the newest entries", async (
   assert.equal(player.xp.totalXp, 460);
   assert.equal(player.entries.length, 1);
   assert.equal(await xp.admin.player(99), null);
+});
+
+test("a tester added later earns nothing for matches rated before: no retroactive XP, the catch-up leaves them", async () => {
+  const later = report(2, { playedAt: new Date(NOW + 60_000), processedAt: new Date(NOW + 61_000) });
+  const { xp, store } = setup({ mode: "test", epoch: 0, epochStartedAt: new Date(0), modeChangedAt: new Date(0) }, [
+    report(1),
+    later,
+  ]);
+  await xp.admin.addTester(11, "900");
+  const caught = await xp.catchUp();
+  assert.deepEqual([caught.reports, caught.awarded], [1, 1], "only report 2, rated after player 11 became a tester");
+  assert.deepEqual(
+    store.entries.map((entry) => entry.sourceRef),
+    ["recharged:2"],
+  );
+  assert.deepEqual(
+    (await xp.awardReport(1, "rating")).players.map((player) => player.result.kind),
+    ["not_eligible", "not_eligible"],
+  );
+  const [old] = await xp.matchViews({ id: 1 }, [11]);
+  assert.deepEqual([old?.status, old?.reason], ["none", "not_counted"]);
+  assert.equal(await xp.admin.overview().then((overview) => overview.missing), 0);
 });

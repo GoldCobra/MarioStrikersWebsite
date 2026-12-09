@@ -13,6 +13,7 @@ import {
   rechargedTitleChoice,
   rechargedTitles,
   submitMatchReport,
+  ignoredXpFields,
   titleCodeOf,
   toMatchResponse,
   toPlayerResponse,
@@ -207,19 +208,20 @@ test("a forfeit names the loser and keeps the real goals; duration and ruleset a
       'forfeit must be "player1" or "player2".',
     );
   }
+  // duration_seconds and ruleset serve XP only: a malformed one is left out and named for the log, never a 400.
   for (const duration of [-1, 7201, 1.5, "300"]) {
-    assert.equal(
-      badRequestMessage(() => parseMatchReport({ ...VALID, duration_seconds: duration }, NOW)),
-      "duration_seconds must be a whole number from 0 to 7200.",
-    );
+    const body = { ...VALID, duration_seconds: duration };
+    assert.equal(parseMatchReport(body, NOW).durationSeconds, null);
+    assert.deepEqual(ignoredXpFields(body), ["duration_seconds"]);
   }
   assert.equal(parseMatchReport({ ...VALID, duration_seconds: 0 }, NOW).durationSeconds, 0);
   for (const ruleset of ["", "has space", "x".repeat(65), 7]) {
-    assert.equal(
-      badRequestMessage(() => parseMatchReport({ ...VALID, ruleset }, NOW)),
-      "ruleset must be 1 to 64 letters, digits or . _ : -.",
-    );
+    const body = { ...VALID, ruleset };
+    assert.equal(parseMatchReport(body, NOW).ruleset, null);
+    assert.deepEqual(ignoredXpFields(body), ["ruleset"]);
   }
+  assert.deepEqual(ignoredXpFields({ ...VALID, duration_seconds: 312, ruleset: "ranked-ft10-bo1" }), []);
+  assert.deepEqual(ignoredXpFields({ ...VALID, duration_seconds: null }), []);
 });
 
 test("another forfeit is another result (409); the duration and ruleset of the first delivery stay", async () => {
@@ -249,6 +251,16 @@ test("another forfeit is another result (409); the duration and ruleset of the f
   );
   const echoed = toReportResponse(first.report);
   assert.deepEqual([echoed.forfeit, echoed.duration_seconds, echoed.ruleset], ["player2", 312, "ranked-ft10-bo1"]);
+  // A report stored without forfeit (before the field existed) keeps that when a repeat names one: no 409.
+  const old = {
+    ...VALID,
+    match_id: "wfc-old",
+    player1: { discord_id: ALICE, score: 1 },
+    player2: { discord_id: BOB, score: 0 },
+  };
+  assert.equal((await submitMatchReport(store, old, NOW)).created, true);
+  const named = await submitMatchReport(store, { ...old, forfeit: "player2" }, NOW);
+  assert.deepEqual([named.created, named.report.forfeit], [false, null]);
 });
 
 test("goals are optional, for both players or neither; in one game the winner scored more", () => {
@@ -669,9 +681,9 @@ test("a rated report's answer carries both players as GET /players sends them, w
   const answer = toMatchResponse(rated, standings);
   assert.deepEqual(answer.report, toReportResponse(rated));
   assert.deepEqual(answer.standings, {
-    player1: { player: toPlayerResponse(ALICE, alice).player, elo_before: 500, elo_change: 50, xp: null },
+    player1: { player: toPlayerResponse(ALICE, alice).player, elo_before: 500, elo_change: 50 },
     // Hidden statistics stay hidden: no ELO before or change either.
-    player2: { player: toPlayerResponse(BOB, bob).player, elo_before: null, elo_change: null, xp: null },
+    player2: { player: toPlayerResponse(BOB, bob).player, elo_before: null, elo_change: null },
   });
 
   const unknownAndRolledBack = toMatchResponse(rated, {
@@ -680,12 +692,70 @@ test("a rated report's answer carries both players as GET /players sends them, w
   });
   assert.deepEqual(unknownAndRolledBack.standings, {
     player1: null,
-    player2: { player: toPlayerResponse(BOB, alice).player, elo_before: null, elo_change: null, xp: null },
+    player2: { player: toPlayerResponse(BOB, alice).player, elo_before: null, elo_change: null },
   });
 
   for (const status of ["pending", "rejected"] as const) {
     assert.equal(toMatchResponse({ ...rated, status }, standings).standings, null, status);
+    assert.equal(toMatchResponse({ ...rated, status }, standings, { player1: null, player2: null }).xp, null, status);
   }
+});
+
+test("XP rides beside the standings, never inside them: each side only that player's (docs/adr/0022)", () => {
+  const report = parseMatchReport(VALID, NOW);
+  const rated: StoredMatchReport = {
+    ...report,
+    id: 1,
+    status: "rated",
+    receivedAt: new Date(NOW),
+    processedAt: new Date(NOW + 900),
+    rejectReason: null,
+    ratedMatchId: 9,
+  };
+  const standings: MatchStandings = {
+    player1: { discordId: ALICE, record: player(), change: { eloBefore: 500, eloAfter: 550 } },
+    player2: { discordId: BOB, record: player({ playerId: 2441 }), change: { eloBefore: 500, eloAfter: 450 } },
+  };
+  const view = {
+    level: 2,
+    maxLevel: 9999,
+    xpInLevel: 110,
+    xpForLevel: 350,
+    totalXp: 460,
+    dailyBonusAvailable: false,
+    boostedMatchesLeft: 2,
+    xpDayEndsAt: new Date("2026-11-28T00:00:00.000Z"),
+    status: "awarded" as const,
+    gained: 460,
+    parts: { match: 30, goals: 100, win: 50, boost: 180, reduction: 0, daily_bonus: 100 },
+    reducedBy: [],
+    reason: null,
+    levelBefore: 1,
+    levelAfter: 2,
+  };
+  const answer = toMatchResponse(rated, standings, { player1: view, player2: null });
+  assert.equal(JSON.stringify(answer.standings).includes("xp"), false, "the public standings carry no XP");
+  assert.deepEqual(answer.xp, {
+    player1: {
+      status: "awarded",
+      gained: 460,
+      parts: { match: 30, goals: 100, win: 50, boost: 180, reduction: 0, daily_bonus: 100 },
+      reduced_by: [],
+      reason: null,
+      level_before: 1,
+      level_after: 2,
+      level: 2,
+      max_level: 9999,
+      xp_in_level: 110,
+      xp_for_level: 350,
+      total_xp: 460,
+      daily_bonus_available: false,
+      boosted_matches_left: 2,
+      xp_day_ends_at: "2026-11-28T00:00:00.000Z",
+    },
+    player2: null,
+  });
+  assert.equal(toMatchResponse(rated, standings).xp, null, "XP that could not be read");
 });
 
 test("the memory store rates a report by the competitive rules, once", async () => {

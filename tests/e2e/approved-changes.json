@@ -477,6 +477,21 @@
         "states/error-wiimmfi-*"
       ],
       "reason": "Owner 2026-12-04: the MSC tab strip shows a second tab, RECHARGED GUIDE, after RECHARGED; it leads to the Recharged guide (/msc-recharged-guide), so far a hidden leaf without a tab. The strip stays centred and grows by the new tab, so RECHARGED moves left; on the Recharged guide RECHARGED GUIDE is the active tab (a leaning end, the last tab), on Recharged RECHARGED stays active, and on the MSC page and the hidden Setup Guide, Save Editor and WIIMMFI pages neither tab is active. Compared with the release before (d7490cf), the MSC page and its five subpages at all six widths and the WIIMMFI page's API-down state differ only in the tab row (at 390px y 117-156, at 1440px y 158-201); the same few leaderboard, club and player card screenshots as before differ inside small raster icons this change does not touch."
+    },
+    {
+      "screenshots": [
+        "states/profile-linked-*",
+        "states/profile-edit-390",
+        "states/profile-edit-1024",
+        "states/profile-edit-1440",
+        "states/profile-edit-errors-*",
+        "states/profile-edit-conflict-*",
+        "states/profile-country-list-*",
+        "states/profile-title-edit-*",
+        "states/profile-title-list-*",
+        "states/profile-discard-*"
+      ],
+      "reason": "XP (docs/adr/0022, owner 2026-12-09: MY PROFILE shows the level and XP as XXX/XXXX): the MSC area of MY PROFILE ends with two more read-only fields in the existing style, XP Level and XP. The fixture's sample player is an XP tester at level 13 (40/350), so every profile state of the linked player grows by two rows below the MSC fields. The new account (profile-edit-new) and the unlinked state show no XP. Every other pixel and every other page and state is unchanged."
     }
   ]
 }

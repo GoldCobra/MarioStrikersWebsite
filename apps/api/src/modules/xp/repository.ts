@@ -46,7 +46,9 @@ const MISSING_REPORTS = sql`
     AND EXISTS (
       SELECT 1 FROM rocci121_toby.RatedMatchParticipant p
       WHERE p.RatedMatchId = rm.Id
-        AND (@mode = 'on' OR EXISTS (SELECT 1 FROM dbo.XpTester tester WHERE tester.PlayerId = p.PlayerId))
+        AND (@mode = 'on' OR EXISTS (
+          SELECT 1 FROM dbo.XpTester tester WHERE tester.PlayerId = p.PlayerId AND tester.AddedAtUtc <= r.ProcessedAtUtc
+        ))
         AND NOT EXISTS (
           SELECT 1 FROM dbo.PlayerXpEntry e
           WHERE e.Epoch = @epoch AND e.PlayerId = p.PlayerId AND e.Kind = 'match'
@@ -213,15 +215,17 @@ async function readReportFacts(db: Queries, reportId: number): Promise<XpReportF
 async function awardOnce(db: Database, request: AwardRequest): Promise<AwardResult> {
   return db.transaction(
     async (tx) => {
-      const head = await tx.row<StateRecord & { is_tester: boolean }>(sql`
+      // NOWAIT: an award never waits for a lock on the switch row (a switch in progress, a stray session); the
+      // error is retried with the transaction, then left to the catch-up job.
+      const head = await tx.row<StateRecord & { tester_since: Date | null }>(sql`
         SELECT ${STATE_COLUMNS},
-          CAST(CASE WHEN EXISTS (SELECT 1 FROM dbo.XpTester WHERE PlayerId = ${t.int(request.playerId)})
-            THEN 1 ELSE 0 END AS BIT) AS is_tester
-        FROM dbo.XpSystemState WITH (HOLDLOCK)
+          (SELECT AddedAtUtc FROM dbo.XpTester WHERE PlayerId = ${t.int(request.playerId)}) AS tester_since
+        FROM dbo.XpSystemState WITH (HOLDLOCK, NOWAIT)
         WHERE Id = 1;
       `);
       const state = toState(head);
-      if (!isEligible(state, head?.is_tester === true, request.processedAt, request.occurredAt)) {
+      const testerSince = head?.tester_since ? toDate(head.tester_since) : null;
+      if (!isEligible(state, testerSince, request.processedAt, request.occurredAt)) {
         return { kind: "not_eligible" };
       }
       const at = t.dateTime2(request.occurredAt, 0);
@@ -240,7 +244,8 @@ async function awardOnce(db: Database, request: AwardRequest): Promise<AwardResu
           AND SourceRef = ${t.varchar(request.sourceRef, 64)};
         SELECT
           (SELECT ISNULL(MAX(DaySlot), 0) FROM dbo.PlayerXpEntry
-           WHERE Epoch = @epoch AND PlayerId = @playerId AND XpDay = CAST(${t.varchar(request.xpDay, 10)} AS DATE))
+           WHERE Epoch = @epoch AND PlayerId = @playerId AND XpDay = CAST(${t.varchar(request.xpDay, 10)} AS DATE)
+             AND DaySlot IS NOT NULL)
             AS slots_used,
           (SELECT COUNT(*) FROM dbo.PlayerXpEntry
            WHERE Epoch = @epoch AND PlayerId = @playerId AND Kind = 'match'
@@ -301,6 +306,7 @@ async function readViews(
 ): Promise<{
   state: XpState;
   testers: Set<number>;
+  testerSince: Map<number, Date>;
   totals: Map<number, XpTotals>;
   slotsUsed: Map<number, number>;
   entries: Map<number, XpEntry>;
@@ -310,6 +316,7 @@ async function readViews(
     return {
       state: await readState(db),
       testers: new Set(),
+      testerSince: new Map(),
       totals: new Map(),
       slotsUsed: new Map(),
       entries: new Map(),
@@ -319,7 +326,7 @@ async function readViews(
   const [states = [], testers = [], totals = [], slots = [], entries = []] = await db.sets(sql`
     DECLARE @epoch INT = (SELECT Epoch FROM dbo.XpSystemState WHERE Id = 1);
     SELECT ${STATE_COLUMNS} FROM dbo.XpSystemState WHERE Id = 1;
-    SELECT PlayerId AS player_id FROM dbo.XpTester WHERE PlayerId IN (${list});
+    SELECT PlayerId AS player_id, AddedAtUtc AS added_at FROM dbo.XpTester WHERE PlayerId IN (${list});
     SELECT PlayerId AS player_id, TotalXp AS total_xp, Level AS level
     FROM dbo.PlayerXp WHERE Epoch = @epoch AND PlayerId IN (${list});
     SELECT PlayerId AS player_id, MAX(DaySlot) AS slots
@@ -334,6 +341,7 @@ async function readViews(
   return {
     state: toState(states[0] as StateRecord | undefined),
     testers: new Set(testers.map((row) => Number(row.player_id))),
+    testerSince: new Map(testers.map((row) => [Number(row.player_id), toDate(row.added_at)])),
     totals: new Map(totals.map((row) => [Number(row.player_id), toTotals(row)])),
     slotsUsed: new Map(slots.map((row) => [Number(row.player_id), toCount(row.slots)])),
     entries: new Map(

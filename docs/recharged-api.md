@@ -378,8 +378,10 @@ Content-Type: application/json
 {
   "match_id": "wfc-2026-11-27-000123",
   "played_at": "2026-11-27T18:04:11Z",
-  "player1": { "discord_id": "195905866527014912", "score": 1 },
-  "player2": { "discord_id": "329703291980087296", "score": 0 }
+  "player1": { "discord_id": "195905866527014912", "score": 1, "goals": 10 },
+  "player2": { "discord_id": "329703291980087296", "score": 0, "goals": 7 },
+  "duration_seconds": 312,
+  "ruleset": "ranked-ft10-bo1"
 }
 ```
 
@@ -388,17 +390,20 @@ Content-Type: application/json
 | `match_id` | Your id of the match: 1 to 64 letters, digits or `. _ : -`, starting with a letter or digit; exact (case-sensitive) |
 | `played_at` | When the match ended: ISO 8601 with seconds and an offset (`Z` or `+02:00`); at most 5 minutes ahead of our clock and 30 days back; stored in whole seconds |
 | `player1`, `player2` | `discord_id`: the player's Discord id as a string of 15 to 20 digits; `score`: the games the player won, a whole number 0 to 99 (RANKED is one game: 1 and 0); `goals` (optional, for both players or neither): the goals the player scored, a whole number 0 to 99; in a one-game match played to the end the winner scored more. Two different players, never a draw |
-| `forfeit` (optional) | `"player1"` or `"player2"`: the player who gave up (pause menu) or left the match; it must name the loser. Leave it out (or `null`) when the match was played to the end. With `forfeit`, `goals` are the real goals at that moment, so the winner may have fewer |
-| `duration_seconds` (optional) | The match's length from kick-off to the end (the last goal or the forfeit), without the lobby and results screens: a whole number 0 to 7200 |
-| `ruleset` (optional) | Your name for the RANKED rules the match used: 1 to 64 letters, digits or `. _ : -`; change it whenever the official RANKED rules change |
+| `forfeit` (optional) | `"player1"` or `"player2"`: the player who gave up (pause menu) or left the match; it must name the loser (else `400`). Leave it out (or `null`) when the match was played to the end. With `forfeit`, `goals` are the real goals at that moment, so the winner may have fewer |
+| `duration_seconds` (optional, XP only) | The match's length from kick-off to the end (the last goal or the forfeit), without the lobby and results screens: a whole number 0 to 7200 |
+| `ruleset` (optional, XP only) | Your name for the RANKED rules the match used: 1 to 64 letters, digits or `. _ : -`; change it whenever the official RANKED rules change |
 
 Please send `goals`: a win without a goal against (10-0) counts toward the
 season award Sweep Specialist, which MSC has only by goals, and goals earn XP.
 `forfeit` and `duration_seconds` make XP fair: the player who forfeits earns
 none, and a match under 60 seconds earns nobody any. A forfeit is a loss for
 the rating, as before. The same `match_id` with another `forfeit` is another
-result (`409`); `duration_seconds` and `ruleset` are kept from the first
-delivery.
+result (`409`); a report first sent without `forfeit` keeps that, and a
+repeat that adds one is answered as the same report. `duration_seconds` and
+`ruleset` are kept from the first delivery. They serve XP only, so one that
+breaks its rule is left out (stored and echoed as `null`, and logged) instead
+of failing the report.
 
 The report is rated in the same request, and the answer carries the result:
 
@@ -440,15 +445,17 @@ The report is rated in the same request, and the answer carries the result:
         }
       },
       "elo_before": 1000,
-      "elo_change": 100,
-      "xp": { "status": "awarded", "gained": 460, "...": "see XP" }
+      "elo_change": 100
     },
     "player2": {
       "player": { "discord_id": "329703291980087296", "player_id": 2441, "...": "as above" },
       "elo_before": 1000,
-      "elo_change": -100,
-      "xp": null
+      "elo_change": -100
     }
+  },
+  "xp": {
+    "player1": { "status": "awarded", "gained": 460, "...": "see XP" },
+    "player2": null
   }
 }
 ```
@@ -470,9 +477,13 @@ The report is rated in the same request, and the answer carries the result:
   change, as the whole numbers shown (right after the match,
   `elo_before + elo_change` is the player's `elo`; later matches move `elo`
   on). Both are `null` while the player hides their statistics, as
-  `msc_1v1` is, and once staff took the match back. `xp` is what the match
-  gave the player and their XP now (see [XP](#xp)), `null` while XP is off for
-  them; show it only to that player.
+  `msc_1v1` is, and once staff took the match back.
+- `xp` sits beside `standings`, never inside them: `standings` is public and
+  may be shown to both players, while `xp.player1` is only player 1's to see
+  and `xp.player2` only player 2's (see [XP](#xp)). `xp` is `null` whenever
+  `standings` is, and rarely also for a rated report whose XP could not be
+  read (then read `GET /matches` again in a few seconds); a side is `null`
+  while XP is off for that player.
 - A match counts in the season in which it was played (`played_at`), until
   that season is finalized one hour after its end.
 - `reject_reason` is `null` unless the report was rejected:
@@ -488,16 +499,17 @@ report. `environment` is always `live`.
 ## GET /matches/{match_id}
 
 A stored report, as `POST /matches` answers it (without `created`):
-`standings` once it is rated.
+`standings` and `xp` once it is rated.
 
 ## XP
 
 Each player earns XP for every RANKED match and climbs their own XP level, from
 1 to 9999 ([ADR 0022](adr/0022-xp-for-ranked-matches.md)). The level is
 **private**: show each player only their own, never to opponents, in lobbies or
-on leaderboards. A switch on our side keeps XP off, on for testers only, or on
-for everyone; while it is off for a player, every `xp` is `null`: show nothing
-about XP then.
+on leaderboards. A switch on our side keeps XP off, on for testers only (for
+matches rated after a tester was added), or on for everyone. While XP is off
+for a player there is no XP for them (`null`): show nothing about XP then, and
+do not ask again.
 
 | Per RANKED match | XP |
 | --- | --- |
@@ -510,15 +522,20 @@ about XP then.
   not use them up.
 - Half XP from the 5th match against the same opponent within 24 hours, and for
   a match that ends less than 3 minutes after the player's previous one while
-  the report has no `duration_seconds`.
+  the report has no `duration_seconds`. Both together leave a quarter, rounded
+  down; the +100 bonus is never halved.
 - No XP for the player who forfeits, and none for a match under 60 seconds.
 - The XP day changes at 00:00 UTC. XP is never taken back: a match staff take
   back keeps its XP.
-- XP per level: 350 up to level 25, 650 up to 100, 1,000 up to 1,000, 1,300 up
-  to 5,000 and 1,950 up to 9,999. At level 9999 XP keeps counting.
+- XP is decided in the order reports are rated: a report that arrives late
+  (for example after waiting for a player's first login) does not change the
+  XP of matches written before it.
+- XP to the next level: 350 for levels 1-24, 650 for 25-99, 1,000 for 100-999,
+  1,300 for 1,000-4,999 and 1,950 for 5,000-9,998. Level 9999 is the top
+  (15,905,200 XP); XP keeps counting there.
 
 **The XP object** (`POST /players`' `xp`, `GET /players/{discord_id}/xp`, and
-each side of a rated report):
+each side of a rated report's `xp`):
 
 ```json
 {
@@ -537,8 +554,12 @@ each side of a rated report):
   `40/350`); `xp_for_level` is `null` at the max level (show `MAX`).
 - `daily_bonus_available`: the player's next RANKED match today still gets the
   daily bonus; `boosted_matches_left`: matches left today that count double.
+  Both are valid until `xp_day_ends_at`; read `GET /players/{discord_id}/xp`
+  again after it before showing them.
 
-**A side of a rated report** carries the XP object and what this match gave:
+**A rated report's `xp`** sits beside `standings` (never inside them) and has
+one side per player, `xp.player1` and `xp.player2`. Each side is the XP object
+plus what this match gave that player; give each player only their own side.
 
 ```json
 {
@@ -562,22 +583,25 @@ each side of a rated report):
 
 | Field | Meaning |
 | --- | --- |
-| `status` | `awarded`: XP was added. `none`: the match gives the player no XP (`reason`). `pending`: the match counts, but its XP is not written yet (rare): read `GET /players/{discord_id}/xp` again in about a minute |
+| `status` | `awarded`: XP was added. `none`: the match gives the player no XP (`reason`). `pending`: the match counts, but its XP is not written yet (rare): read `GET /matches/{match_id}` again in about a minute; it then shows what the match gave |
 | `gained` | The XP the match gave, the sum of `parts`; 0 for `none`, `null` for `pending` |
 | `parts` | `match`, `goals`, `win`, `boost` (the doubling, else 0), `reduction` (0 or negative: what a half-XP rule took), `daily_bonus` (100 or 0); `null` unless `awarded` |
 | `reduced_by` | The half-XP rules that applied: `same_opponent`, `quick_match` |
-| `reason` | For `none`: `forfeit`, `too_short` (under 60 seconds) or `not_counted`; else `null` |
-| `level_before`, `level_after` | The level before and after the match (a level-up when `level_after` is higher); `null` for `pending` |
+| `reason` | For `none`: `forfeit`, `too_short` (under 60 seconds) or `not_counted` (the match does not count for XP, e.g. played before XP went live); else `null` |
+| `level_before`, `level_after` | The level before and after the match (a level-up when `level_after` is higher); `null` for `pending`, the current level for `not_counted` |
 
-The match's fields (`gained` to `level_after`) stay the same on every read; the
-others are the player's XP now, which later matches move on. Hidden statistics
-do not hide XP: it is the player's own.
+For `awarded`, and for `none` with `forfeit` or `too_short`, the match's fields
+(`status` to `level_after`) stay the same on every read; the others are the
+player's XP now, which later matches move on. After the go-live, matches from
+the test phase read as `none` / `not_counted`. Hidden statistics do not hide
+XP: it is the player's own.
 
 ### GET /players/{discord_id}/xp
 
 The player's XP now, to refresh what the game shows them:
 `{ "xp": <the XP object> }`, with `"xp": null` while XP is off for the player.
-`404 PLAYER_NOT_FOUND` when no player is linked to the Discord account.
+`404 PLAYER_NOT_FOUND` when no player is linked to the Discord account; a
+failed read is a `500`, never `"xp": null`.
 
 ## Without a key
 

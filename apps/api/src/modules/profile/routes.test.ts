@@ -363,3 +363,22 @@ test("the simulated member's statistics: every value, a game without this season
     ],
   );
 });
+
+test("MY PROFILE's statistics carry the player's own XP (docs/adr/0022); null for an account XP is not shown to", async () => {
+  const { app } = await createTestApp();
+  const start = await app.inject("/api/auth/discord/start?returnTo=%2Fprofile");
+  const stateCookie = cookiePair(setCookies(start.headers["set-cookie"])[0] ?? "");
+  const callback = await app.inject({ url: String(start.headers.location), headers: { cookie: stateCookie } });
+  const session = setCookies(callback.headers["set-cookie"]).find((value) => value.startsWith("msc_dev_session="));
+  const response = await app.inject({ url: "/api/profile/me/stats", headers: { cookie: cookiePair(session ?? "") } });
+  assert.equal(response.statusCode, 200);
+  const { xp } = response.json<{ xp: Record<string, unknown> | null }>();
+  assert.deepEqual(
+    xp && [xp.level, xp.xp_in_level, xp.xp_for_level, xp.total_xp, xp.max_level],
+    [13, 40, 350, 4_240, 9_999],
+  );
+
+  const hidden = await createProfileApp({ stats: () => Promise.resolve(buildProfileStats([[], [], [], []])) });
+  const other = await hidden.app.inject({ url: "/api/profile/me/stats", headers: { cookie: hidden.cookie } });
+  assert.equal(other.json<{ xp: unknown }>().xp, null);
+});

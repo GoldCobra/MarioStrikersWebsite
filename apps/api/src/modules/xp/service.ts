@@ -189,6 +189,9 @@ export function createXpService(options: XpServiceOptions): XpService {
 
   async function awardReport(reportId: number, by: "rating" | "catch-up"): Promise<AwardSummary> {
     const facts = await store.readReportFacts(reportId);
+    // Rules version 1 covers MSC 1v1 RANKED only (isMsc1v1, by the report's mode). A ranked 2v2 gets rules of its own,
+    // keyed on the mode, never on the number of participants: a local guest has no participant row, so two pairs can
+    // leave two rows.
     if (!counts(facts) || facts.sides.length !== 2) return { reportId, players: [] };
     const processedAt = facts.processedAt;
     const rules = rulesFor(facts.playedAt);
@@ -274,7 +277,8 @@ export function createXpService(options: XpServiceOptions): XpService {
       // No entry: one is still coming when the match counts for the player (the catch-up writes it).
       facts ??= await store.readReportFacts(report.id);
       const pending =
-        counts(facts) && isEligible(data.state, data.testers.has(playerId), facts.processedAt, facts.playedAt);
+        counts(facts) &&
+        isEligible(data.state, data.testerSince.get(playerId) ?? null, facts.processedAt, facts.playedAt);
       views.push({
         ...base,
         status: pending ? "pending" : "none",

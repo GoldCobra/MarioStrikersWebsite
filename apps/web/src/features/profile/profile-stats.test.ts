@@ -2,7 +2,14 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
-import { NO_VALUE, STATS_GAMES, profileStatsHtml, statsRows, type ProfileStatsResponse } from "./profile-stats.ts";
+import {
+  NO_VALUE,
+  STATS_GAMES,
+  profileStatsHtml,
+  statsRows,
+  xpRows,
+  type ProfileStatsResponse,
+} from "./profile-stats.ts";
 
 const STATS: ProfileStatsResponse = {
   season: "Dusk Season 2026",
@@ -106,4 +113,27 @@ test("three areas, each field with its game's ball, values in grey field boxes",
     html.indexOf("MSBL Stats") < html.indexOf("MSC Stats") && html.indexOf("MSC Stats") < html.indexOf("SMS Stats"),
   );
   assert.doesNotMatch(html, /<input|contenteditable|data-edit/, "read-only");
+});
+
+test("the MSC area ends with the XP level and the XP inside it while XP is shown; MAX at the top", () => {
+  assert.deepEqual(xpRows({ ...STATS, xp: { level: 37, xp_in_level: 420, xp_for_level: 650 } }), [
+    { label: "XP Level", value: "37" },
+    { label: "XP", value: "420/650" },
+  ]);
+  assert.deepEqual(xpRows({ ...STATS, xp: { level: 9999, xp_in_level: 100, xp_for_level: null } }), [
+    { label: "XP Level", value: "9999" },
+    { label: "XP", value: "MAX" },
+  ]);
+  assert.deepEqual(xpRows({ ...STATS, xp: null }), []);
+  assert.deepEqual(xpRows(STATS), []);
+  const html = profileStatsHtml({ ...STATS, xp: { level: 13, xp_in_level: 40, xp_for_level: 350 } });
+  const msc = html.slice(html.indexOf('data-stats-game="msc"'), html.indexOf('data-stats-game="sms"'));
+  assert.equal(msc.split("mscball.webp").length - 1, 12, "ten fields and the two XP fields");
+  assert.ok(msc.indexOf("Highest Legacy Rank") < msc.indexOf(">XP Level<"));
+  assert.match(
+    msc,
+    /<span class="profile-stat-name">XP<\/span><\/dt><dd class="player-popup-code-row profile-stat-value"><span class="player-popup-code-value">40\/350<\/span>/,
+  );
+  const others = html.replace(msc, "");
+  assert.doesNotMatch(others, /XP Level/, "only the MSC area");
 });

@@ -373,6 +373,7 @@ test("a report is stored once: 201, the same again 200 (with either key), other 
       ruleset: null,
     },
     standings: null,
+    xp: null,
   });
 
   const again = await post(REPORT);
@@ -392,7 +393,7 @@ test("a report is stored once: 201, the same again 200 (with either key), other 
 
   const read = await app.inject({ url: `${BASE}/matches/wfc-000123`, headers: NEXT_AUTH });
   assert.equal(read.statusCode, 200);
-  assert.deepEqual(read.json(), { report: created.json<{ report: unknown }>().report, standings: null });
+  assert.deepEqual(read.json(), { report: created.json<{ report: unknown }>().report, standings: null, xp: null });
   await app.close();
 });
 
@@ -434,21 +435,23 @@ test("a new report is rated in its own request: the answer carries both players'
   const answer = await app.inject({ method: "POST", url: `${BASE}/matches`, headers: AUTH, payload: REPORT });
 
   assert.equal(answer.statusCode, 201);
-  const body = answer.json<{ created: boolean; report: { status: string }; standings: unknown }>();
+  const body = answer.json<{ created: boolean; report: { status: string }; standings: unknown; xp: unknown }>();
   assert.equal(body.created, true);
   assert.equal(body.report.status, "rated");
   const alice = await app.inject({ url: `${BASE}/players/${ALICE}`, headers: AUTH });
   assert.deepEqual(body.standings, {
-    player1: { player: alice.json<{ player: unknown }>().player, elo_before: 790, elo_change: 22, xp: null },
+    player1: { player: alice.json<{ player: unknown }>().player, elo_before: 790, elo_change: 22 },
     player2: null,
   });
+  // XP beside the standings: off for Alice (no tester in the fixtures' test mode), no player for Bob.
+  assert.deepEqual(body.xp, { player1: null, player2: null });
   assert.deepEqual(invalidated, [RECHARGED_RATING_DATASET_KEYS], "the rating reloads the MSC ladder and players");
 
   const again = await app.inject({ method: "POST", url: `${BASE}/matches`, headers: AUTH, payload: REPORT });
   assert.equal(again.statusCode, 200);
   assert.deepEqual(again.json(), { ...body, created: false }, "the same report again: the same answer");
   const read = await app.inject({ url: `${BASE}/matches/wfc-000123`, headers: AUTH });
-  assert.deepEqual(read.json(), { report: body.report, standings: body.standings });
+  assert.deepEqual(read.json(), { report: body.report, standings: body.standings, xp: body.xp });
   assert.deepEqual(invalidated, [RECHARGED_RATING_DATASET_KEYS], "repeats and reads reload nothing more");
   await app.close();
 });

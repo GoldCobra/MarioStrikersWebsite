@@ -20,10 +20,13 @@ Recharged WFC already reports every RANKED match to the API, which rates it in t
 
 ## Decision
 
-- **The website computes and keeps XP** from the reports it rates. The Recharged API carries it in the answers that are
-  the player's own: the login, both sides of a rated report, and `GET /players/{discord_id}/xp`.
+- **The website computes and keeps XP** from the reports it rates. The Recharged API carries it in the login, in
+  `GET /players/{discord_id}/xp`, and in a rated report's `xp`.
+  - The report's `xp` sits beside `standings`, never inside them, with one side per player. `standings` stay public, so
+    the WFC server can keep showing them to both players; each `xp` side is for its own player only.
   - The WFC server sends nothing new for XP to work.
   - Three optional report fields make it fairer: `forfeit`, `duration_seconds` and `ruleset`.
+  - `duration_seconds` and `ruleset` serve XP only, so a malformed one is left out (logged) and never fails the report.
   - No client and no request can set an amount.
 - **Rules and the level curve are versions in code** (`modules/xp/rules.ts`, `curve.ts`), pure decisions:
   - 30 XP for a match, 10 per goal (counted up to 10 for the winner, 9 for the loser) and 50 for a win;
@@ -44,19 +47,29 @@ Recharged WFC already reports every RANKED match to the API, which rates it in t
 - **When it is written:**
   - right after a rating's commit (`createSqlRechargedStore`'s `afterRated` → `awardAfterRating`), one transaction per
     player; a failure is logged and never touches the rating;
-  - the job `xp` (`COMPETITIVE_JOBS`, every minute) writes what a failed step left out, from the last 7 days;
+  - the job `xp` (`COMPETITIVE_JOBS`, every minute) writes what a failed step left out, from the last 7 days. It runs
+    beside the season steps, like WHR, so it can never hold one up;
   - a match counts once its rated match is completed. A match staff roll back later keeps its XP (owner's decision).
-- **Locks:** an award reads the switch row `WITH (HOLDLOCK)`, so a switch waits for running awards (the club mode's
-  pattern), and locks the player's total `WITH (UPDLOCK, HOLDLOCK)`, so one player's awards run one at a time.
+- **Locks:**
+  - An award reads the switch row `WITH (HOLDLOCK, NOWAIT)`, so a switch waits for running awards (the club mode's
+    pattern). An award never waits itself: if the row is locked, the catch-up writes it.
+  - It locks the player's total `WITH (UPDLOCK, HOLDLOCK)`, so one player's awards run one at a time.
 - **The switch:** `dbo.XpSystemState` holds `off`, `test` or `on`, with the epoch and two times; testers are in
   `dbo.XpTester`.
   - Before the go-live (epoch 0), the Admin Panel offers off, test and **Go live**. Go live is a typed confirmation: it
     starts epoch 1 and sets the mode to on, so everyone, testers too, starts at level 1.
-  - A match earns XP only when the player sees XP, its report was rated after the last mode change, and it was played
-    after the epoch started. Off means off, and nothing is paid retroactively.
+  - A match earns XP only when all of these hold:
+    - the player sees XP;
+    - in test mode, the report was rated after the player was added as a tester;
+    - the report was rated after the last mode change;
+    - the match was played after the epoch started.
+
+    Off means off, and nothing is paid retroactively.
   - Every change is in the admin audit log.
-- **Private:** XP is never part of the shared profile view (popup, `/profile`, Discord card). MY PROFILE reads it from
-  its session-only statistics. In Recharged, the WFC server shows each player only their own.
+- **Private:**
+  - XP is never part of the shared profile data: `/api/profile/me`, the public profile, the popup and the Discord card.
+  - MY PROFILE on `/profile` shows the player's own XP from its session-only statistics (`/api/profile/me/stats`).
+  - In Recharged, the WFC server shows each player only their own.
 - **Schema:** additive, by the one-off `ops:xp-schema` (applied 2026-12-09). Four new tables without foreign keys to
   the legacy ones, and three nullable columns on `rocci121_toby.ExternalMatchReport`.
 - **Integrity:** `ops:xp-check` compares every total with the ledger and the curve, the day slots, and the counted
@@ -67,9 +80,13 @@ Recharged WFC already reports every RANKED match to the API, which rates it in t
 - Every rated report costs two short transactions more (a few milliseconds).
 - Recharged's answers gain `xp` (`null` while XP is off for the player), and its reports may carry the three new
   fields.
+- XP is decided in the order reports are rated. A late report (for example one that waited for a player's first
+  login) does not change entries already written, which are final, so a halving it would have caused stays out.
 - A cheater keeps the XP of a match staff roll back. Taking XP back would be a deliberate exception: a correction entry
   and the change of `CK_PlayerXpEntry_Xp`.
-- New XP sources (events, challenges, a ranked 2v2) are new rules versions or entry kinds, with no new tables.
+- New XP sources (events, challenges, a ranked 2v2) are new rules versions or entry kinds, with no new tables. A
+  ranked 2v2 is told apart by the report's mode, never by the number of participants: a local guest has no
+  participant row.
 - A future merge of two player rows must move their XP rows too.
 - `ops:xp-schema` ran on 2026-12-09 and is deleted, as one-off migrations are
   ([ADR 0014](0014-data-access-on-the-local-database.md)).
