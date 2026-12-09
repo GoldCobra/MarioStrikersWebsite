@@ -20,6 +20,7 @@
     "ops:title-sync": "node src/ops/sync-player-titles.ts",
     "ops:title-test-unlocks": "node src/ops/title-test-unlocks.ts",
     "ops:whr": "node src/ops/whr.ts",
+    "ops:xp-schema": "node src/ops/xp-schema.ts",
     "test": "node --import ./src/test-support/isolate.ts --test \"src/**/*.test.ts\"",
     "test:smoke": "node --import ./src/test-support/isolate.ts --test src/dev-smoke.test.ts"
   },
