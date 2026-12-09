@@ -57,8 +57,10 @@ Recharged WFC already reports every RANKED match to the API, which rates it in t
   - Every change is in the admin audit log.
 - **Private:** XP is never part of the shared profile view (popup, `/profile`, Discord card). MY PROFILE reads it from
   its session-only statistics. In Recharged, the WFC server shows each player only their own.
-- **Schema:** additive, by the one-off `ops:xp-schema`. Four new tables without foreign keys to the legacy ones, and
-  three nullable columns on `rocci121_toby.ExternalMatchReport`.
+- **Schema:** additive, by the one-off `ops:xp-schema` (applied 2026-12-09). Four new tables without foreign keys to
+  the legacy ones, and three nullable columns on `rocci121_toby.ExternalMatchReport`.
+- **Integrity:** `ops:xp-check` compares every total with the ledger and the curve, the day slots, and the counted
+  matches still without XP. It reads only; with `--apply` it writes missing XP and sets wrong totals to the ledger.
 
 ## Consequences
 
@@ -69,5 +71,5 @@ Recharged WFC already reports every RANKED match to the API, which rates it in t
   and the change of `CK_PlayerXpEntry_Xp`.
 - New XP sources (events, challenges, a ranked 2v2) are new rules versions or entry kinds, with no new tables.
 - A future merge of two player rows must move their XP rows too.
-- `ops:xp-schema` is deleted once it ran on production, as one-off migrations are
+- `ops:xp-schema` ran on 2026-12-09 and is deleted, as one-off migrations are
   ([ADR 0014](0014-data-access-on-the-local-database.md)).

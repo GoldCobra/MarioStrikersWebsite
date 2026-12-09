@@ -306,7 +306,10 @@ renames players ([ADR 0017](adr/0017-everyone-who-logs-in-gets-a-profile.md), `m
 it finds up to 20 by name, Discord id or player id and saves a name of 3–24 characters
 (`packages/shared/src/player-names.ts`; anything else is refused, never cut); only `dbo.Player.Name`
 changes, logged as a `player.rename` audit line and a `WebsiteAdminPlayerRename` `CommandLog` row
-(`features/admin/admin-players.ts` draws it).
+(`features/admin/admin-players.ts` draws it). Its XP card ([ADR 0022](adr/0022-xp-for-ranked-matches.md),
+`/api/admin/xp`, `modules/xp/admin.ts`) switches XP off, on for the testers it lists, or on for everyone after the
+one go-live (typed confirmation), shows today's numbers and the counted matches still without XP, and one player's XP
+with their newest entries; each change is an `xp.*` audit line (`features/admin/admin-xp.ts` draws it).
 
 **Player titles** ([ADR 0008](adr/0008-player-titles.md), [ADR 0009](adr/0009-per-game-titles-and-test-unlocks.md),
 `modules/titles/`).
@@ -457,7 +460,7 @@ Everything lives under `apps/api/src/`:
 | `fixtures/` | The invented `DataSource` of local development and tests |
 | `modules/<domain>/` | `routes.ts`, `service.ts`, `repository.ts` (SQL), `mappers.ts` and their tests |
 | `cache/`, `db/`, `http/`, `integrations/`, `lib/` | Public data cache, SQL statements and the database (ADR 0014), reply helpers and errors, Discord REST, small utilities |
-| `ops/` | Maintenance commands (`npm run ops:*` in `apps/api`): `check-db`, `competitive-parity`, `competitive-rebuild`, `player-identity`, `player-titles`, `recharged-key`, `title-sync`, `title-test-unlocks`, `whr`, `xp-schema` (once, docs/adr/0022) |
+| `ops/` | Maintenance commands (`npm run ops:*` in `apps/api`): `check-db`, `competitive-parity`, `competitive-rebuild`, `player-identity`, `player-titles`, `recharged-key`, `title-sync`, `title-test-unlocks`, `whr`, `xp-check` |
 
 A new endpoint goes into the module of its domain: SQL in `repository.ts` (`sql` templates),
 shaping in `service.ts`/`mappers.ts`, the HTTP contract in `routes.ts`, which

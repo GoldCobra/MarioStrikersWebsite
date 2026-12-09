@@ -1,6 +1,7 @@
 // The admin page (docs/adr/0011): loads GET /api/admin/overview and shows it, then the club moderation (club
-// management plan B2, admin-clubs.ts: GET /api/admin/clubs and its actions) and the players (docs/adr/0017,
-// admin-players.ts: GET /api/admin/players and the rename). The page itself is only ever served to
+// management plan B2, admin-clubs.ts: GET /api/admin/clubs and its actions), the players (docs/adr/0017,
+// admin-players.ts: GET /api/admin/players and the rename) and the XP card (docs/adr/0022, admin-xp.ts:
+// GET /api/admin/xp, the switch, the testers, a player's XP). The page itself is only ever served to
 // an admin, but the access can end while it is open (role removed, admin session over): the API then answers 404
 // like for any unknown path, and the page offers a fresh login that returns here.
 
@@ -15,10 +16,12 @@ import {
   type AdminPlayersResponse,
   type AdminPlayersView,
 } from "./admin-players.ts";
+import { adminXpHtml, adminXpPlayerHtml, type AdminXpPlayerResponse, type AdminXpResponse } from "./admin-xp.ts";
 
 const OVERVIEW_URL = "/api/admin/overview";
 const CLUBS_URL = "/api/admin/clubs";
 const PLAYERS_URL = "/api/admin/players";
+const XP_URL = "/api/admin/xp";
 
 const text = (value: unknown): string => (typeof value === "string" ? value : "");
 
@@ -290,6 +293,131 @@ function initPlayers(root: HTMLElement, mount: HTMLElement): void {
   mount.innerHTML = adminPlayersHtml(view);
 }
 
+/** The XP card under the players: the switch, the go-live, the testers and one player's XP. */
+function initXp(root: HTMLElement, mount: HTMLElement): void {
+  let response: AdminXpResponse | null = null;
+  let busy = false;
+
+  const status = (message: string): void => {
+    const line = mount.querySelector<HTMLElement>("[data-admin-xp-status]");
+    if (line) line.textContent = message;
+  };
+  const accessEnded = (): void => {
+    const content = root.querySelector<HTMLElement>("[data-admin-content]");
+    if (content) content.innerHTML = accessEndedHtml();
+  };
+  const draw = (message = ""): void => {
+    if (!response) return;
+    const player = mount.querySelector<HTMLElement>("[data-admin-xp-player]")?.innerHTML ?? "";
+    mount.innerHTML = adminXpHtml(response);
+    const below = mount.querySelector<HTMLElement>("[data-admin-xp-player]");
+    if (below) below.innerHTML = player;
+    status(message);
+  };
+
+  async function load(): Promise<void> {
+    const answer = await adminRequest("GET", XP_URL).catch(() => null);
+    if (answer?.status === 404) {
+      accessEnded();
+      return;
+    }
+    if (answer?.status !== 200 || !answer.body) {
+      mount.innerHTML = "<h3>XP</h3><p>The XP card could not be loaded.</p>";
+      return;
+    }
+    response = answer.body as unknown as AdminXpResponse;
+    draw();
+  }
+
+  /** A change: its answer is the card as it is now; a refusal stays in the status line. */
+  async function change(method: "POST" | "DELETE", path: string, body: unknown, done: string): Promise<void> {
+    if (busy) return;
+    busy = true;
+    status("Working…");
+    try {
+      const answer = await adminRequest(method, `${XP_URL}/${path}`, body);
+      if (answer.status === 200 && answer.body) {
+        response = answer.body as unknown as AdminXpResponse;
+        draw(done);
+        return;
+      }
+      if (answer.status === 404 && answer.body?.code !== "PLAYER_NOT_FOUND") {
+        accessEnded();
+        return;
+      }
+      status(text(answer.body?.error) || "This did not work. Please try again.");
+    } catch {
+      status("The website could not be reached. Please try again.");
+    } finally {
+      busy = false;
+    }
+  }
+
+  async function lookup(playerId: string): Promise<void> {
+    const below = mount.querySelector<HTMLElement>("[data-admin-xp-player]");
+    if (!below || busy) return;
+    busy = true;
+    below.innerHTML = "<p>Loading…</p>";
+    try {
+      const answer = await adminRequest("GET", `${XP_URL}/players/${encodeURIComponent(playerId)}`);
+      if (answer.status === 404 && answer.body?.code !== "PLAYER_NOT_FOUND") {
+        accessEnded();
+        return;
+      }
+      below.innerHTML =
+        answer.status === 200 && answer.body
+          ? adminXpPlayerHtml(answer.body as unknown as AdminXpPlayerResponse)
+          : `<p>${escapeHtml(text(answer.body?.error) || "This player could not be loaded.")}</p>`;
+    } catch {
+      below.innerHTML = "<p>The website could not be reached. Please try again.</p>";
+    } finally {
+      busy = false;
+    }
+  }
+
+  mount.addEventListener("input", (event) => {
+    const input = event.target instanceof HTMLInputElement ? event.target : null;
+    if (input?.dataset.adminField !== "xp-confirm" || !response) return;
+    const go = mount.querySelector<HTMLButtonElement>('[data-admin-xp="go-live"]');
+    if (go) go.disabled = input.value.trim() !== response.go_live_confirmation;
+  });
+  mount.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const form = event.target instanceof HTMLFormElement ? event.target : null;
+    const value = (name: string): string =>
+      form?.querySelector<HTMLInputElement>(`[data-admin-field="${name}"]`)?.value.trim() ?? "";
+    if (form?.hasAttribute("data-admin-xp-tester") && value("xp-tester")) {
+      void change(
+        "POST",
+        "testers",
+        { player_id: Number(value("xp-tester")) },
+        "Tester added. It is in the admin log.",
+      );
+    } else if (form?.hasAttribute("data-admin-xp-lookup") && value("xp-player")) {
+      void lookup(value("xp-player"));
+    }
+  });
+  mount.addEventListener("click", (event) => {
+    const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>("[data-admin-xp]") : null;
+    if (!button || button.disabled) return;
+    const action = button.dataset.adminXp ?? "";
+    if (action.startsWith("mode-")) {
+      void change("POST", "mode", { mode: action.slice(5) }, "Switched. It is in the admin log.");
+    } else if (action === "go-live") {
+      const confirm = mount.querySelector<HTMLInputElement>('[data-admin-field="xp-confirm"]')?.value.trim() ?? "";
+      void change("POST", "go-live", { confirm }, "XP is live for everyone. It is in the admin log.");
+    } else if (action === "tester-remove") {
+      void change(
+        "DELETE",
+        `testers/${button.dataset.playerId ?? ""}`,
+        undefined,
+        "Tester removed. It is in the admin log.",
+      );
+    }
+  });
+  void load();
+}
+
 async function load(root: HTMLElement, content: HTMLElement): Promise<void> {
   root.setAttribute("aria-busy", "true");
   content.innerHTML = '<p class="profile-loading">Loading the admin overview...</p>';
@@ -304,11 +432,13 @@ async function load(root: HTMLElement, content: HTMLElement): Promise<void> {
       return;
     }
     if (!response.ok) throw new Error(`Admin overview failed with HTTP ${String(response.status)}.`);
-    content.innerHTML = `${adminOverviewHtml((await response.json()) as AdminOverviewResponse)}<div data-admin-clubs></div><div data-admin-players></div>`;
+    content.innerHTML = `${adminOverviewHtml((await response.json()) as AdminOverviewResponse)}<div data-admin-clubs></div><div data-admin-players></div><div data-admin-xp></div>`;
     const clubs = content.querySelector<HTMLElement>("[data-admin-clubs]");
     if (clubs) initClubs(root, clubs);
     const players = content.querySelector<HTMLElement>("[data-admin-players]");
     if (players) initPlayers(root, players);
+    const xp = content.querySelector<HTMLElement>("[data-admin-xp]");
+    if (xp) initXp(root, xp);
   } catch {
     content.innerHTML = statePanel(
       "Admin overview unavailable",

@@ -1,5 +1,6 @@
 // The hidden admin page (docs/adr/0011): nginx's gate for its files and its API, the club moderation of the Admin
-// Panel (club management plan B2, docs/adr/0012) and its player rename (docs/adr/0017). Every refusal
+// Panel (club management plan B2, docs/adr/0012), its player rename (docs/adr/0017) and its XP card (the switch, the
+// testers, a player's XP; docs/adr/0022). Every refusal
 // looks exactly like a path that does not exist: the API answers its standard 404, and nginx turns a refused
 // gate into the site's not-found page. The API routes sit in one plugin whose first hook is the guard, so a
 // route added there later cannot be reached without it.
@@ -17,6 +18,8 @@ import { toAdminClubsResponse } from "../clubs/mappers.ts";
 import { sendOutcome as sendClubOutcome } from "../clubs/routes.ts";
 import { MAX_PLAYER_ID, toAdminPlayerResponse, type RenameOutcome } from "../players/admin.ts";
 import { identityFromSession, type DiscordIdentity } from "../profile/mappers.ts";
+import { adminXpRefusal, toAdminXpPlayerResponse, toAdminXpResponse } from "../xp/admin.ts";
+import type { XpAdminOutcome, XpAdminOverview } from "../xp/service.ts";
 import type { AdminAuditEntry } from "./audit.ts";
 import { createAdminGuard, type AdminCheck, type AdminIdentity } from "./guard.ts";
 
@@ -162,6 +165,43 @@ export function registerAdminRoutes(app: FastifyInstance, { config, data }: Rout
         },
       );
       admin.post("/players/:playerId/rename", adminRateLimit(config, 30), renamePlayer);
+
+      // The XP card (docs/adr/0022): the switch with the go-live, the testers, and one player's XP and entries.
+      admin.get("/xp", adminRateLimit(config, 60), async (_request, reply) =>
+        sendNoStore(reply, toAdminXpResponse(await data.xp.admin.overview())),
+      );
+      admin.post("/xp/mode", adminRateLimit(config, 30), async (request, reply) => {
+        const body = bodyOf(request);
+        return xpChange(request, reply, "xp.mode", `to ${toText(body.mode)}`, (by) =>
+          data.xp.admin.setMode(body.mode, by),
+        );
+      });
+      admin.post("/xp/go-live", adminRateLimit(config, 10), async (request, reply) =>
+        xpChange(request, reply, "xp.go-live", undefined, (by) => data.xp.admin.goLive(bodyOf(request).confirm, by)),
+      );
+      admin.post("/xp/testers", adminRateLimit(config, 30), async (request, reply) => {
+        const playerId = toPositiveIntId(bodyOf(request).player_id);
+        if (!playerId || playerId > MAX_PLAYER_ID) throw badRequest("Invalid player id.");
+        return testerChange(request, reply, "xp.tester.add", playerId, async (by) => {
+          const outcome = await data.xp.admin.addTester(playerId, by);
+          return outcome === "no-player" ? null : outcome;
+        });
+      });
+      admin.delete("/xp/testers/:playerId", adminRateLimit(config, 30), async (request, reply) => {
+        const playerId = toPositiveIntId((request.params as { playerId?: unknown }).playerId);
+        if (!playerId || playerId > MAX_PLAYER_ID) throw badRequest("Invalid player id.");
+        return testerChange(request, reply, "xp.tester.remove", playerId, async () =>
+          (await data.xp.admin.removeTester(playerId)) ? "removed" : "unchanged",
+        );
+      });
+      admin.get("/xp/players/:playerId", adminRateLimit(config, 60), async (request, reply) => {
+        if (isCrossSiteRequest(request)) throw new HttpError(403, "FORBIDDEN", "Cross-site request refused.");
+        const playerId = toPositiveIntId((request.params as { playerId?: unknown }).playerId);
+        if (!playerId || playerId > MAX_PLAYER_ID) throw badRequest("Invalid player id.");
+        const player = await data.xp.admin.player(playerId);
+        if (!player) return sendNoStore(reply, { error: "This player does not exist.", code: "PLAYER_NOT_FOUND" }, 404);
+        return sendNoStore(reply, toAdminXpPlayerResponse(player));
+      });
       done();
     },
     { prefix: ADMIN_API_PREFIX },
@@ -265,6 +305,72 @@ export function registerAdminRoutes(app: FastifyInstance, { config, data }: Rout
         await recordAction(request, { ...event, outcome: "denied", details: `${asked} · PLAYER_NOT_FOUND` });
         return sendNoStore(reply, { error: "This player does not exist.", code: "PLAYER_NOT_FOUND" }, 404);
     }
+  }
+
+  function bodyOf(request: FastifyRequest): Record<string, unknown> {
+    return request.body && typeof request.body === "object" ? (request.body as Record<string, unknown>) : {};
+  }
+
+  /**
+   * A change of the XP switch (docs/adr/0022): same-site, the admin's own Discord id as its author, the outcome
+   * logged with what was asked; the answer is the card as it is now.
+   */
+  async function xpChange(
+    request: FastifyRequest,
+    reply: FastifyReply,
+    action: string,
+    asked: string | undefined,
+    run: (by: string) => Promise<XpAdminOutcome<XpAdminOverview>>,
+  ): Promise<FastifyReply> {
+    const identity = identities.get(request);
+    if (!identity) return sendNotFound(reply);
+    if (isCrossSiteRequest(request)) throw new HttpError(403, "FORBIDDEN", "Cross-site request refused.");
+    let outcome: XpAdminOutcome<XpAdminOverview>;
+    try {
+      outcome = await run(identity.discordUserId);
+    } catch (err) {
+      await recordAction(request, { action, target: "xp", outcome: "failed", details: asked });
+      throw err;
+    }
+    if (outcome.kind === "refused") {
+      await recordAction(request, {
+        action,
+        target: "xp",
+        outcome: "denied",
+        details: [asked, outcome.code].filter(Boolean).join(" · "),
+      });
+      const refusal = adminXpRefusal(outcome.code);
+      return sendNoStore(reply, { error: refusal.error, code: outcome.code }, refusal.status);
+    }
+    await recordAction(request, { action, target: "xp", outcome: "allowed", details: asked });
+    return sendNoStore(reply, toAdminXpResponse(outcome.value));
+  }
+
+  /** A tester added or removed: same-site, logged; the answer is the card as it is now. */
+  async function testerChange(
+    request: FastifyRequest,
+    reply: FastifyReply,
+    action: string,
+    playerId: number,
+    run: (by: string) => Promise<string | null>,
+  ): Promise<FastifyReply> {
+    const identity = identities.get(request);
+    if (!identity) return sendNotFound(reply);
+    if (isCrossSiteRequest(request)) throw new HttpError(403, "FORBIDDEN", "Cross-site request refused.");
+    const target = `player ${String(playerId)}`;
+    let result: string | null;
+    try {
+      result = await run(identity.discordUserId);
+    } catch (err) {
+      await recordAction(request, { action, target, outcome: "failed" });
+      throw err;
+    }
+    if (result === null) {
+      await recordAction(request, { action, target, outcome: "denied", details: "PLAYER_NOT_FOUND" });
+      return sendNoStore(reply, { error: "This player does not exist.", code: "PLAYER_NOT_FOUND" }, 404);
+    }
+    await recordAction(request, { action, target, outcome: "allowed", details: result });
+    return sendNoStore(reply, toAdminXpResponse(await data.xp.admin.overview()));
   }
 
   /** Per admin (not per address), after the guard, without rate limit headers. */
