@@ -122,10 +122,10 @@ function today(response: AdminXpResponse): string {
 
 function testers(response: AdminXpResponse): string {
   const lines = response.testers.length
-    ? `<ul class="admin-players">${response.testers
+    ? `<ul class="admin-xp-list">${response.testers
         .map(
           (tester) =>
-            `<li class="admin-player"><strong>${escapeHtml(tester.name ?? "(player gone)")}</strong> <span class="admin-player-facts">${escapeHtml(`ID ${String(tester.player_id)} · added ${time(tester.added_at)} by ${tester.added_by}`)}</span><span class="admin-player-actions">${button("tester-remove", "Remove", ` data-player-id="${String(tester.player_id)}"`)}</span></li>`,
+            `<li class="admin-xp-line"><strong>${escapeHtml(tester.name ?? "(player gone)")}</strong> <span class="admin-xp-facts">${escapeHtml(`ID ${String(tester.player_id)} · added ${time(tester.added_at)} by ${tester.added_by}`)}</span><span class="admin-xp-actions">${button("tester-remove", "Remove", ` data-player-id="${String(tester.player_id)}"`)}</span></li>`,
         )
         .join("")}</ul>`
     : "<p>No testers yet.</p>";
@@ -133,7 +133,7 @@ function testers(response: AdminXpResponse): string {
     "<h4>Testers</h4>",
     "<p>In test mode only these players earn and see XP. Find a player's id under Players.</p>",
     lines,
-    '<form class="admin-player-search" data-admin-xp-tester><input class="profile-edit-text my-club-search" type="text" inputmode="numeric" data-admin-field="xp-tester" placeholder="Player id" aria-label="Player id of a new tester" autocomplete="off"> <button class="profile-action-button my-club-line-button" type="submit">Add tester</button></form>',
+    '<form class="admin-xp-form" data-admin-xp-tester><input class="profile-edit-text my-club-search" type="text" inputmode="numeric" data-admin-field="xp-tester" placeholder="Player id" aria-label="Player id of a new tester" autocomplete="off"> <button class="profile-action-button my-club-line-button" type="submit">Add tester</button></form>',
   ].join("");
 }
 
@@ -154,7 +154,7 @@ function entryLine(entry: AdminXpEntry): string {
     entry.reason ? `no XP: ${entry.reason}` : "",
     `level ${String(entry.level_before)} → ${String(entry.level_after)}`,
   ].filter(Boolean);
-  return `<li class="admin-player"><strong>${escapeHtml(`${String(entry.xp)} XP`)}</strong> <span class="admin-player-facts">${escapeHtml(facts.join(" · "))}</span></li>`;
+  return `<li class="admin-xp-line"><strong>${escapeHtml(`${String(entry.xp)} XP`)}</strong> <span class="admin-xp-facts">${escapeHtml(facts.join(" · "))}</span></li>`;
 }
 
 /** One player's XP and newest entries, drawn under the lookup. */
@@ -163,7 +163,7 @@ export function adminXpPlayerHtml(response: AdminXpPlayerResponse): string {
   const progress = xp.xp_for_level === null ? "MAX" : `${String(xp.xp_in_level)}/${String(xp.xp_for_level)}`;
   const summary = `${response.player.name} (ID ${String(response.player.id)}): XP level ${String(xp.level)}, ${progress}, ${String(xp.total_xp)} XP in total${response.is_tester ? ", tester" : ""}.`;
   const entries = response.entries.length
-    ? `<ul class="admin-players">${response.entries.map(entryLine).join("")}</ul>`
+    ? `<ul class="admin-xp-list">${response.entries.map(entryLine).join("")}</ul>`
     : "<p>No entries in this epoch yet.</p>";
   return `<p>${escapeHtml(summary)}</p>${entries}`;
 }
@@ -175,11 +175,11 @@ export function adminXpHtml(response: AdminXpResponse): string {
     stateLine(response),
     `<p class="admin-xp-modes">${modeButtons(response)}</p>`,
     goLive(response),
-    '<p class="admin-player-status" data-admin-xp-status role="status"></p>',
+    '<p class="admin-xp-status" data-admin-xp-status role="status"></p>',
     today(response),
     testers(response),
     "<h4>A player's XP</h4>",
-    '<form class="admin-player-search" data-admin-xp-lookup><input class="profile-edit-text my-club-search" type="text" inputmode="numeric" data-admin-field="xp-player" placeholder="Player id" aria-label="Player id to look up" autocomplete="off"> <button class="profile-action-button my-club-line-button" type="submit">Show</button></form>',
+    '<form class="admin-xp-form" data-admin-xp-lookup><input class="profile-edit-text my-club-search" type="text" inputmode="numeric" data-admin-field="xp-player" placeholder="Player id" aria-label="Player id to look up" autocomplete="off"> <button class="profile-action-button my-club-line-button" type="submit">Show</button></form>',
     "<div data-admin-xp-player></div>",
   ].join("");
 }

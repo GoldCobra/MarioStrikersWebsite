@@ -156,6 +156,9 @@ const FLOWS: Record<string, (page: Page) => Promise<void>> = {
     await page.locator("[data-admin-player='rename']").first().click();
     await expect(page.locator("[data-admin-field='player-name']")).toBeFocused();
     await expect(page.locator(".admin-player .profile-row-hint")).toHaveText("3–24 characters");
+    // The XP card (docs/adr/0022): the fixtures' switch is on test, with the sample player as its tester.
+    await expect(page.locator(".admin-xp-state")).toContainText("XP is TEST");
+    await expect(page.locator(".admin-xp-line")).toContainText("Sample Player");
     await expect(page.locator("head meta[name='robots']")).toHaveAttribute("content", "noindex, nofollow");
     await expect(page.locator("head link[rel='canonical']")).toHaveCount(0);
   },
