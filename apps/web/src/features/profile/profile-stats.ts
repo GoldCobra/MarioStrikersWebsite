@@ -1,5 +1,6 @@
 // MY PROFILE's statistics (owner, 2026-10-03): one area per game - MSBL, MSC, SMS, always all three - with the
-// same ten read-only fields, each value in a grey field box, right-aligned. They take the place of the rating
+// same ten read-only fields, each value in a grey field box, right-aligned; the MSC area ends with the player's XP level
+// and XP while XP is shown to them (docs/adr/0022, owner 2026-12-09: level and "XXX/XXXX"). They take the place of the rating
 // cards on /profile only; the player popup, the players page and the Discord card keep their cards. The values
 // come from GET /api/profile/me/stats (the signed-in player's own, from the session; modules/profile/stats.ts
 // says where each one comes from); a value the API has not (null) shows as "-", a real 0 or 0-0 as such.
@@ -24,9 +25,18 @@ export interface StatsGame {
   readonly highest_legacy_rank?: string | null;
 }
 
+/** The player's XP (docs/adr/0022), XP for RANKED matches in Recharged; null while XP is not shown to them. */
+export interface StatsXp {
+  readonly level?: number;
+  readonly xp_in_level?: number;
+  /** Null at the max level. */
+  readonly xp_for_level?: number | null;
+}
+
 export interface ProfileStatsResponse {
   readonly season?: string;
   readonly games?: readonly StatsGame[];
+  readonly xp?: StatsXp | null;
 }
 
 export const STATS_GAMES = ["MSBL", "MSC", "SMS"] as const;
@@ -77,6 +87,25 @@ export function statsRows(stats: ProfileStatsResponse | null, game: string): { l
   return STATS_FIELDS.map(([label, value]) => ({ label, value: value(entry) }));
 }
 
+/**
+ * The XP fields at the end of the MSC area (XP comes only from Recharged, which is MSC): the level, and the XP inside
+ * it of what it needs ("420/650", MAX at the top). None while XP is not shown to the player (off, or not a tester).
+ */
+export function xpRows(stats: ProfileStatsResponse | null): { label: string; value: string }[] {
+  const xp = stats?.xp;
+  if (!xp || !isNumber(xp.level)) return [];
+  const progress =
+    xp.xp_for_level === null
+      ? "MAX"
+      : isNumber(xp.xp_in_level) && isNumber(xp.xp_for_level)
+        ? `${String(Math.round(xp.xp_in_level))}/${String(Math.round(xp.xp_for_level))}`
+        : NO_VALUE;
+  return [
+    { label: "XP Level", value: String(Math.round(xp.level)) },
+    { label: "XP", value: progress },
+  ];
+}
+
 /** The game's ball before each field's name; decorative, as the area's heading names the game. */
 function ballHtml(game: string): string {
   const ball = titleGameBall(game);
@@ -87,7 +116,7 @@ function ballHtml(game: string): string {
 export function profileStatsHtml(stats: ProfileStatsResponse | null): string {
   return STATS_GAMES.map((game) => {
     const id = `profile-stats-${game.toLowerCase()}`;
-    const rows = statsRows(stats, game)
+    const rows = [...statsRows(stats, game), ...(game === "MSC" ? xpRows(stats) : [])]
       .map(
         ({ label, value }) =>
           '<div class="profile-stat-row">' +

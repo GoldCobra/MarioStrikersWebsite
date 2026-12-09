@@ -4,8 +4,8 @@
 // - mirror: the legacy mirror fallback (mirror.ts): missing or failed mirrors written, rolled-back ones taken back;
 // - whr: the WHR runner (modules/whr/runner.ts), which also counts the mirrors into PlayerStats;
 // - xp: the XP catch-up (modules/xp/, docs/adr/0022): the XP of counted matches a failed step left out.
-// A minute runs them in futbot's tick order: the season steps, then the mirror sweep, then the XP catch-up, then the
-// WHR runner beside them (the next minute does not wait for it). Each job runs once at a time: a minute that finds the steps before still
+// A minute runs them in futbot's tick order: the season steps, then the mirror sweep, then the WHR runner and the XP
+// catch-up beside them (the next minute does not wait for either, so neither can hold up a season step). Each job runs once at a time: a minute that finds the steps before still
 // running skips them, and the WHR runner is joined while it runs. Everything they do is safe with a second API process
 // (a release swaps them): the season transition lock, the mirror's row locks and the WHR runner lock keep the work
 // single (the XP catch-up: its row locks and unique keys). A failure is logged here and, as futbot posted it, put in
@@ -151,8 +151,8 @@ export function createCompetitiveJobs(options: CompetitiveJobsOptions): Competit
     minute = (async () => {
       if (enabled.includes("seasons")) await run("seasons");
       if (enabled.includes("mirror")) await run("mirror");
-      if (enabled.includes("xp")) await run("xp");
       if (enabled.includes("whr")) void run("whr");
+      if (enabled.includes("xp")) void run("xp");
     })().finally(() => {
       minute = null;
     });

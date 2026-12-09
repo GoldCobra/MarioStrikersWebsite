@@ -778,11 +778,14 @@ const FLOWS: Record<string, (page: Page) => Promise<void>> = {
         game,
       );
     const rows = { msbl: await read("msbl"), msc: await read("msc"), sms: await read("sms") };
+    // The MSC area ends with the player's XP while XP is shown to them (docs/adr/0022): the fixtures' sample player is
+    // an XP tester.
+    const xpFields = ["XP Level", "XP"];
     for (const [game, list] of Object.entries(rows)) {
       expect(
         list.map((row) => row.label),
         game,
-      ).toEqual(fields);
+      ).toEqual(game === "msc" ? [...fields, ...xpFields] : fields);
       for (const row of list) {
         expect(row.ball, `${game} ${row.label}`).toBe(true);
         expect(row.middle, `${game} ${row.label}`).toBeLessThanOrEqual(0.5);
@@ -803,6 +806,7 @@ const FLOWS: Record<string, (page: Page) => Promise<void>> = {
       "Megastriker",
     ]);
     expect(rows.msc.slice(0, 4).map((row) => row.value)).toEqual(["-", "-", "-", "Gold I"]);
+    expect(rows.msc.slice(-2).map((row) => row.value)).toEqual(["13", "40/350"]);
     // Rated before, nothing played in this season yet: a real 0-0 (owner, 2026-10-03: zeros only once rated).
     expect(rows.sms.map((row) => row.value)).toEqual([
       "Unranked",

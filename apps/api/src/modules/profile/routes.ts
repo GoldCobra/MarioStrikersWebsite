@@ -8,6 +8,7 @@ import { HttpError } from "../../http/errors.ts";
 import { isCrossSiteRequest, rateLimit, sendNoStore, type RouteContext } from "../../http/route-context.ts";
 import { SessionManager } from "../auth/session.ts";
 import { identityFromSession, toEditableResponse } from "./mappers.ts";
+import { toXpResponse } from "../xp/service.ts";
 import { toProfileStatsResponse } from "./stats.ts";
 
 const AUTH_REQUIRED = { error: "Authentication required.", code: "AUTH_REQUIRED" } as const;
@@ -40,13 +41,18 @@ export function registerProfileRoutes(app: FastifyInstance, { config, data }: Ro
     return sendNoStore(reply, { player_id: player.playerId, created: player.created });
   });
 
-  // MY PROFILE's statistics: only ever the signed-in player's own, from the session (no player id is taken).
+  // MY PROFILE's statistics: only ever the signed-in player's own, from the session (no player id is taken). They
+  // carry the player's XP (docs/adr/0022), null while XP is not shown to them; a failed XP read leaves it out too.
   app.get("/api/profile/me/stats", rateLimit(config, 60), async (request, reply) => {
     const session = sessions?.readSession(request.headers.cookie) ?? null;
     if (!session) return sendNoStore(reply, AUTH_REQUIRED, 401);
     const stats = await data.getProfileStatsByDiscordId(session.discord_user_id);
     if (!stats) return sendNoStore(reply, NOT_LINKED, 404);
-    return sendNoStore(reply, toProfileStatsResponse(stats));
+    const xp = await data.xp.stateViewByDiscordId(session.discord_user_id).catch((err: unknown) => {
+      request.log.warn({ err }, "[profile] XP not read");
+      return null;
+    });
+    return sendNoStore(reply, { ...toProfileStatsResponse(stats), xp: xp ? toXpResponse(xp) : null });
   });
 
   app.get("/api/profile/me/editable", rateLimit(config, 60), async (request, reply) => {

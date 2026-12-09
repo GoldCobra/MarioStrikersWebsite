@@ -344,20 +344,28 @@ function parseForfeit(value: unknown, player1: MatchSide, player2: MatchSide): 1
   return side;
 }
 
+/**
+ * The match's length, or null. duration_seconds and ruleset serve XP only (docs/adr/0022), so a malformed one never
+ * costs a rating: it is left out (null in the report), and ignoredXpFields names it for the log.
+ */
 function parseDuration(value: unknown): number | null {
-  if (value === undefined || value === null) return null;
-  if (typeof value !== "number" || !Number.isInteger(value) || value < 0 || value > MAX_DURATION_SECONDS) {
-    throw badRequest(`duration_seconds must be a whole number from 0 to ${String(MAX_DURATION_SECONDS)}.`);
-  }
-  return value;
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= MAX_DURATION_SECONDS
+    ? value
+    : null;
 }
 
 function parseRuleset(value: unknown): string | null {
-  if (value === undefined || value === null) return null;
-  if (typeof value !== "string" || !RULESET.test(value)) {
-    throw badRequest("ruleset must be 1 to 64 letters, digits or . _ : -.");
-  }
-  return value;
+  return typeof value === "string" && RULESET.test(value) ? value : null;
+}
+
+/** The XP-only fields a report sent in a form that was left out (null), for a warning in the log. */
+export function ignoredXpFields(body: unknown): string[] {
+  if (!isRecord(body)) return [];
+  const sent = (name: string): boolean => body[name] !== undefined && body[name] !== null;
+  return [
+    ...(sent("duration_seconds") && parseDuration(body.duration_seconds) === null ? ["duration_seconds"] : []),
+    ...(sent("ruleset") && parseRuleset(body.ruleset) === null ? ["ruleset"] : []),
+  ];
 }
 
 function sameReport(stored: MatchReport, sent: MatchReport): boolean {
@@ -369,8 +377,9 @@ function sameReport(stored: MatchReport, sent: MatchReport): boolean {
     stored.player2.score === sent.player2.score &&
     stored.player1.goals === sent.player1.goals &&
     stored.player2.goals === sent.player2.goals &&
-    // Who forfeited is part of the result; the duration and the ruleset stay as the first delivery sent them.
-    stored.forfeit === sent.forfeit
+    // Who forfeited is part of the result; the duration and the ruleset stay as the first delivery sent them. A report
+    // stored without one (before the field existed, 2026-12-09) keeps that when a repeat names one.
+    (stored.forfeit === null || stored.forfeit === sent.forfeit)
   );
 }
 
@@ -648,10 +657,8 @@ export function toPlayerResponse(discordId: string, record: RechargedPlayerRecor
 /**
  * One side of a rated report: the player exactly as GET /players sends them now, and the match's ELO change as the
  * whole numbers shown (elo_change is the difference of the rounded values); both null while statistics are hidden.
- * Then the player's XP (docs/adr/0022): what the match gave and their XP now, null while XP is not shown to them. XP is
- * the player's own and shown only to them, so hidden statistics do not hide it.
  */
-function standingResponse(standing: MatchStanding, xp: MatchXpView | null): Record<string, unknown> | null {
+function standingResponse(standing: MatchStanding): Record<string, unknown> | null {
   const { record, change } = standing;
   if (!record) return null;
   const shown = change !== null && !record.hideStats;
@@ -659,7 +666,6 @@ function standingResponse(standing: MatchStanding, xp: MatchXpView | null): Reco
     player: playerObject(standing.discordId, record),
     elo_before: shown ? Math.round(change.eloBefore) : null,
     elo_change: shown ? Math.round(change.eloAfter) - Math.round(change.eloBefore) : null,
-    xp: xp ? toMatchXpResponse(xp) : null,
   };
 }
 
@@ -669,19 +675,29 @@ export interface MatchXp {
   readonly player2: MatchXpView | null;
 }
 
-/** A report as POST and GET /matches answer it: the report, and both players' standings once it is rated. */
+/**
+ * A report as POST and GET /matches answer it: the report, both players' standings once it is rated, and beside them
+ * each player's XP (docs/adr/0022). The XP stays out of `standings`, which are public (Recharged may show them to both
+ * players): `xp.player1` is only player 1's to see, `xp.player2` only player 2's. `xp` is null until the report is
+ * rated (or while its XP could not be read); a side is null while XP is not shown to that player. Hidden statistics do
+ * not hide XP: it is the player's own.
+ */
 export function toMatchResponse(
   report: StoredMatchReport,
   standings: MatchStandings | null,
   xp: MatchXp | null = null,
 ): Record<string, unknown> {
+  const rated = report.status === "rated" && standings !== null;
   return {
     report: toReportResponse(report),
-    standings:
-      report.status === "rated" && standings
+    standings: rated
+      ? { player1: standingResponse(standings.player1), player2: standingResponse(standings.player2) }
+      : null,
+    xp:
+      rated && xp
         ? {
-            player1: standingResponse(standings.player1, xp?.player1 ?? null),
-            player2: standingResponse(standings.player2, xp?.player2 ?? null),
+            player1: xp.player1 ? toMatchXpResponse(xp.player1) : null,
+            player2: xp.player2 ? toMatchXpResponse(xp.player2) : null,
           }
         : null,
   };

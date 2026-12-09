@@ -67,7 +67,9 @@ the active season, highest season rank, current and highest WHR, total W-L,
 matches and win rate (one decimal), highest legacy rank), the game's ball before each name and
 the value right-aligned in a field box; "-" where a value is missing, a real 0 or
 0-0 as such, but only for a player already rated in that game - a game never
-rated shows "-" throughout. The mouse wheel over the card scrolls the page (the popup
+rated shows "-" throughout. While XP is shown to the player
+([ADR 0022](adr/0022-xp-for-ranked-matches.md)), the MSC area ends with two more fields: XP Level and XP (the XP
+inside the level of what it needs, e.g. "40/350"; MAX at the top), from the statistics' `xp`. The mouse wheel over the card scrolls the page (the popup
 keeps it inside its own boxes, the page does not). The API reads them in one batch for the session's player only
 (`modules/profile/stats-repository.ts`; `stats.ts` names each value's source and
 rule). The popup, the players page and the Discord card keep their rating cards. Shared popup classes in `src/styles/popups.css` are
@@ -425,8 +427,9 @@ version from a start time). Right after a rating's commit, `service.ts` writes b
 `dbo.PlayerXpEntry` and their totals into `dbo.PlayerXp`, one transaction each (`repository.ts`): the switch row
 `dbo.XpSystemState` is read `WITH (HOLDLOCK)` and the player's total locked, and a failure is only logged. The job
 `xp` (`COMPETITIVE_JOBS`) writes what a failed step left out. The switch holds `off`, `test` (only `dbo.XpTester`)
-or `on` and the epoch, which the go-live starts anew. The Recharged API carries each player's own XP in the login, both
-sides of a rated report and `GET /players/{discord_id}/xp`; XP never enters the shared profile view.
+or `on` and the epoch, which the go-live starts anew (in test mode a tester earns for matches rated after being added).
+The Recharged API carries each player's own XP in the login, `GET /players/{discord_id}/xp` and a rated report's `xp`,
+which sits beside the public `standings` (one side per player); XP never enters the shared profile data.
 
 The competitive rating engine ([ADR 0020](adr/0020-one-competitive-engine.md), `modules/competitive/`) is the only code
 that rates a match, rolls one back or rebuilds a partition; `rating.ts` and `rewards.ts` are its rules, held to numbers
@@ -505,7 +508,7 @@ All endpoints below use the same origin as the website.
 | GET | `/api/profile/me` | The signed-in account's profile (one exact lookup by its Discord id) |
 | POST | `/api/profile/me` | Create the authenticated user's profile when the login could not |
 | GET | `/api/profile/me/editable` | The editor's profile: Discord names, title, country, friend codes, the member's titles, countries |
-| GET | `/api/profile/me/stats` | MY PROFILE's statistics per game (MSBL, MSC, SMS) of the signed-in player; `null` for a value not available |
+| GET | `/api/profile/me/stats` | MY PROFILE's statistics per game (MSBL, MSC, SMS) of the signed-in player; `null` for a value not available; `xp` (ADR 0022), `null` while XP is not shown to the player |
 | PUT | `/api/profile/me/editable` | Save the editor's title, country and friend codes (JSON, with `version`) |
 | GET | `/api/my-club` | My Club: the signed-in member's club (role, permissions, roster, settings, its open invitations), the member's invitations, whether they may create a club |
 | POST | `/api/my-club/create` | Create a club (JSON: name, tag and the settings) |

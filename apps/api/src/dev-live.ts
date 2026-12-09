@@ -12,11 +12,14 @@ process.env.NODE_ENV = "development";
 loadEnvFile(path.resolve(process.cwd(), ".env"));
 
 // A local server never awards player titles or runs the club lifecycle job by itself; the ops commands do on demand.
+// It never runs the engine's background jobs either (season steps, mirror, WHR, the XP catch-up): they write to the
+// live database, whatever apps/api/.env says.
 const config = loadConfig({
   PORT: "8788",
   TITLE_SYNC_INTERVAL_MS: "0",
   CLUB_LIFECYCLE_INTERVAL_MS: "0",
   ...process.env,
+  COMPETITIVE_JOBS: "",
 });
 const log = createLogger(config);
 const { port } = await startServer({

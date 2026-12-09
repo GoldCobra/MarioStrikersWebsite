@@ -108,6 +108,8 @@ export interface XpViewData {
   readonly state: XpState;
   /** The players asked for who are testers. */
   readonly testers: ReadonlySet<number>;
+  /** Since when each of those testers is one (XpTester.AddedAtUtc). */
+  readonly testerSince: ReadonlyMap<number, Date>;
   /** Their totals in the current epoch; a player without one has earned nothing yet. */
   readonly totals: ReadonlyMap<number, XpTotals>;
   /** The highest day slot each took on the XP day asked for. */
@@ -181,14 +183,15 @@ export function isVisible(state: XpState, isTester: boolean): boolean {
 
 /**
  * A rated match earns a player XP when it is shown to them, it was rated after the last mode change (off means off)
- * and it was played after the epoch started (no retroactive XP). The in-request step and the catch-up job both ask.
+ * and it was played after the epoch started (no retroactive XP). In test mode a tester earns only for matches rated
+ * after they were added (`testerSince`, XpTester.AddedAtUtc, whole seconds), so adding one pays nothing retroactively.
+ * The in-request step, the catch-up job and the answers all ask this one rule.
  */
-export function isEligible(state: XpState, isTester: boolean, processedAt: Date, occurredAt: Date): boolean {
-  return (
-    isVisible(state, isTester) &&
-    processedAt.getTime() >= state.modeChangedAt.getTime() &&
-    occurredAt.getTime() >= state.epochStartedAt.getTime()
-  );
+export function isEligible(state: XpState, testerSince: Date | null, processedAt: Date, occurredAt: Date): boolean {
+  const rated = processedAt.getTime();
+  if (state.mode === "off") return false;
+  if (state.mode === "test" && (testerSince === null || testerSince.getTime() > rated)) return false;
+  return rated >= state.modeChangedAt.getTime() && occurredAt.getTime() >= state.epochStartedAt.getTime();
 }
 
 export interface MemoryXpStoreOptions {
@@ -239,13 +242,14 @@ export function createMemoryXpStore(options: MemoryXpStoreOptions = {}): XpStore
   const ofPlayer = (playerId: number): XpEntry[] =>
     entries.filter((entry) => entry.playerId === playerId && entryEpoch.get(entry) === state.epoch);
   const facts = (reportId: number): XpReportFacts | null => options.reports?.(reportId) ?? null;
+  const testerSince = (playerId: number): Date | null => testers.get(playerId)?.addedAt ?? null;
   const needsEntry = (report: XpReportFacts): boolean =>
     report.matchStatus === "completed" &&
     report.isMsc1v1 &&
     report.processedAt !== null &&
     report.sides.some(
       (side) =>
-        isEligible(state, testers.has(side.playerId), report.processedAt ?? new Date(0), report.playedAt) &&
+        isEligible(state, testerSince(side.playerId), report.processedAt ?? new Date(0), report.playedAt) &&
         !ofPlayer(side.playerId).some(
           (entry) => entry.kind === "match" && entry.sourceRef === sourceRefOf(report.reportId),
         ),
@@ -257,7 +261,7 @@ export function createMemoryXpStore(options: MemoryXpStoreOptions = {}): XpStore
     readState: () => Promise.resolve(state),
     readReportFacts: (reportId) => Promise.resolve(facts(reportId)),
     awardPlayer(request) {
-      if (!isEligible(state, testers.has(request.playerId), request.processedAt, request.occurredAt)) {
+      if (!isEligible(state, testerSince(request.playerId), request.processedAt, request.occurredAt)) {
         return Promise.resolve({ kind: "not_eligible" } as const);
       }
       const mine = ofPlayer(request.playerId);
@@ -323,6 +327,12 @@ export function createMemoryXpStore(options: MemoryXpStoreOptions = {}): XpStore
       return Promise.resolve({
         state,
         testers: new Set([...asked].filter((playerId) => testers.has(playerId))),
+        testerSince: new Map(
+          [...asked].flatMap((playerId) => {
+            const since = testerSince(playerId);
+            return since ? [[playerId, since] as const] : [];
+          }),
+        ),
         totals: viewTotals,
         slotsUsed,
         entries: found,

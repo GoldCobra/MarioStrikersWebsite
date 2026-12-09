@@ -25,6 +25,7 @@ import { createReportRater } from "./rater.ts";
 import {
   DISCORD_ID,
   MATCH_ID,
+  ignoredXpFields,
   parseShameTitleChange,
   submitMatchReport,
   titleCodeOf,
@@ -249,6 +250,13 @@ export function registerRechargedRoutes(app: FastifyInstance, { config, data }: 
           throw new HttpError(415, "UNSUPPORTED_MEDIA_TYPE", "Send the report as JSON.");
         }
         const outcome = await submitMatchReport(store, request.body, data.now());
+        const ignored = ignoredXpFields(request.body);
+        if (ignored.length) {
+          request.log.warn(
+            { recharged: { match_id: outcome.report.matchId, ignored } },
+            "[recharged] Report fields for XP left out: not in the documented form",
+          );
+        }
         let report = outcome.report;
         // A new report (or one a repeat finds still pending) is rated now; the answer shows the report as stored then.
         const attempt = report.status === "pending" ? await rater.rate(report) : null;

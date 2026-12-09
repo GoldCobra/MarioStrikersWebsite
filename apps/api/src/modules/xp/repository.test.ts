@@ -37,10 +37,12 @@ function request(overrides: Partial<AwardRequest> = {}): AwardRequest {
   };
 }
 
-function awardDatabase(options: { state?: object; tester?: boolean; existing?: boolean; total?: string } = {}) {
+function awardDatabase(
+  options: { state?: object; testerSince?: Date | null; existing?: boolean; total?: string } = {},
+) {
   return createFakeDatabase((statement: RecordedStatement) => {
-    if (statement.text.includes("FROM dbo.XpSystemState WITH (HOLDLOCK)")) {
-      return [{ ...STATE_ROW, ...options.state, is_tester: options.tester ?? false }];
+    if (statement.text.includes("FROM dbo.XpSystemState WITH (HOLDLOCK, NOWAIT)")) {
+      return [{ ...STATE_ROW, ...options.state, tester_since: options.testerSince ?? null }];
     }
     if (statement.text.includes("FROM dbo.PlayerXp WITH (UPDLOCK, HOLDLOCK)")) {
       return {
@@ -61,7 +63,8 @@ test("an award reads the switch under a shared lock, then locks the player's tot
   assert.deepEqual(result, { kind: "awarded", xp: 460, levelBefore: 24, levelAfter: 25 });
   assert.deepEqual(db.transactions, ["begin", "commit"]);
   const [head, locked, write] = db.statements;
-  assert.match(head?.text ?? "", /FROM dbo\.XpSystemState WITH \(HOLDLOCK\)/);
+  assert.match(head?.text ?? "", /FROM dbo\.XpSystemState WITH \(HOLDLOCK, NOWAIT\)/);
+  assert.match(locked?.text ?? "", /XpDay = CAST\(@p\d+ AS DATE\)\s+AND DaySlot IS NOT NULL\)/);
   assert.match(locked?.text ?? "", /SELECT 1 FROM dbo\.PlayerXp WITH \(UPDLOCK, HOLDLOCK\)/);
   assert.match(locked?.text ?? "", /INSERT INTO dbo\.PlayerXp/);
   assert.match(write?.text ?? "", /INSERT INTO dbo\.PlayerXpEntry/);
@@ -86,14 +89,17 @@ test("an award reads the switch under a shared lock, then locks the player's tot
   assert.equal(write.values[14], "rating");
 });
 
-test("not eligible (off, a non-tester in test, rated before the switch): nothing is written", async () => {
+test("not eligible (off, no tester in test, a tester added later, rated before the switch): nothing written", async () => {
   const off = awardDatabase({ state: { mode: "off" } });
   assert.deepEqual(await createSqlXpStore(off).awardPlayer(request()), { kind: "not_eligible" });
   assert.equal(off.statements.length, 1);
-  const test = awardDatabase({ state: { mode: "test" }, tester: false });
+  const test = awardDatabase({ state: { mode: "test" }, testerSince: null });
   assert.deepEqual(await createSqlXpStore(test).awardPlayer(request()), { kind: "not_eligible" });
-  const tester = awardDatabase({ state: { mode: "test" }, tester: true });
+  const tester = awardDatabase({ state: { mode: "test" }, testerSince: new Date(NOW - 86_400_000) });
   assert.equal((await createSqlXpStore(tester).awardPlayer(request())).kind, "awarded");
+  // Added after the match was rated: adding a tester pays nothing retroactively.
+  const later = awardDatabase({ state: { mode: "test" }, testerSince: new Date(NOW - 30_000) });
+  assert.deepEqual(await createSqlXpStore(later).awardPlayer(request()), { kind: "not_eligible" });
   const late = awardDatabase({ state: { mode_changed_at: new Date(NOW) } });
   assert.deepEqual(await createSqlXpStore(late).awardPlayer(request()), { kind: "not_eligible" });
 });
@@ -106,7 +112,9 @@ test("an entry the source already has is never written twice", async () => {
 
 test("a duplicate key on the source means done before", async () => {
   const db = createFakeDatabase((statement) => {
-    if (statement.text.includes("FROM dbo.XpSystemState WITH (HOLDLOCK)")) return [{ ...STATE_ROW, is_tester: false }];
+    if (statement.text.includes("FROM dbo.XpSystemState WITH (HOLDLOCK, NOWAIT)")) {
+      return [{ ...STATE_ROW, tester_since: null }];
+    }
     if (statement.text.includes("WITH (UPDLOCK, HOLDLOCK)")) {
       return { sets: [[{ total_xp: "0", level: 1 }], [], [{ slots_used: 0, same_opponent: 0, previous_at: null }]] };
     }
@@ -125,7 +133,7 @@ test("the views of some players: state, testers, totals, today's slots, the sour
   const db = createFakeDatabase(() => ({
     sets: [
       [STATE_ROW],
-      [{ player_id: 22 }],
+      [{ player_id: 22, added_at: new Date(NOW - 1_000) }],
       [{ player_id: 11, total_xp: "460", level: 2 }],
       [{ player_id: 11, slots: 1 }],
       [
@@ -152,6 +160,7 @@ test("the views of some players: state, testers, totals, today's slots, the sour
   const views = await createSqlXpStore(db).readViews([11, 22, 11], "2026-12-20", "recharged:77");
   assert.equal(views.state.mode, "on");
   assert.deepEqual([...views.testers], [22]);
+  assert.equal(views.testerSince.get(22)?.getTime(), NOW - 1_000);
   assert.deepEqual(views.totals.get(11), { totalXp: 460, level: 2 });
   assert.equal(views.slotsUsed.get(11), 1);
   assert.equal(views.entries.get(11)?.xp, 460);
@@ -182,6 +191,7 @@ test("the catch-up's reports: counted, rated since the window and the switch, mi
   const text = db.statements[0]?.text ?? "";
   assert.match(text, /rm\.Status = 'completed'/);
   assert.match(text, /r\.ProcessedAtUtc >= @since AND r\.PlayedAtUtc >= @epochStart/);
-  assert.match(text, /@mode = 'on' OR EXISTS \(SELECT 1 FROM dbo\.XpTester/);
+  assert.match(text, /@mode = 'on' OR EXISTS \(\s*SELECT 1 FROM dbo\.XpTester tester/);
+  assert.match(text, /tester\.AddedAtUtc <= r\.ProcessedAtUtc/);
   assert.match(text, /e\.SourceRef = CONCAT\('recharged:', r\.Id\)/);
 });

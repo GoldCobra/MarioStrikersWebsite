@@ -617,7 +617,15 @@ export function createSqlRechargedStore(
     findReport: (matchId) => findReport(db, matchId),
     async rateReport(reportId) {
       const attempt = await rateRechargedReport(db, reportId, rating);
-      if (attempt.status === "rated") await afterRated(reportId);
+      if (attempt.status === "rated") {
+        // The rating is committed: nothing after it may turn the answer into a failure.
+        await afterRated(reportId).catch((error: unknown) => {
+          rating.log.warn(
+            { err: error, recharged: { report_id: reportId } },
+            "[recharged] Step after the rating failed",
+          );
+        });
+      }
       return attempt;
     },
     pendingReportIds: () => pendingReportIds(db),

@@ -4,8 +4,10 @@
 // - the day slots: each day 1, 2, 3 without gaps, never more than the rules give;
 // - ledger entries of players without a total;
 // - counted matches still without an eligible player's XP since the last mode change.
-// With --apply (only with the owner's OK) it writes the missing XP (older than the catch-up's window too) and then
-// sets each wrong total and level to the ledger's sum and the curve. Nothing else is ever changed: entries are final.
+// With --apply (only with the owner's OK) it writes the missing XP (older than the catch-up's window too; a report that
+// fails is counted and skipped), then sets each wrong or missing total to the ledger's sum and its level to the curve:
+// each player in a transaction of its own under the awards' locks (the switch row shared, the total locked), the sum
+// read under that lock, so an award running at the same time is never lost. Entries are never changed: they are final.
 
 import type { Database } from "../../db/database.ts";
 import { sql, t } from "../../db/sql.ts";
@@ -24,7 +26,11 @@ export interface XpIntegrityReport {
   readonly daySlotProblems: readonly { readonly playerId: number; readonly xpDay: string; readonly slots: string }[];
   readonly entriesWithoutTotal: readonly number[];
   readonly missingAwards: number;
-  readonly repaired?: { readonly awardsWritten: number; readonly totalsSet: number };
+  readonly repaired?: {
+    readonly awardsWritten: number;
+    readonly awardsFailed: number;
+    readonly totalsSet: number;
+  };
 }
 
 const MAX_REPAIR_ROUNDS = 100;
@@ -98,23 +104,59 @@ export async function checkXpIntegrity(
   if (!apply) return { status: "checked", ...(await inspect(db, store)).found };
 
   let awardsWritten = 0;
+  const failed = new Set<number>();
   for (let round = 0; round < MAX_REPAIR_ROUNDS; round += 1) {
-    const ids = await store.missingReportIds(null, 200);
+    const ids = (await store.missingReportIds(null, 200)).filter((reportId) => !failed.has(reportId));
     if (!ids.length) break;
     for (const reportId of ids) {
-      const summary = await xp.awardReport(reportId, "catch-up");
-      awardsWritten += summary.players.filter((player) => player.result.kind === "awarded").length;
+      try {
+        const summary = await xp.awardReport(reportId, "catch-up");
+        awardsWritten += summary.players.filter((player) => player.result.kind === "awarded").length;
+      } catch {
+        failed.add(reportId);
+      }
     }
   }
   const afterAwards = await inspect(db, store);
-  const wrong = afterAwards.rows.filter((row) => row.stored !== row.ledger || row.level !== levelOf(row.ledger));
-  for (const row of wrong) {
-    await db.execute(sql`
-      UPDATE dbo.PlayerXp
-      SET TotalXp = ${t.bigInt(row.ledger)}, Level = ${t.int(levelOf(row.ledger))}, UpdatedAtUtc = SYSUTCDATETIME()
-      WHERE Epoch = ${t.int(afterAwards.found.epoch)} AND PlayerId = ${t.int(row.playerId)};
-    `);
-  }
+  const players = [
+    ...afterAwards.rows
+      .filter((row) => row.stored !== row.ledger || row.level !== levelOf(row.ledger))
+      .map((row) => row.playerId),
+    ...afterAwards.found.entriesWithoutTotal,
+  ];
+  for (const playerId of players) await setTotalFromLedger(db, afterAwards.found.epoch, playerId);
   const after = await inspect(db, store);
-  return { status: "repaired", ...after.found, repaired: { awardsWritten, totalsSet: wrong.length } };
+  return {
+    status: "repaired",
+    ...after.found,
+    repaired: { awardsWritten, awardsFailed: failed.size, totalsSet: players.length },
+  };
+}
+
+/** One player's total set to the ledger's sum and its level to the curve, under the awards' locks. */
+async function setTotalFromLedger(db: Database, epoch: number, playerId: number): Promise<void> {
+  await db.transaction(
+    async (tx) => {
+      const sets = await tx.sets(sql`
+        DECLARE @epoch INT = ${t.int(epoch)}, @playerId INT = ${t.int(playerId)};
+        SELECT Mode FROM dbo.XpSystemState WITH (HOLDLOCK) WHERE Id = 1;
+        IF NOT EXISTS (
+          SELECT 1 FROM dbo.PlayerXp WITH (UPDLOCK, HOLDLOCK) WHERE Epoch = @epoch AND PlayerId = @playerId
+        )
+          INSERT INTO dbo.PlayerXp (Epoch, PlayerId, TotalXp, Level, UpdatedAtUtc)
+          VALUES (@epoch, @playerId, 0, 1, SYSUTCDATETIME());
+        SELECT ISNULL(SUM(CAST(e.Xp AS BIGINT)), 0) AS ledger
+        FROM dbo.PlayerXpEntry e
+        WHERE e.Epoch = @epoch AND e.PlayerId = @playerId;
+      `);
+      // The last result set is the ledger's sum (the switch row comes first).
+      const ledger = Number(sets[sets.length - 1]?.[0]?.ledger ?? 0);
+      await tx.execute(sql`
+        UPDATE dbo.PlayerXp
+        SET TotalXp = ${t.bigInt(ledger)}, Level = ${t.int(levelOf(ledger))}, UpdatedAtUtc = SYSUTCDATETIME()
+        WHERE Epoch = ${t.int(epoch)} AND PlayerId = ${t.int(playerId)};
+      `);
+    },
+    { retries: 2 },
+  );
 }
