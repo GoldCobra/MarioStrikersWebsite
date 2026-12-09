@@ -8,6 +8,9 @@ import { createFixtureDataSource } from "../../fixtures/data-source.ts";
 import { TEST_NOW, cookiePair, createTestApp, setCookies, tamper } from "../../test-support/app.ts";
 import type { ClubManagement } from "../clubs/management.ts";
 import { createPlayerAdmin, type AdminPlayer, type PlayerAdmin } from "../players/admin.ts";
+import { silentLogger } from "../../lib/logger.ts";
+import { createXpService, type XpService } from "../xp/service.ts";
+import { createMemoryXpStore } from "../xp/store.ts";
 import {
   DISCORD_TEST_ADMIN_ROLE,
   DISCORD_TEST_ENV,
@@ -48,6 +51,7 @@ async function createAdminApp({
   loginRoles = [DISCORD_TEST_ADMIN_ROLE] as readonly string[],
   clubs = null as ClubManagement | null,
   playerAdmin = undefined as PlayerAdmin | undefined,
+  xp = undefined as XpService | undefined,
 } = {}): Promise<AdminApp> {
   let sessions: SessionManager | undefined;
   const member = { value: ADMIN_MEMBER };
@@ -86,6 +90,7 @@ async function createAdminApp({
         // My Club's menu flag is the clubs module's (auth/routes.test.ts); the club tests pass their own.
         clubs,
         ...(playerAdmin ? { playerAdmin } : {}),
+        ...(xp ? { xp } : {}),
         profiles: {
           ensurePlayer: () => Promise.resolve({ playerId: 42, created: false }),
           // No profile, so /api/auth/me shows exactly the admin's additions (auth/routes.test.ts covers player_id).
@@ -500,4 +505,89 @@ test("a rename has 3–24 characters: refused otherwise, never cut, trimmed, eve
     ],
     "the cross-site request and the bad ids never reached the rename",
   );
+});
+
+test("the XP card: the switch and its one go-live, the testers, a player's XP; every change is logged", async () => {
+  const now = Date.parse(TEST_NOW);
+  const xp = createXpService({
+    store: createMemoryXpStore({
+      now: () => now,
+      state: { mode: "test", epoch: 0, epochStartedAt: new Date(0), modeChangedAt: new Date(0) },
+      playerName: (playerId) => (playerId === 223 ? "GoldCobra" : null),
+    }),
+    log: silentLogger,
+    now: () => now,
+  });
+  const { app, cookie, audit } = await createAdminApp({ xp });
+  const call = (method: "GET" | "POST" | "DELETE", url: string, payload?: Record<string, unknown>) =>
+    app.inject({ method, url, headers: { cookie: cookie() }, ...(payload ? { payload } : {}) });
+
+  const card = await call("GET", "/api/admin/xp");
+  assert.equal(card.statusCode, 200);
+  assert.equal(card.headers["cache-control"], "no-store");
+  const body = card.json<{ state: { mode: string; epoch: number }; go_live_confirmation: string; missing: number }>();
+  assert.deepEqual(
+    [body.state.mode, body.state.epoch, body.go_live_confirmation, body.missing],
+    ["test", 0, "GO LIVE", 0],
+  );
+
+  const early = await call("POST", "/api/admin/xp/mode", { mode: "on" });
+  assert.equal(early.statusCode, 409);
+  assert.equal(early.json<{ code: string }>().code, "GO_LIVE_FIRST");
+  assert.equal((await call("POST", "/api/admin/xp/mode", { mode: "loud" })).statusCode, 400);
+  const unconfirmed = await call("POST", "/api/admin/xp/go-live", { confirm: "go live" });
+  assert.equal(unconfirmed.json<{ code: string }>().code, "CONFIRM_REQUIRED");
+
+  const added = await call("POST", "/api/admin/xp/testers", { player_id: 223 });
+  assert.equal(added.statusCode, 200);
+  assert.deepEqual(
+    added
+      .json<{ testers: { player_id: number; name: string }[] }>()
+      .testers.map((tester) => [tester.player_id, tester.name]),
+    [[223, "GoldCobra"]],
+  );
+  assert.equal((await call("POST", "/api/admin/xp/testers", { player_id: 99 })).statusCode, 404);
+  assert.equal((await call("POST", "/api/admin/xp/testers", { player_id: "x" })).statusCode, 400);
+
+  const live = await call("POST", "/api/admin/xp/go-live", { confirm: "GO LIVE" });
+  assert.equal(live.statusCode, 200);
+  assert.deepEqual(
+    [
+      live.json<{ state: { mode: string; epoch: number } }>().state.mode,
+      live.json<{ state: { epoch: number } }>().state.epoch,
+    ],
+    ["on", 1],
+  );
+  assert.equal((await call("POST", "/api/admin/xp/go-live", { confirm: "GO LIVE" })).statusCode, 409);
+  assert.equal((await call("DELETE", "/api/admin/xp/testers/223")).statusCode, 200);
+
+  const player = await call("GET", "/api/admin/xp/players/223");
+  assert.equal(player.statusCode, 200);
+  assert.deepEqual(player.json<{ player: unknown; is_tester: boolean }>().player, { id: 223, name: "GoldCobra" });
+  assert.equal((await call("GET", "/api/admin/xp/players/99")).statusCode, 404);
+
+  assert.deepEqual(
+    audit.events.filter((event) => event.action.startsWith("xp.")).map((event) => [event.action, event.outcome]),
+    [
+      ["xp.mode", "denied"],
+      ["xp.mode", "denied"],
+      ["xp.go-live", "denied"],
+      ["xp.tester.add", "allowed"],
+      ["xp.tester.add", "denied"],
+      ["xp.go-live", "allowed"],
+      ["xp.go-live", "denied"],
+      ["xp.tester.remove", "allowed"],
+    ],
+  );
+
+  const crossSite = await app.inject({
+    method: "POST",
+    url: "/api/admin/xp/mode",
+    headers: { cookie: cookie(), origin: "https://evil.example" },
+    payload: { mode: "off" },
+  });
+  assert.equal(crossSite.statusCode, 403);
+  const stranger = await app.inject({ url: "/api/admin/xp" });
+  assert.equal(stranger.statusCode, 404);
+  await app.close();
 });
