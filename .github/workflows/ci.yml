@@ -185,6 +185,7 @@ jobs:
               ('GET', '/api/recharged/v1/matches/wfc-1', None),
               ('POST', '/api/recharged/v1/players', b'{"discord_access_token": "token"}'),
               ('GET', '/api/recharged/v1/players/195905866527014912/titles', None),
+              ('GET', '/api/recharged/v1/players/195905866527014912/xp', None),
               ('PUT', '/api/recharged/v1/players/title', b'{"discord_access_token": "token", "title": ""}'),
               ('GET', '/api/recharged/v1/shame-titles', None),
               ('PUT', '/api/recharged/v1/players/195905866527014912/shame-title', b'{"title": ""}'),

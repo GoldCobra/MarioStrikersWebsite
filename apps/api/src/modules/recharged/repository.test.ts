@@ -22,6 +22,9 @@ const REPORT: MatchReport = {
   playedAt: PLAYED_AT,
   player1: { discordId: ALICE, score: 2, goals: null },
   player2: { discordId: BOB, score: 1, goals: null },
+  forfeit: null,
+  durationSeconds: null,
+  ruleset: null,
 };
 
 const STORED_ROW = {
@@ -455,9 +458,9 @@ test("a report is stored in one locked batch and answered with the stored row", 
   );
   assert.match(
     text,
-    /VALUES \('recharged', 'live', @matchId, 1, '1v1', @p1, @p2, @p3, @p4, @p5, @p6, @p7, 'pending'\); SET @created = 1; END; COMMIT TRANSACTION;/,
+    /VALUES \('recharged', 'live', @matchId, 1, '1v1', @p1, @p2, @p3, @p4, @p5, @p6, @p7, 'pending', @p8, @p9, @p10\); SET @created = 1; END; COMMIT TRANSACTION;/,
   );
-  assert.deepEqual(statement?.values, ["wfc-000123", ALICE, 2, null, BOB, 1, null, PLAYED_AT]);
+  assert.deepEqual(statement?.values, ["wfc-000123", ALICE, 2, null, BOB, 1, null, PLAYED_AT, null, null, null]);
 
   const repeated = createFakeDatabase(() => [{ created: false, ...STORED_ROW }]);
   assert.equal((await createSqlRechargedStore(repeated, titles, RATING).saveReport(REPORT)).created, false);
@@ -605,8 +608,29 @@ test("goals are stored with the report and read back", async () => {
   ]);
   const saved = await createSqlRechargedStore(db, titles, RATING).saveReport(withGoals);
   assert.deepEqual([saved.report.player1.goals, saved.report.player2.goals], [10, 0]);
-  assert.deepEqual(db.statements[0]?.values, ["wfc-000123", ALICE, 1, 10, BOB, 0, 0, PLAYED_AT]);
+  assert.deepEqual(db.statements[0]?.values, ["wfc-000123", ALICE, 1, 10, BOB, 0, 0, PLAYED_AT, null, null, null]);
   assert.match(flat(db.statements[0].text), /Player1Goals AS player1_goals/);
+});
+
+test("a forfeit, the duration and the ruleset are stored with the report and read back (docs/adr/0022)", async () => {
+  const forfeited: MatchReport = {
+    ...REPORT,
+    player1: { ...REPORT.player1, score: 1, goals: 3 },
+    player2: { ...REPORT.player2, score: 0, goals: 5 },
+    forfeit: 2,
+    durationSeconds: 312,
+    ruleset: "ranked-ft10-bo1",
+  };
+  const db = createFakeDatabase(() => [
+    { created: true, ...STORED_ROW, forfeit_team: 2, duration_seconds: 312, ruleset: "ranked-ft10-bo1" },
+  ]);
+  const saved = await createSqlRechargedStore(db, titles, RATING).saveReport(forfeited);
+  assert.deepEqual(
+    [saved.report.forfeit, saved.report.durationSeconds, saved.report.ruleset],
+    [2, 312, "ranked-ft10-bo1"],
+  );
+  assert.deepEqual(db.statements[0]?.values.slice(8), [2, 312, "ranked-ft10-bo1"]);
+  assert.match(flat(db.statements[0].text), /ForfeitTeam AS forfeit_team, DurationSeconds AS duration_seconds/);
 });
 
 // Titles of shame (docs/adr/0021) ---------------------------------------------------------------------------------

@@ -13,6 +13,9 @@ import {
 import type { CacheResult } from "../cache/public-data-cache.ts";
 import type { DataSource } from "../data-source.ts";
 import { createMemoryAdminAuditStore } from "../modules/admin/audit.ts";
+import { silentLogger } from "../lib/logger.ts";
+import { createXpService } from "../modules/xp/service.ts";
+import { createMemoryXpStore } from "../modules/xp/store.ts";
 import { AdminGuard, type AdminAccess } from "../modules/admin/guard.ts";
 import type { DiscordLogin, DiscordOAuthClient } from "../modules/auth/discord-oauth.ts";
 import { SessionManager } from "../modules/auth/session.ts";
@@ -1375,6 +1378,20 @@ export function createFixtureDataSource(options: FixtureOptions = {}): DataSourc
     recharged,
     // futbot's internal routes need the live database; with the fixtures they do not exist.
     competitive: null,
+    // The XP system (docs/adr/0022) in memory: in test mode with the sample player as its tester, so MY PROFILE shows
+    // their XP level (13, 40/350) and every other account none, as with the live switch on test.
+    xp: createXpService({
+      store: createMemoryXpStore({
+        now: nowFn,
+        state: { mode: "test", epoch: 0 },
+        testers: [1],
+        seed: [{ playerId: 1, totalXp: 4_240 }],
+        playerIdOf: (discordId) => (discordId === linkedUser.id ? 1 : null),
+        playerName: (playerId) => findPlayer(playerId)?.display_name ?? null,
+      }),
+      log: silentLogger,
+      now: nowFn,
+    }),
     // Discord is never asked with fixtures: every access token counts as refused.
     readDiscordAuthorization: () => Promise.resolve(null),
     start: () => undefined,

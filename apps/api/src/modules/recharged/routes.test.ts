@@ -6,10 +6,13 @@ import { buildApp } from "../../app.ts";
 import { loadConfig } from "../../config.ts";
 import { createFixtureDataSource } from "../../fixtures/data-source.ts";
 import { RECHARGED_RATING_DATASET_KEYS } from "../../cache/public-data-keys.ts";
+import { silentLogger } from "../../lib/logger.ts";
 import { TEST_NOW, createTestApp } from "../../test-support/app.ts";
 import { DiscordUnavailableError, type DiscordAuthorization } from "../auth/discord-oauth.ts";
 import type { ProfileService } from "../profile/service.ts";
 import type { CatalogTitle } from "../titles/availability.ts";
+import { createXpService } from "../xp/service.ts";
+import { createMemoryXpStore } from "../xp/store.ts";
 import { TITLE_CATEGORY } from "../titles/catalog.ts";
 import { digestApiKey } from "./keys.ts";
 import {
@@ -145,6 +148,7 @@ const ROUTES = [
   { method: "GET" as const, url: `${BASE}/matches/wfc-000123` },
   { method: "POST" as const, url: `${BASE}/players`, payload: { discord_access_token: "player-token" } },
   { method: "GET" as const, url: `${BASE}/players/${ALICE}/titles` },
+  { method: "GET" as const, url: `${BASE}/players/${ALICE}/xp` },
   {
     method: "PUT" as const,
     url: `${BASE}/players/title`,
@@ -276,6 +280,59 @@ test("a player's Recharged titles by Discord id: the selectable ones Recharged s
   await app.close();
 });
 
+test("a player's XP by Discord id (docs/adr/0022): null while XP is off for them, the player's own when on", async () => {
+  const off = await createRechargedApp();
+  const hidden = await off.inject({ url: `${BASE}/players/${ALICE}/xp`, headers: AUTH });
+  assert.equal(hidden.statusCode, 200);
+  assert.equal(hidden.headers["cache-control"], "no-store");
+  assert.deepEqual(hidden.json(), { xp: null });
+  const unknown = await off.inject({ url: `${BASE}/players/300000000000009999/xp`, headers: AUTH });
+  assert.equal(unknown.statusCode, 404);
+  assert.equal(unknown.json<{ code: string }>().code, "PLAYER_NOT_FOUND");
+  const malformed = await off.inject({ url: `${BASE}/players/abc/xp`, headers: AUTH });
+  assert.equal(malformed.statusCode, 400);
+  await off.close();
+
+  const now = Date.parse(TEST_NOW);
+  const xp = createXpService({
+    store: createMemoryXpStore({
+      now: () => now,
+      state: {
+        mode: "on",
+        epoch: 1,
+        epochStartedAt: new Date(now - 86_400_000),
+        modeChangedAt: new Date(now - 86_400_000),
+      },
+      playerIdOf: (discordId) => (discordId === ALICE ? 223 : null),
+      seed: [{ playerId: 223, totalXp: 4_240 }],
+    }),
+    log: silentLogger,
+    now: () => now,
+  });
+  const recharged = createMemoryRechargedStore({
+    players: (discordId) => (discordId === ALICE ? ALICE_RECORD : null),
+    catalog: CATALOG,
+    ranks: LADDER,
+    seasonId: SEASON.id,
+    now: () => now,
+  });
+  const { app } = await createTestApp({ env: KEYS_ENV, data: { recharged, xp } });
+  const shown = await app.inject({ url: `${BASE}/players/${ALICE}/xp`, headers: AUTH });
+  assert.deepEqual(shown.json(), {
+    xp: {
+      level: 13,
+      max_level: 9999,
+      xp_in_level: 40,
+      xp_for_level: 350,
+      total_xp: 4_240,
+      daily_bonus_available: true,
+      boosted_matches_left: 3,
+      xp_day_ends_at: "2026-09-14T00:00:00.000Z",
+    },
+  });
+  await app.close();
+});
+
 test("the rank ladder", async () => {
   const app = await createRechargedApp();
   const response = await app.inject({ url: `${BASE}/ranks`, headers: AUTH });
@@ -311,6 +368,9 @@ test("a report is stored once: 201, the same again 200 (with either key), other 
       reject_reason: null,
       player1: { discord_id: ALICE, score: 2, goals: null },
       player2: { discord_id: BOB, score: 1, goals: null },
+      forfeit: null,
+      duration_seconds: null,
+      ruleset: null,
     },
     standings: null,
   });
@@ -379,7 +439,7 @@ test("a new report is rated in its own request: the answer carries both players'
   assert.equal(body.report.status, "rated");
   const alice = await app.inject({ url: `${BASE}/players/${ALICE}`, headers: AUTH });
   assert.deepEqual(body.standings, {
-    player1: { player: alice.json<{ player: unknown }>().player, elo_before: 790, elo_change: 22 },
+    player1: { player: alice.json<{ player: unknown }>().player, elo_before: 790, elo_change: 22, xp: null },
     player2: null,
   });
   assert.deepEqual(invalidated, [RECHARGED_RATING_DATASET_KEYS], "the rating reloads the MSC ladder and players");
@@ -619,6 +679,7 @@ test("the login gives a player's Discord account its profile: created once (201)
         losses: 0,
       },
     },
+    xp: null,
   });
   const again = await login({ discord_access_token: PLAYER_TOKEN }, NEXT_AUTH);
   assert.equal(again.statusCode, 200);

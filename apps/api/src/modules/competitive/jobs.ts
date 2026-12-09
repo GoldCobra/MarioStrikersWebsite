@@ -2,12 +2,14 @@
 // COMPETITIVE_JOBS (the code ships with none):
 // - seasons: the due season steps (seasons.ts), which write their Discord events for futbot;
 // - mirror: the legacy mirror fallback (mirror.ts): missing or failed mirrors written, rolled-back ones taken back;
-// - whr: the WHR runner (modules/whr/runner.ts), which also counts the mirrors into PlayerStats.
-// A minute runs them in futbot's tick order: the season steps, then the mirror sweep, then the WHR runner beside them
-// (the next minute does not wait for it). Each job runs once at a time: a minute that finds the steps before still
+// - whr: the WHR runner (modules/whr/runner.ts), which also counts the mirrors into PlayerStats;
+// - xp: the XP catch-up (modules/xp/, docs/adr/0022): the XP of counted matches a failed step left out.
+// A minute runs them in futbot's tick order: the season steps, then the mirror sweep, then the XP catch-up, then the
+// WHR runner beside them (the next minute does not wait for it). Each job runs once at a time: a minute that finds the steps before still
 // running skips them, and the WHR runner is joined while it runs. Everything they do is safe with a second API process
 // (a release swaps them): the season transition lock, the mirror's row locks and the WHR runner lock keep the work
-// single. A failure is logged here and, as futbot posted it, put in the rated log threads.
+// single (the XP catch-up: its row locks and unique keys). A failure is logged here and, as futbot posted it, put in
+// the rated log threads; the XP catch-up's failures are logged only.
 
 import type { Database } from "../../db/database.ts";
 import { isDatabaseUnavailable } from "../../lib/sql-errors.ts";
@@ -17,17 +19,18 @@ import { retryRolledBackMirrors, syncPendingCompletedMatches } from "./mirror.ts
 import { queueDiscordEvent } from "./outbox.ts";
 import { runDueSeasonSteps, type SeasonStepsReport } from "./seasons.ts";
 
-export const COMPETITIVE_JOB_NAMES = ["seasons", "mirror", "whr"] as const;
+export const COMPETITIVE_JOB_NAMES = ["seasons", "mirror", "whr", "xp"] as const;
 export type CompetitiveJobName = (typeof COMPETITIVE_JOB_NAMES)[number];
 
 const JOB_INTERVAL_MS = 60_000;
 const FIRST_RUN_MS = 15_000;
 
-/** futbot's event names for a failed run, so the rated log threads read as before. */
-const FAILURE_EVENTS: Readonly<Record<CompetitiveJobName, string>> = {
+/** futbot's event names for a failed run, so the rated log threads read as before; null: logged only. */
+const FAILURE_EVENTS: Readonly<Record<CompetitiveJobName, string | null>> = {
   seasons: "season.transition_failed",
   mirror: "whr.sync_recovery_failed",
   whr: "whr.runner_recovery_failed",
+  xp: null,
 };
 
 export interface CompetitiveJobsOptions {
@@ -38,6 +41,8 @@ export interface CompetitiveJobsOptions {
   /** After a season step committed, e.g. to reload the ladders and the season status. */
   readonly onSeasonChange?: () => void;
   readonly whr?: WhrRunner;
+  /** The XP catch-up (modules/xp/service.ts); without it the job does nothing. */
+  readonly xp?: { catchUp(): Promise<unknown> };
   readonly intervalMs?: number;
   readonly firstRunMs?: number;
 }
@@ -109,7 +114,11 @@ export function createCompetitiveJobs(options: CompetitiveJobsOptions): Competit
     await queueDiscordEvent(db, "log_info", { detail: { event: "whr.recalc_complete", details } });
   }
 
-  const work: Readonly<Record<CompetitiveJobName, () => Promise<void>>> = { seasons, mirror, whr: runWhr };
+  async function xp(): Promise<void> {
+    await options.xp?.catchUp();
+  }
+
+  const work: Readonly<Record<CompetitiveJobName, () => Promise<void>>> = { seasons, mirror, whr: runWhr, xp };
 
   async function failed(job: CompetitiveJobName, error: unknown): Promise<void> {
     // futbot's logBackgroundJobError: an unreachable database is only logged here, it retries next minute anyway.
@@ -118,12 +127,12 @@ export function createCompetitiveJobs(options: CompetitiveJobsOptions): Competit
       return;
     }
     log.error({ err: error, job }, "[competitive] Job failed");
+    const event = FAILURE_EVENTS[job];
+    if (!event) return;
     const message = error instanceof Error ? error.message : String(error);
-    await queueDiscordEvent(db, "log_error", { detail: { event: FAILURE_EVENTS[job], error: message } }).catch(
-      (err: unknown) => {
-        log.warn({ err, job }, "[competitive] The job's failure could not be queued for Discord");
-      },
-    );
+    await queueDiscordEvent(db, "log_error", { detail: { event, error: message } }).catch((err: unknown) => {
+      log.warn({ err, job }, "[competitive] The job's failure could not be queued for Discord");
+    });
   }
 
   function run(job: CompetitiveJobName): Promise<void> {
@@ -142,6 +151,7 @@ export function createCompetitiveJobs(options: CompetitiveJobsOptions): Competit
     minute = (async () => {
       if (enabled.includes("seasons")) await run("seasons");
       if (enabled.includes("mirror")) await run("mirror");
+      if (enabled.includes("xp")) await run("xp");
       if (enabled.includes("whr")) void run("whr");
     })().finally(() => {
       minute = null;
