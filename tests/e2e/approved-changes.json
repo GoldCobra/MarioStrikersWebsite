@@ -506,6 +506,10 @@
         "pages/privacy-policy-*"
       ],
       "reason": "Owner 2026-12-12 (docs/adr/0023): MSC friend codes are no longer kept. The player popup, the Discord card and My Profile show the Switch Friend Code only (on the card its box takes the line); My Profile has no MSC field, no + and no region or platform select; the privacy policy names the Switch friend code only. The profile edit states open the Switch code (before: an MSC code, and the + of a new MSC code). Compared with the release before (4c0e908), exactly these differ: the players, leaderboard and WHR popups, the cards of players with an MSC code, every My Profile state and the privacy policy page; player 3's card (no MSC code) is equal, and clubs-own-club @390 and msbl-striker-clubs @390 differ only inside the small raster icons at the end of a few club rows, which this change does not touch."
+    },
+    {
+      "screenshots": ["pages/msc-setup-guide-*", "pages/msc-competitiverules-*"],
+      "reason": "Owner 2026-12-12: \"Wiimmfi reste entfernen, komplett\" (for the guide: only the Wiimmfi parts). The MSC Setup Guide loses the WIIMMFI and DNS terms, the Wii DNS method (Connection Quality for Wii becomes 2.2), the Dolphin NAND requirement and 3.4.1 Use Wiimmfi with Dolphin (3.4 is Online Setup: Netplay, Netplay becomes 3.4.1), the Wiimmfi line in 4.1.2 and two troubleshooting lines; the MSC rules lose the Wiimmfi sentence and the Dolphin-Wiimmfi paragraph. Compared with the release before (1027625), exactly these two pages differ at all six widths; player-card-title @390/@1024 and msbl-striker-clubs @320 differ only inside small raster icons (the SILVER reward icons, the club rows' end icons) this change does not touch."
     }
   ]
 }

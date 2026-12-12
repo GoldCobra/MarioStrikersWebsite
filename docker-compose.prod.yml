@@ -1,14 +1,4 @@
 services:
-  flaresolverr:
-    # Pinned to the running version; Dependabot proposes updates.
-    image: ghcr.io/flaresolverr/flaresolverr:v3.5.2@sha256:c80ae007ce2ccdcd217a12426e4f039ef763ff90738c808d38810c3e59323767
-    container_name: flaresolverr
-    environment:
-      - LOG_LEVEL=info
-    restart: unless-stopped
-    networks:
-      - strikers-network
-
   backend:
     image: mario-strikers-website-backend:${RELEASE_SHA:?Use scripts/deploy.py to select a release}
     build:
@@ -19,7 +9,6 @@ services:
     container_name: msc-website-backend
     environment:
       - NODE_ENV=production
-      - FLARESOLVERR_URL=http://flaresolverr:8191
       # Caddy and nginx sit in front; the client address is the third X-Forwarded-For hop.
       - TRUST_PROXY_HOPS=2
     env_file:

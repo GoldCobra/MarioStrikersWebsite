@@ -170,10 +170,6 @@
               </p>
               #text "\n    "
               <p>
-                #text "WIIMMFI: A community-run online service that replaces Nintendo WFC for supported games."
-              </p>
-              #text "\n    "
-              <p>
                 #text "DOLPHIN: An emulator for Nintendo GameCube and Wii games that can run on PC."
               </p>
               #text "\n    "
@@ -203,10 +199,6 @@
               #text "\n    "
               <p>
                 #text "SSID: The name of a Wi-Fi network."
-              </p>
-              #text "\n    "
-              <p>
-                #text "DNS: Domain Name System. In this context, custom DNS settings can redirect game network requests from Nintendo WFC endpoints to Wiimmfi endpoints."
               </p>
               #text "\n    "
               <p>
@@ -263,7 +255,7 @@
               </p>
               #text "\n    "
               <p>
-                #text "Homebrew (loads the game through USB/SD card) or the DNS method (loads the game directly from the disc for a non-modded console)"
+                #text "Homebrew (loads the game through USB/SD card)"
               </p>
               #text "\n    "
               <h3>
@@ -293,75 +285,11 @@
               </p>
               #text "\n    "
               <h3>
-                #text "2.2 DNS Method (Wii Only)"
-              </h3>
-              #text "\n    "
-              <p>
-                #text "This DNS method is supported on Nintendo Wii only and is not supported on Wii U."
-              </p>
-              #text "\n    "
-              <p>
-                #text "To use Wiimmfi (required for non-modded Wii online play in MARIO STRIKERS CHARGED), configure your Wii internet DNS settings as follows:"
-              </p>
-              #text "\n    "
-              <ol>
-                #text "\n    "
-                <li>
-                  #text "Go into your Wii Options"
-                </li>
-                #text "\n    "
-                <li>
-                  #text "Wii Settings > Page 2"
-                </li>
-                #text "\n    "
-                <li>
-                  #text "Internet"
-                </li>
-                #text "\n    "
-                <li>
-                  #text "Connection Settings"
-                </li>
-                #text "\n    "
-                <li>
-                  #text "Select your active Connection from the list"
-                </li>
-                #text "\n    "
-                <li>
-                  #text "Change settings"
-                </li>
-                #text "\n    "
-                <li>
-                  #text "Click the right arrow button until you reach the screen where you can change DNS settings"
-                </li>
-                #text "\n    "
-                <li>
-                  #text "Select No and then Advanced Settings"
-                </li>
-                #text "\n    "
-                <li>
-                  #text "Set Primary DNS to 95.217.77.181 and Secondary DNS to 8.8.8.8"
-                </li>
-                #text "\n    "
-                <li>
-                  #text "Confirm and start a Connection Test"
-                </li>
-                #text "\n    "
-                <li>
-                  #text "If the connection test fails, make sure your Wii has Internet access and double-check your settings (see Section 5.1)."
-                </li>
-                #text "\n    "
-              </ol>
-              #text "\n    "
-              <figure class="setup-guide-media">
-                <img loading="lazy" decoding="async" src="/assets/setup-guides/msc/image57.webp" width="757" height="453" alt="Wii DNS settings with primary DNS 95.217.77.181 and secondary DNS 8.8.8.8"/>
-              </figure>
-              #text "\n    "
-              <h3>
-                #text "2.3 Connection Quality for Wii"
+                #text "2.2 Connection Quality for Wii"
               </h3>
               #text "\n    "
               <h4>
-                #text "2.3.1 LAN Adapter"
+                #text "2.2.1 LAN Adapter"
               </h4>
               #text "\n    "
               <p>
@@ -377,7 +305,7 @@
               </figure>
               #text "\n    "
               <h4>
-                #text "2.3.2 Latency and Speed"
+                #text "2.2.2 Latency and Speed"
               </h4>
               #text "\n    "
               <p>
@@ -430,7 +358,7 @@
               </p>
               #text "\n    "
               <h4>
-                #text "2.3.3 Ping Optimization"
+                #text "2.2.3 Ping Optimization"
               </h4>
               #text "\n    "
               <ol>
@@ -543,10 +471,6 @@
                 #text "\n    "
                 <li>
                   #text "MARIO STRIKERS CHARGED (R4QP01) game file (ISO, WBFS, RVZ, ...). NKit should be avoided whenever possible."
-                </li>
-                #text "\n    "
-                <li>
-                  #text "A NAND backup for Dolphin Wiimmfi to enable cross-play with Wii players (see Section 3.4.1)."
                 </li>
                 #text "\n    "
                 <li>
@@ -850,100 +774,15 @@
               </figure>
               #text "\n    \n    "
               <h3>
-                #text "3.4 Online Setup: Wiimmfi & Netplay"
+                #text "3.4 Online Setup: Netplay"
               </h3>
               #text "\n    "
-              <p>
-                #text "Wiimmfi is currently the recommended way to play MARIO STRIKERS CHARGED online."
-              </p>
-              #text "\n    "
               <h4>
-                #text "3.4.1 Use Wiimmfi with Dolphin"
+                #text "3.4.1 Use Netplay with Dolphin"
               </h4>
               #text "\n    "
               <p>
-                #text "To use Wiimmfi servers with Dolphin, you need a NAND backup from a Wii. This gives you a Mii account with a friend code on Dolphin, which enables cross-play with Wii friend codes."
-              </p>
-              #text "\n    "
-              <p>
-                #text "This "
-                <a class="cr-link" href="https://wiki.dolphin-emu.org/index.php?title=NAND_Usage_Guide" target="_blank" rel="noopener noreferrer">
-                  #text "link"
-                </a>
-                #text " explains how to dump a NAND with BootMii. You can also import the community NAND."
-              </p>
-              #text "\n    "
-              <p>
-                <a class="cr-link" href="https://www.youtube.com/watch?v=6JSFCsTg27g" target="_blank" rel="noopener noreferrer">
-                  #text "How to Import the Mario Strikers Community NAND"
-                </a>
-              </p>
-              #text "\n    "
-              <p>
-                #text "At this point, you should have nand.bin + key.bin files on your PC and have selected your NAND path as explained previously (Go to Settings > Path > Wii NAND Root folder)."
-              </p>
-              #text "\n    "
-              <p>
-                #text "Now in Dolphin, you should see Tools > Load Wii System Menu."
-              </p>
-              #text "\n    "
-              <figure class="setup-guide-media">
-                <img loading="lazy" decoding="async" src="/assets/setup-guides/msc/image27.webp" width="505" height="444" alt="Load Wii System Menu in the Dolphin Tools menu"/>
-              </figure>
-              #text "\n    "
-              <p>
-                #text "Click it to boot the Wii Menu. From there, go to the Mii Channel and create a new Mii so Wiimmfi can register a new profile."
-              </p>
-              #text "\n    "
-              <p>
-                #text "PS: If needed, you can follow this tutorial to add a Mii in Dolphin."
-              </p>
-              #text "\n    "
-              <p>
-                <a class="cr-link" href="https://www.youtube.com/watch?v=n1Cg6Sjvg08" target="_blank" rel="noopener noreferrer">
-                  #text "How To Add Your Mii To Dolphin"
-                </a>
-              </p>
-              #text "\n    "
-              <p>
-                #text "Once you're done, stop the emulation and then load the Wii Menu again as before."
-              </p>
-              #text "\n    "
-              <figure class="setup-guide-media">
-                <img loading="lazy" decoding="async" src="/assets/setup-guides/msc/image15.webp" width="1129" height="786" alt="Wii Menu running in Dolphin, with the Wii Options button"/>
-              </figure>
-              #text "\n    "
-              <p>
-                #text "Go to Wii Options > Wii Settings > Internet > Connection Settings and create a wired connection (it does not matter if your PC/laptop is on Wi-Fi)."
-              </p>
-              #text "\n    "
-              <p>
-                #text "The connection test should be successful. Refuse the update if prompted and select to use this connection."
-              </p>
-              #text "\n    "
-              <figure class="setup-guide-media">
-                <img loading="lazy" decoding="async" src="/assets/setup-guides/msc/image43.webp" width="1128" height="818" alt="Wii connection settings in Dolphin after a successful connection test"/>
-              </figure>
-              #text "\n    "
-              <p>
-                #text "You can stop the emulation again and launch MARIO STRIKERS CHARGED directly from your Dolphin game list. You can now use Wiimmfi servers on Dolphin!"
-              </p>
-              #text "\n    "
-              <p class="setup-guide-warning">
-                <img class="setup-guide-warning-icon" src="/assets/text-boxes/ex-mark.png" width="35" height="100" alt="Warning"/>
-                #text "If you encounter error code 20100, your game file is likely unpatched or needs the latest "
-                <a class="cr-link" href="https://wiimmfi.de/patcher/iso" target="_blank" rel="noopener noreferrer">
-                  #text "Wiimmfi patch"
-                </a>
-                #text " (see Section 5.1)."
-              </p>
-              #text "\n    "
-              <h4>
-                #text "3.4.2 Use Netplay with Dolphin"
-              </h4>
-              #text "\n    "
-              <p>
-                #text "If you don't have a NAND backup, or your Wii console has been banned, you can use Netplay to play MARIO STRIKERS CHARGED multiplayer."
+                #text "You can use Netplay to play MARIO STRIKERS CHARGED multiplayer."
               </p>
               #text "\n    "
               <p>
@@ -1444,10 +1283,6 @@
                 #text "Select the sidekicks of your captains offline, start a match against the CPU and leave the match afterwards."
               </p>
               #text "\n    "
-              <p>
-                #text "Log in via Wiimmfi and this information should remain saved in your Mii profile."
-              </p>
-              #text "\n    "
               <h3>
                 #text "4.2 Console Display and Output Settings"
               </h3>
@@ -1674,19 +1509,11 @@
               <ul class="cr-list">
                 #text "\n    "
                 <li>
-                  #text "Connection fails on Wii DNS method: recheck DNS values in Section 2.2 and rerun the connection test."
+                  #text "High delay or unstable matches: apply the connection checklist in Section 2.2.3."
                 </li>
                 #text "\n    "
                 <li>
-                  #text "High delay or unstable matches: apply the connection checklist in Section 2.3.3."
-                </li>
-                #text "\n    "
-                <li>
-                  #text "Wiimmfi Error 20100 on Dolphin: your game is likely unpatched. Apply the latest Wiimmfi patch and retry."
-                </li>
-                #text "\n    "
-                <li>
-                  #text "Netplay room issues: confirm all players use the same Dolphin version and verify controller port assignment in Section 3.4.2."
+                  #text "Netplay room issues: confirm all players use the same Dolphin version and verify controller port assignment in Section 3.4.1."
                 </li>
                 #text "\n    "
                 <li>

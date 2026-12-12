@@ -447,12 +447,7 @@ export const GAME_RULES: Readonly<Record<"msbl" | "msc" | "sms", GameRules>> = {
               "Most current players use PAL. Matchmaking between PAL and NTSC is technically impossible because of region lock.",
             ),
             paragraph(
-              "Console and Dolphin Emulator are permitted. Players must be able to play via " +
-                link("Wiimmfi", "https://wiimmfi.de/") +
-                ". Netplay is not feasible due to technical limitations.",
-            ),
-            paragraph(
-              "As of Dolphin version 2603a or newer, Dolphin natively supports Wiimmfi matchmaking between Dolphin Emulator and console (Wii or Wii U), without additional mods or Cheat Codes.",
+              "Console and Dolphin Emulator are permitted. Netplay is not feasible due to technical limitations.",
             ),
             paragraph("Players using emulator must use Dolphin 2603a or newer for official cross-platform play."),
           ],

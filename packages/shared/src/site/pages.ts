@@ -302,7 +302,7 @@ export const PAGES: readonly PageDefinition[] = [
     slug: "msc-setup-guide",
     title: "Mario Strikers Charged Online Setup Guide (MSC)",
     description:
-      "Play Mario Strikers Charged (MSC) online: set up Wii, Wii U or Dolphin with Wiimmfi and Netplay, controllers, graphics, Gecko codes and troubleshooting.",
+      "Play Mario Strikers Charged (MSC): set up Wii, Wii U or Dolphin with Netplay, controllers, graphics, Gecko codes and troubleshooting.",
     breadcrumbName: "MSC Setup Guide",
     jsonLd: [
       {
@@ -310,7 +310,7 @@ export const PAGES: readonly PageDefinition[] = [
         "@type": "TechArticle",
         headline: "Mario Strikers Charged Online Setup Guide",
         description:
-          "Play Mario Strikers Charged (MSC) online: set up Wii, Wii U or Dolphin with Wiimmfi and Netplay, controllers, graphics, Gecko codes and troubleshooting.",
+          "Play Mario Strikers Charged (MSC): set up Wii, Wii U or Dolphin with Netplay, controllers, graphics, Gecko codes and troubleshooting.",
         url: "https://mariostrikers.gg/msc-setup-guide",
         inLanguage: "en-US",
         about: {
