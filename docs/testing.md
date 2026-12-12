@@ -54,7 +54,7 @@ node tests/e2e/run.ts routes   # status and Location of all URL shapes (needs RO
   off by a box that clips it (an ellipsis is a deliberate cut).
 - **Content Security Policy.** `specs/csp.spec.ts` (run with the DOM check)
   opens every page and the interactive flows (popups, sign-in, Gear Builder
-  panes and card picture, all save editors) under the policy of
+  panes and card picture, the save editor) under the policy of
   `infra/nginx/snippets/document-headers.conf`, which the local site server
   sends as well, and fails on any violation. Its profile flows also check the
   shared layout rules ([ADR 0010](adr/0010-shared-fields-dropdown-and-title-type.md)):
@@ -71,14 +71,13 @@ node tests/e2e/run.ts routes   # status and Location of all URL shapes (needs RO
   admin page opens for `sample-admin` only, and every other request below `/_/`
   answers byte for byte like an unknown URL.
 - **Save tools.** `specs/save-tools.spec.ts` (run with the contract check)
-  drives the MSBL and MSC save editors and the friendlist editor through fixed
-  flows on both stacks: loading valid and broken files, every edit, imports and
-  exports. Each step records the status line and the editor markup, and each
-  export its SHA-256; both runs must match exactly. The inputs are the sample
-  saves in `apps/web/public/assets/savegames/` plus files built by
-  `tests/e2e/lib/save-files.ts` (a synthetic `Online` friendlist, a save without
-  gear). `SAVE_TOOLS_DUMP=<file>` writes the recorded reference steps as JSON
-  lines for inspection.
+  drives the MSBL save editor through fixed flows on both stacks: loading valid
+  and broken files, every edit, imports and exports. Each step records the
+  status line and the editor markup, and each export its SHA-256; both runs
+  must match exactly. The inputs are the sample save in
+  `apps/web/public/assets/savegames/` plus a save without gear built by
+  `tests/e2e/lib/save-files.ts`. `SAVE_TOOLS_DUMP=<file>` writes the recorded
+  reference steps as JSON lines for inspection.
 
 Screenshots and reports stay in the ignored `tests/e2e/.cache/`; CI uploads the
 report when a check fails.

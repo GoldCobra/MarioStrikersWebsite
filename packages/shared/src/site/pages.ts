@@ -299,31 +299,6 @@ export const PAGES: readonly PageDefinition[] = [
     ],
   },
   {
-    slug: "msc-save-editor",
-    title: "Mario Strikers Charged Save Editor (MSC)",
-    description:
-      "Edit Mario Strikers Charged (MSC) saves in your browser: build and share team presets, manage your online friend list and apply the competitive settings.",
-    hiddenHeading: "Mario Strikers Charged Save Editor",
-    jsonLd: [
-      {
-        "@context": "https://schema.org",
-        "@type": "SoftwareApplication",
-        name: "MSC Save Editor",
-        url: "https://mariostrikers.gg/msc-save-editor",
-        description:
-          "Edit Mario Strikers Charged (MSC) saves in your browser: build and share team presets, manage your online friend list and apply the competitive settings.",
-        applicationCategory: "UtilitiesApplication",
-        operatingSystem: "Web",
-        isAccessibleForFree: true,
-        offers: {
-          "@type": "Offer",
-          price: "0",
-          priceCurrency: "USD",
-        },
-      },
-    ],
-  },
-  {
     slug: "msc-setup-guide",
     title: "Mario Strikers Charged Online Setup Guide (MSC)",
     description:
@@ -365,13 +340,6 @@ export const PAGES: readonly PageDefinition[] = [
       "All-time Whole History Rating (WHR) leaderboard for Mario Strikers Charged (MSC), recalculated from every reported 1v1 result in the community.",
     hiddenHeading: "Mario Strikers Charged WHR Rankings",
     breadcrumbName: "MSC WHR",
-  },
-  {
-    slug: "msc-wiimmfi",
-    title: "Mario Strikers Charged Online Players | Mario Strikers Community",
-    description: "See who is playing Mario Strikers Charged (MSC) online on Wiimmfi right now.",
-    hiddenHeading: "MSC WIIMMFI",
-    robots: "noindex, follow",
   },
   {
     slug: "msl",

@@ -5,22 +5,25 @@ import { PAGE_SLUGS, pagePath } from "../lib/site.ts";
 // The golden was recorded against production nginx; CI replays it against the nginx container.
 const ROUTES_URL = process.env.ROUTES_URL ?? "";
 
+// The URL shapes of a page: its clean URL, its former file and their variants.
+function pageShapes(slug: string): string[] {
+  return [
+    pagePath(slug),
+    `/${slug}/`,
+    `/pages/${slug}.html`,
+    `/pages/${slug}`,
+    `/pages/${slug}/`,
+    `/${slug}.html`,
+    `/${slug.toUpperCase()}`,
+    `/${slug}?ref=probe`,
+  ];
+}
+
 function buildProbes(): string[] {
   const probes = new Set<string>(["/", "/index.html", "/?utm_source=test", "/robots.txt", "/sitemap.xml"]);
   for (const slug of PAGE_SLUGS) {
     if (slug === "index") continue;
-    for (const path of [
-      pagePath(slug),
-      `/${slug}/`,
-      `/pages/${slug}.html`,
-      `/pages/${slug}`,
-      `/pages/${slug}/`,
-      `/${slug}.html`,
-      `/${slug.toUpperCase()}`,
-      `/${slug}?ref=probe`,
-    ]) {
-      probes.add(path);
-    }
+    for (const path of pageShapes(slug)) probes.add(path);
   }
   for (const path of [
     "/pages/msbl",
@@ -45,6 +48,9 @@ function buildProbes(): string[] {
     "/pages/msbl-tier-lists.html",
     "/pages/msc-tier-lists.html",
     "/pages/sms-tier-lists.html",
+    // Retired 2026-12-12: every URL shape of the MSC Save Editor and Wiimmfi pages answers 404.
+    ...pageShapes("msc-save-editor"),
+    ...pageShapes("msc-wiimmfi"),
     "/pages/unknown-page.html",
     "/does-not-exist",
     "/does-not-exist/",

@@ -9,8 +9,8 @@ frontend changes need a browser refresh. `npm run preview` serves the production
 build instead. Both use the shared routing, so clean URLs, redirects and 404s
 match the live site.
 
-The development runner uses invented players, clubs, rankings, season data,
-events and Wiimmfi results from `apps/api/src/fixtures/data-source.ts`. It does not
+The development runner uses invented players, clubs, rankings, season data
+and events from `apps/api/src/fixtures/data-source.ts`. It does not
 require or use production credentials. Login with Discord is simulated locally:
 you can inspect a sample account and log out without contacting Discord; the
 second sample account has no profile and gets a new one at login, and
@@ -43,7 +43,6 @@ Fill only the settings needed for the integration. The template and
 | Database | `MSSQL_HOST`, `MSSQL_PORT`, `MSSQL_DATABASE`, `MSSQL_USER`, `MSSQL_PASSWORD` |
 | Discord login | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_REDIRECT_URI`, `DISCORD_GUILD_ID`, `SESSION_SECRET` |
 | Discord names/events | `DISCORD_BOT_TOKEN`, guild/category settings in the template |
-| Wiimmfi | Reachable FlareSolverr instance at `FLARESOLVERR_URL` |
 
 Register the exact local callback
 `http://localhost:8787/api/auth/discord/callback` for a development Discord
@@ -71,6 +70,6 @@ Add tests for meaningful behavior changes rather than duplicating static text.
 | Changes look stale | Reload; after changing a Gear Builder file, bump its tag (`assets.ts` or `gear-builder-host.ts`). |
 | Port already in use | Stop your earlier development server; the launcher does not terminate another application. |
 | Live data/login fails | Check the configured integration and server logs; first confirm the equivalent page works with fixtures. |
-| An exported save is rejected | Verify size, region and checksum rules in [save tools](save-tools.md). |
+| An exported save is rejected | Verify the filename and byte length rules in [save tools](save-tools.md). |
 
 Keep `.env` files, caches, test reports and personal save files out of commits.

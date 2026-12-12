@@ -95,7 +95,6 @@ export interface Config {
   readonly trustProxyHops: number;
   readonly corsOrigin: string;
   readonly rateLimitEnabled: boolean;
-  readonly flareSolverrUrl: string;
   readonly leaderboardDefaultLimit: number;
   readonly leaderboardMaxLimit: number;
   readonly publicDataCache: {
@@ -183,7 +182,6 @@ export function loadConfig(env: Env, options: LoadConfigOptions = {}): Config {
     trustProxyHops: readInt(env, "TRUST_PROXY_HOPS", 0),
     corsOrigin: readString(env, "CORS_ORIGIN", "*"),
     rateLimitEnabled: readBool(env, "RATE_LIMIT_ENABLED", production),
-    flareSolverrUrl: readString(env, "FLARESOLVERR_URL", "http://localhost:8191"),
     leaderboardDefaultLimit: readInt(env, "LEADERBOARD_DEFAULT_LIMIT", 100),
     leaderboardMaxLimit: readInt(env, "LEADERBOARD_MAX_LIMIT", 500),
     publicDataCache: {

@@ -111,7 +111,6 @@ function entityPaths(): string[] {
     "/api/clubs/msbl",
     "/api/competitive-season/current",
     "/api/events/community",
-    "/api/wiimmfi/msc-charged",
     "/api/health",
     "/api/auth/me",
     "/api/profile/me",

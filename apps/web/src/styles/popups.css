@@ -24,8 +24,7 @@ body.popup-open {
 /* Reaching the end of a list inside the popup must not chain out to the page either. */
 .player-popup-content,
 .player-popup-accolades,
-.club-popup-roster,
-.online-editor-delete-list {
+.club-popup-roster {
   overscroll-behavior: contain;
 }
 

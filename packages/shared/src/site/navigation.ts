@@ -155,18 +155,6 @@ export const SECTION_MODELS: Readonly<Record<"games" | "competitive" | "players"
             slug: "msc-setup-guide",
             hidden: true,
           },
-          {
-            key: "save-editor",
-            label: "Save Editor",
-            slug: "msc-save-editor",
-            hidden: true,
-          },
-          {
-            key: "wiimmfi",
-            label: "WIIMMFI",
-            slug: "msc-wiimmfi",
-            hidden: true,
-          },
         ],
       },
       {
@@ -349,16 +337,6 @@ export const PAGE_CONTEXT_MAP: Readonly<Record<string, PageContext>> = {
     topKey: "games",
     secondKey: "msc",
     leafKey: "setup-guide",
-  },
-  "msc-save-editor": {
-    topKey: "games",
-    secondKey: "msc",
-    leafKey: "save-editor",
-  },
-  "msc-wiimmfi": {
-    topKey: "games",
-    secondKey: "msc",
-    leafKey: "wiimmfi",
   },
   "sms-pc-port": {
     topKey: "games",

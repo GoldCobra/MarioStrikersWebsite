@@ -9,7 +9,7 @@ Mario Strikers Charged (MSC) and Super Mario Strikers (SMS).
 
 - Setup guides, competitive rules, tier lists and community events.
 - Live rankings, players, Striker Clubs and Discord-backed profiles with player titles.
-- MSBL Gear Builder and save editor; MSC save and online friendlist editors.
+- MSBL Gear Builder and save editor.
   They read and export files locally in the browser and never upload saves.
 
 ## How it works
@@ -18,8 +18,7 @@ Mario Strikers Charged (MSC) and Super Mario Strikers (SMS).
 Browser ──► Caddy (HTTPS) ──► nginx ──► static pages and assets     built from apps/web
                                   └──► /api/* ──► Fastify API       apps/api
                                                    ├─ MSSQL: rankings, players, clubs, seasons
-                                                   ├─ Discord: login, member names, events
-                                                   └─ FlareSolverr → Wiimmfi: online MSC players
+                                                   └─ Discord: login, member names, events
 ```
 
 - **Pages are static.** Astro renders every page to HTML at build time, with its

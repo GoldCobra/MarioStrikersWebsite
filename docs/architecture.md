@@ -45,11 +45,11 @@ centring of overflowing navigation, link prefetching and redirects of old
 the player popup (`players/`), the profile page (`profile/`), rating cards
 (`rating-cards/`), clubs and the club popup (`clubs/`), leaderboard rows
 (`leaderboards/`), the home page countdowns (`landing-countdown/`), community
-events (`events/`), the MSC Wiimmfi list (`wiimmfi/`), the placeholder page
-(`placeholder/`), the save editors (`save-editors/`, pure byte-level cores plus
-page code; see [save formats](save-tools.md)) and the host of the third-party
+events (`events/`), the placeholder page (`placeholder/`), the MSBL save editor
+(`save-editors/`, a pure byte-level core plus page code; see
+[save formats](save-tools.md)) and the host of the third-party
 Gear Builder (`gear-builder/`). Logic without DOM access (the season clock, the
-save cores, the rating cards) is unit-tested in Node. Browser code calls the
+save core, the rating cards) is unit-tested in Node. Browser code calls the
 API on the same origin (`/api/...`) and sets no globals.
 
 **Popups.** The player and club popups are built on `src/lib/popup.ts`; their
@@ -221,7 +221,7 @@ and, when it affects third-party content, on the live site in report-only mode.
 The API is a Fastify application written in TypeScript; Node runs the sources
 directly, without a build step. In live mode, MSSQL supplies rankings, players, clubs
 and competitive-season data. Discord supplies authentication, member names and
-community events. Wiimmfi availability is retrieved through FlareSolverr.
+community events.
 
 All SQL goes through one core ([ADR 0014](adr/0014-data-access-on-the-local-database.md)):
 statements are tagged templates whose values are parameters (`db/sql.ts`), run by
@@ -499,7 +499,6 @@ All endpoints below use the same origin as the website.
 | GET | `/api/season-rewards` | The completed competitive seasons, newest first ([ADR 0018](adr/0018-season-rewards-page.md)) |
 | GET | `/api/season-rewards/:season` | One completed season's rewards per game: top 10, every 1v1 award (also one nobody won), Strikers Titans (404 for any other number) |
 | GET | `/api/events/community` | Community events |
-| GET | `/api/wiimmfi/msc-charged` | Online MSC players |
 | GET | `/api/auth/discord/start?returnTo=/profile` | Begin login |
 | GET | `/api/auth/discord/callback` | Complete login |
 | GET | `/api/auth/me` | Current login state, the member's own `player_id` (when they have a profile), whether login is available, an admin's `account_links`, and `my_club` while My Club is open for the member |

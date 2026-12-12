@@ -2,15 +2,7 @@ import { createHash } from "node:crypto";
 import { appendFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
-import {
-  MSBL_SAVE,
-  MSC_SAVE_NTSC_U,
-  MSC_SAVE_PAL,
-  ONLINE_PROFILES,
-  buildOnlineFile,
-  friendCode,
-  msblSaveWithoutGear,
-} from "../lib/save-files.ts";
+import { MSBL_SAVE, msblSaveWithoutGear } from "../lib/save-files.ts";
 
 // Save tools A/B: each flow runs on the reference and the candidate site. Every step records the status
 // line, the editor markup and every exported file (SHA-256), and both runs must match exactly.
@@ -33,15 +25,6 @@ const MSBL = {
   coins: "#msbl-save-editor-coins",
   panel: ".msbl-save-editor-panel",
 };
-const MSC = {
-  status: "#save-editor-status",
-  file: "#save-editor-file-input",
-  xml: "#save-editor-xml-input",
-  panel: ".save-editor-panel",
-};
-const ONLINE = { status: "#online-editor-status", file: "#online-editor-file-input" };
-
-const [PAL_PROFILE, NTSC_PROFILE] = ONLINE_PROFILES;
 
 /** Runs an action that ends in a new status message (the old one is cleared first) and records the page. */
 async function step(
@@ -100,17 +83,6 @@ const GEAR_PRESET = [
   "</msbl-gear-presets>",
 ].join("\n");
 
-function mscPresetXml(captains: number): string {
-  const lines = ['<?xml version="1.0" encoding="UTF-8"?>', '<msc-presets version="1" region="R4QP01">'];
-  for (let id = 1; id <= captains; id += 1) {
-    lines.push(
-      `  <captain id="${id}" name="C${id}" top="${((id + 1) % 8) + 1}" bottom="${((id + 3) % 8) + 1}" back="${(id % 8) + 1}" />`,
-    );
-  }
-  lines.push("</msc-presets>");
-  return lines.join("\n");
-}
-
 const FLOWS: readonly Flow[] = [
   {
     name: "msbl: load, coins, cups, all gear, export",
@@ -167,102 +139,6 @@ const FLOWS: readonly Flow[] = [
       await logStep("reload", () => page.setInputFiles(MSBL.file, save));
       await logStep("have all gear", () => page.click("#msbl-save-editor-have-all"));
       await download(page, "#msbl-save-editor-export", log);
-    },
-  },
-  {
-    name: "msc save: edit presets, apply, export save and xml",
-    path: "/msc-save-editor",
-    downloads: 3,
-    async run(page, log) {
-      const logStep = (label: string, action: () => Promise<unknown>) =>
-        step(page, MSC.status, MSC.panel, label, log, action);
-      await logStep("wrong size", () =>
-        page.setInputFiles(MSC.file, binary("Strikers2", MSC_SAVE_PAL.subarray(0, 1000))),
-      );
-      await logStep("load ntsc-u", () => page.setInputFiles(MSC.file, binary("Strikers2", MSC_SAVE_NTSC_U)));
-      await logStep("captain peach", () => page.selectOption("#save-editor-captain", "2"));
-      await page.selectOption("#save-editor-top", "5");
-      await page.click("#save-editor-slot-back");
-      await page.click('#save-editor-picker-grid button[data-picker-value="7"]');
-      log({ step: "sidekicks", ...(await snapshot(page, MSC.panel)) });
-      await page.click("#save-editor-slot-captain");
-      await logStep("picker captain dk", () => page.click('#save-editor-picker-grid button[data-picker-value="3"]'));
-      await logStep("back to peach draft", () => page.selectOption("#save-editor-captain", "2"));
-      await logStep("apply", () => page.click("#save-editor-apply"));
-      await download(page, "#save-editor-xml-export", log);
-      await download(page, "#save-editor-save", log);
-      log({ step: "after save", ...(await snapshot(page, MSC.panel)) });
-      await download(page, "#save-editor-save", log);
-    },
-  },
-  {
-    name: "msc save: xml import",
-    path: "/msc-save-editor",
-    downloads: 1,
-    async run(page, log) {
-      const logStep = (label: string, action: () => Promise<unknown>) =>
-        step(page, MSC.status, MSC.panel, label, log, action);
-      await logStep("load pal", () => page.setInputFiles(MSC.file, binary("Strikers2", MSC_SAVE_PAL)));
-      await logStep("11 captains", () => page.setInputFiles(MSC.xml, xml("p.xml", mscPresetXml(11))));
-      await logStep("bad version", () =>
-        page.setInputFiles(MSC.xml, xml("p.xml", mscPresetXml(12).replace('version="1"', 'version="2"'))),
-      );
-      await logStep("import", () => page.setInputFiles(MSC.xml, xml("p.xml", mscPresetXml(12))));
-      await logStep("captain bowser", () => page.selectOption("#save-editor-captain", "7"));
-      await download(page, "#save-editor-save", log);
-    },
-  },
-  {
-    name: "msc friendlist: add, delete, profiles, export",
-    path: "/msc-save-editor",
-    downloads: 2,
-    async run(page, log) {
-      const panel = ".save-editor-panel";
-      const logStep = (label: string, action: () => Promise<unknown>) =>
-        step(page, ONLINE.status, panel, label, log, action);
-      await page.click("#save-editor-mode-friendlist");
-      await logStep("not an online file", () => page.setInputFiles(ONLINE.file, binary("Online", Buffer.alloc(64))));
-      await logStep("load", () => page.setInputFiles(ONLINE.file, binary("Online", buildOnlineFile())));
-
-      await page.click("#online-editor-add");
-      await page.fill("#online-editor-friend-code", "1234");
-      await page.click("#online-editor-add-submit");
-      log({ step: "add error", ...(await snapshot(page, panel)) });
-      await page.fill(
-        "#online-editor-friend-code",
-        [
-          friendCode(444_444_444, PAL_PROFILE.gameId),
-          friendCode(444_444_444, PAL_PROFILE.gameId).replace(/-/g, ""),
-          friendCode(PAL_PROFILE.profileId, PAL_PROFILE.gameId),
-          friendCode(111_111_111, PAL_PROFILE.gameId),
-          "",
-          friendCode(555_555_555, PAL_PROFILE.gameId)
-            .replace(/-/g, "")
-            .replace(/^(\d{6})/, "$1 "),
-        ].join("\n"),
-      );
-      await logStep("add batch", () => page.click("#online-editor-add-submit"));
-
-      await page.click("#online-editor-delete");
-      await page.check('#online-editor-delete-list input[value="1"]');
-      await page.check('#online-editor-delete-list input[value="3"]');
-      await logStep("delete two", () => page.click("#online-editor-delete-submit"));
-      await download(page, "#online-editor-export", log);
-
-      await page.click("#online-editor-profile-trigger");
-      log({ step: "profile menu", ...(await snapshot(page, panel)) });
-      await page.click('#online-editor-profile-menu [data-profile-index="1"]');
-      log({ step: "second profile", ...(await snapshot(page, panel)) });
-      await page.click("#online-editor-add");
-      await page.fill(
-        "#online-editor-friend-code",
-        `${friendCode(666_666_666, NTSC_PROFILE.gameId)}\n${friendCode(777_777_777, PAL_PROFILE.gameId)}`,
-      );
-      await page.click("#online-editor-add-submit");
-      log({ step: "wrong region", ...(await snapshot(page, panel)) });
-      await page.fill("#online-editor-friend-code", friendCode(666_666_666, NTSC_PROFILE.gameId));
-      await logStep("add to second", () => page.click("#online-editor-add-submit"));
-      await download(page, "#online-editor-export", log);
     },
   },
 ];

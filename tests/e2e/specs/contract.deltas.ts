@@ -42,6 +42,9 @@ const PUBLIC_DATA_CACHE_CONTROL = "public, max-age=30, stale-while-revalidate=60
 // (the platinum icons' colour); tools/src/assets-lock.ts guards the tag, so it is not compared here.
 const ICON_CACHE_TAG = /(\/assets\/(?:leaderboards\/rankicons|players\/rewardlevel)\/[^"?]+\.png)\?v=[^"&]+/g;
 
+// 2026-12-12: /api/wiimmfi/msc-charged is gone with the MSC Wiimmfi page (the owner's decision), so the check no longer
+// requests it; the reference still answers it.
+
 function withoutIconCacheTag(value: unknown): unknown {
   if (typeof value === "string") return value.replace(ICON_CACHE_TAG, "$1?v=<tag>");
   if (Array.isArray(value)) return value.map(withoutIconCacheTag);

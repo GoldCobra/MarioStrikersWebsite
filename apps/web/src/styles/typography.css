@@ -15,7 +15,6 @@
   .setup-guide-meta-line .setup-guide-credits,
   .msl-schedule-meta,
   .save-editor-field > span,
-  .save-editor-field > select,
   .msbl-save-editor-field > input,
   .save-editor-note,
   .msbl-clubs-note,
@@ -50,7 +49,6 @@
   .setup-guide-meta-line .setup-guide-credits,
   .msl-schedule-meta,
   .save-editor-field > span,
-  .save-editor-field > select,
   .msbl-save-editor-field > input,
   .save-editor-note,
   .msbl-clubs-note,
@@ -80,8 +78,6 @@
   font-size: 13px;
 }
 
-#save-editor-status,
-#online-editor-status,
 #msbl-save-editor-status {
   font-size: 13px !important;
 }

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { advance, hideDevNotice, login, preparePage, settle } from "../lib/browser.ts";
-import { MSBL_SAVE, MSC_SAVE_PAL, buildOnlineFile } from "../lib/save-files.ts";
+import { MSBL_SAVE } from "../lib/save-files.ts";
 import { DOM_WIDTH, PAGE_SLUGS, STATE_WIDTHS, pagePath } from "../lib/site.ts";
 
 // The Content Security Policy of infra/nginx/snippets/document-headers.conf, which the local site server
@@ -880,7 +880,7 @@ const FLOWS: Record<string, (page: Page) => Promise<void>> = {
     }
     expect(await saved).toBe("saved");
   },
-  "save editors": async (page) => {
+  "save editor": async (page) => {
     await open(page, "/msbl-save-editor");
     await page.setInputFiles("#msbl-save-editor-file-input", {
       name: "strkrs.save",
@@ -888,23 +888,6 @@ const FLOWS: Record<string, (page: Page) => Promise<void>> = {
       buffer: MSBL_SAVE,
     });
     await expect(page.locator("#msbl-save-editor-status")).not.toHaveText("");
-    expect(await violations(page)).toEqual([]);
-    await page.goto("/msc-save-editor");
-    await settle(page, { eagerImages: true });
-    await page.setInputFiles("#save-editor-file-input", {
-      name: "Strikers2",
-      mimeType: "application/octet-stream",
-      buffer: MSC_SAVE_PAL,
-    });
-    await expect(page.locator("#save-editor-status")).not.toHaveText("");
-    await page.click("#save-editor-mode-friendlist");
-    await page.setInputFiles("#online-editor-file-input", {
-      name: "Online",
-      mimeType: "application/octet-stream",
-      buffer: buildOnlineFile(),
-    });
-    await expect(page.locator("#online-editor-status")).not.toHaveText("");
-    await settle(page, { eagerImages: true });
   },
 };
 

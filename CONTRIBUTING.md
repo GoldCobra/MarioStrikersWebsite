@@ -31,7 +31,7 @@ Agree on the task before editing shared navigation, global CSS or the same PSD.
   Something without a place yet gets one deliberately, named like its
   neighbours and noted in [architecture](docs/architecture.md); the
   [architecture decisions](docs/adr/README.md) explain the current shape.
-- Keep browser links canonical, for example `/msc-save-editor`.
+- Keep browser links canonical, for example `/msbl-save-editor`.
 - Global styles live in `apps/web/src/styles/`, one partial per component;
   their order in `global.ts` is the cascade. Stylesheet and module URLs change
   by themselves.

@@ -905,46 +905,6 @@
     "location": null
   },
   {
-    "path": "/msc-save-editor",
-    "status": 200,
-    "location": null
-  },
-  {
-    "path": "/msc-save-editor/",
-    "status": 301,
-    "location": "/msc-save-editor"
-  },
-  {
-    "path": "/pages/msc-save-editor.html",
-    "status": 301,
-    "location": "/msc-save-editor"
-  },
-  {
-    "path": "/pages/msc-save-editor",
-    "status": 404,
-    "location": null
-  },
-  {
-    "path": "/pages/msc-save-editor/",
-    "status": 404,
-    "location": null
-  },
-  {
-    "path": "/msc-save-editor.html",
-    "status": 404,
-    "location": null
-  },
-  {
-    "path": "/MSC-SAVE-EDITOR",
-    "status": 404,
-    "location": null
-  },
-  {
-    "path": "/msc-save-editor?ref=probe",
-    "status": 200,
-    "location": null
-  },
-  {
     "path": "/msc-setup-guide",
     "status": 200,
     "location": null
@@ -1061,46 +1021,6 @@
   },
   {
     "path": "/msc-whr?ref=probe",
-    "status": 200,
-    "location": null
-  },
-  {
-    "path": "/msc-wiimmfi",
-    "status": 200,
-    "location": null
-  },
-  {
-    "path": "/msc-wiimmfi/",
-    "status": 301,
-    "location": "/msc-wiimmfi"
-  },
-  {
-    "path": "/pages/msc-wiimmfi.html",
-    "status": 301,
-    "location": "/msc-wiimmfi"
-  },
-  {
-    "path": "/pages/msc-wiimmfi",
-    "status": 404,
-    "location": null
-  },
-  {
-    "path": "/pages/msc-wiimmfi/",
-    "status": 404,
-    "location": null
-  },
-  {
-    "path": "/msc-wiimmfi.html",
-    "status": 404,
-    "location": null
-  },
-  {
-    "path": "/MSC-WIIMMFI",
-    "status": 404,
-    "location": null
-  },
-  {
-    "path": "/msc-wiimmfi?ref=probe",
     "status": 200,
     "location": null
   },
@@ -2001,6 +1921,86 @@
   },
   {
     "path": "/pages/sms-tier-lists.html",
+    "status": 404,
+    "location": null
+  },
+  {
+    "path": "/msc-save-editor",
+    "status": 404,
+    "location": null
+  },
+  {
+    "path": "/msc-save-editor/",
+    "status": 404,
+    "location": null
+  },
+  {
+    "path": "/pages/msc-save-editor.html",
+    "status": 404,
+    "location": null
+  },
+  {
+    "path": "/pages/msc-save-editor",
+    "status": 404,
+    "location": null
+  },
+  {
+    "path": "/pages/msc-save-editor/",
+    "status": 404,
+    "location": null
+  },
+  {
+    "path": "/msc-save-editor.html",
+    "status": 404,
+    "location": null
+  },
+  {
+    "path": "/MSC-SAVE-EDITOR",
+    "status": 404,
+    "location": null
+  },
+  {
+    "path": "/msc-save-editor?ref=probe",
+    "status": 404,
+    "location": null
+  },
+  {
+    "path": "/msc-wiimmfi",
+    "status": 404,
+    "location": null
+  },
+  {
+    "path": "/msc-wiimmfi/",
+    "status": 404,
+    "location": null
+  },
+  {
+    "path": "/pages/msc-wiimmfi.html",
+    "status": 404,
+    "location": null
+  },
+  {
+    "path": "/pages/msc-wiimmfi",
+    "status": 404,
+    "location": null
+  },
+  {
+    "path": "/pages/msc-wiimmfi/",
+    "status": 404,
+    "location": null
+  },
+  {
+    "path": "/msc-wiimmfi.html",
+    "status": 404,
+    "location": null
+  },
+  {
+    "path": "/MSC-WIIMMFI",
+    "status": 404,
+    "location": null
+  },
+  {
+    "path": "/msc-wiimmfi?ref=probe",
     "status": 404,
     "location": null
   },
