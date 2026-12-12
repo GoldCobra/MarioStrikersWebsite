@@ -1,7 +1,7 @@
 # Deployment and rollback
 
 Production runs Caddy for HTTPS, Nginx for the frontend and the Fastify API
-using `docker-compose.prod.yml`. FlareSolverr is an additional service. The API
+using `docker-compose.prod.yml`. The API
 also joins the external Docker network `mssql`, where the SQL Server container of
 the same server answers as host `mssql`; that network must exist before `up`.
 Database and Discord credentials, along with runtime cache volumes, remain on the
@@ -68,7 +68,7 @@ the public repository does not otherwise require it for verification.
 
 Application images are tagged by commit and carry the revision label. Activation
 updates only backend and frontend with the saved image tags; it does not restart
-Caddy/FlareSolverr, migrate the database or remove volumes.
+Caddy, migrate the database or remove volumes.
 
 Health checks cover Nginx configuration, internal application responses and
 public `/` plus `/api/health`. The health response must confirm the live MSSQL
@@ -112,7 +112,7 @@ The health-check origin defaults to `https://mariostrikers.gg`; override it with
 `--public-url` only when intentionally testing a different deployment. Global options precede
 the command, for example `python3 scripts/deploy.py --project EXISTING_PROJECT list`.
 
-Changes to Caddy, FlareSolverr, credentials or database schema need a separate
+Changes to Caddy, credentials or database schema need a separate
 owner-reviewed operations change.
 
 A `Caddyfile` change reaches the server with the release (Caddy reads it from
@@ -137,8 +137,8 @@ docker run --rm -v mario-strikers-website_backend-cache:/data alpine chown -R 10
 ```
 
 Base images are pinned by digest (Dockerfiles, `docker-compose.prod.yml`);
-Dependabot proposes updates. Caddy and FlareSolverr are pinned to the versions
-that run, so their next restart does not upgrade them unnoticed.
+Dependabot proposes updates. Caddy is pinned to the version that runs, so its next
+restart does not upgrade it unnoticed.
 
 The backend reaches the SQL Server container as `mssql` on port 1433 (the
 `mssql` Docker network) over TLS 1.2 or newer, trusting the container's

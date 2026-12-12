@@ -32,7 +32,6 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
     <div class="content-box-content">
     <h2 id="msc-setup-section-1">1. Terms and Definitions</h2>
     <p>NINTENDO WFC: Nintendo's original online service for Nintendo Wii and DS games. It was terminated in 2014.</p>
-    <p>WIIMMFI: A community-run online service that replaces Nintendo WFC for supported games.</p>
     <p>DOLPHIN: An emulator for Nintendo GameCube and Wii games that can run on PC.</p>
     <p>NETPLAY: A Dolphin feature that lets players host or join an online room using a shared code.</p>
     <p>HOMEBREW: Unofficial software/tools for Wii or Wii U, commonly used to run apps and game loaders (for example USB Loader GX).</p>
@@ -41,7 +40,6 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
     <p>ETHERNET: A wired network connection standard (LAN). In this guide, it means using a cable instead of Wi-Fi for a more stable connection.</p>
     <p>MOBILE ROUTER OR HOTSPOT: A phone or mobile device feature that shares mobile data as a Wi-Fi network.</p>
     <p>SSID: The name of a Wi-Fi network.</p>
-    <p>DNS: Domain Name System. In this context, custom DNS settings can redirect game network requests from Nintendo WFC endpoints to Wiimmfi endpoints.</p>
     <p>REGION-LOCK: A restriction where games/services only connect between matching regions. For MARIO STRIKERS CHARGED online, players must use the same game region.</p>
     <p>PORT: A network endpoint used by apps/services to send and receive traffic. If required ports are blocked, online services may fail to connect.</p>
     <p>FIREWALL: A security system that filters incoming and outgoing network traffic based on rules. You may need to allow Dolphin through your firewall for online play.</p>
@@ -59,34 +57,17 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
     <p>Requirements:</p>
     <p>Wii or Wii U with vWii mode (eShop game version is not supported)</p>
     <p>A copy of MARIO STRIKERS CHARGED</p>
-    <p>Homebrew (loads the game through USB/SD card) or the DNS method (loads the game directly from the disc for a non-modded console)</p>
+    <p>Homebrew (loads the game through USB/SD card)</p>
     <h3>2.1 Homebrew Method</h3>
     <p>The Homebrew method lets you mod your Wii or Wii U console. This allows you to launch MARIO STRIKERS CHARGED, cross-play with Dolphin users, and play without a physical copy through a USB loader.</p>
     <p>Follow these links if you cannot use a valid copy or if you need cross-play with the PAL version of the game (competitions use the PAL version, and Homebrew allows region loading on NTSC consoles):</p>
     <p>Homebrew Wii: <a class="cr-link" href="https://wii.guide/" target="_blank" rel="noopener noreferrer">Wii Guide</a></p>
     <p>Homebrew Wii U: <a class="cr-link" href="https://wiiu.hacks.guide/#/introduction" target="_blank" rel="noopener noreferrer">Wii U Hacks Guide</a></p>
-    <h3>2.2 DNS Method (Wii Only)</h3>
-    <p>This DNS method is supported on Nintendo Wii only and is not supported on Wii U.</p>
-    <p>To use Wiimmfi (required for non-modded Wii online play in MARIO STRIKERS CHARGED), configure your Wii internet DNS settings as follows:</p>
-    <ol>
-    <li>Go into your Wii Options</li>
-    <li>Wii Settings &gt; Page 2</li>
-    <li>Internet</li>
-    <li>Connection Settings</li>
-    <li>Select your active Connection from the list</li>
-    <li>Change settings</li>
-    <li>Click the right arrow button until you reach the screen where you can change DNS settings</li>
-    <li>Select No and then Advanced Settings</li>
-    <li>Set Primary DNS to 95.217.77.181 and Secondary DNS to 8.8.8.8</li>
-    <li>Confirm and start a Connection Test</li>
-    <li>If the connection test fails, make sure your Wii has Internet access and double-check your settings (see Section 5.1).</li>
-    </ol>
-    <figure class="setup-guide-media"><img loading="lazy" decoding="async" src="/assets/setup-guides/msc/image57.webp" width="757" height="453" alt="Wii DNS settings with primary DNS 95.217.77.181 and secondary DNS 8.8.8.8"></figure>
-    <h3>2.3 Connection Quality for Wii</h3>
-    <h4>2.3.1 LAN Adapter</h4>
+    <h3>2.2 Connection Quality for Wii</h3>
+    <h4>2.2.1 LAN Adapter</h4>
     <p>To ensure the best possible connection speed on Wii, it is highly recommended to use a <a class="cr-link" href="https://www.amazon.com/UGREEN-Ethernet-Compatible-Nintendo-Chromebook/dp/B08DRKYKMM" target="_blank" rel="noopener noreferrer">Wii LAN Adapter</a>, which allows a wired connection from your Wii to your router.</p>
     <figure class="setup-guide-media"><img class="setup-guide-image-half" loading="lazy" decoding="async" src="/assets/setup-guides/msc/image8.webp" width="970" height="600" alt="Wii LAN adapter with a USB plug and an Ethernet port"></figure>
-    <h4>2.3.2 Latency and Speed</h4>
+    <h4>2.2.2 Latency and Speed</h4>
     <p>For online play, stability matters more than raw internet speed.</p>
     <p class="setup-guide-warning"><img class="setup-guide-warning-icon" src="/assets/text-boxes/ex-mark.png" width="35" height="100" alt="Warning">Download/upload speed is not the main factor for match quality. Ping is the most important factor.</p>
     <ul class="cr-list">
@@ -102,7 +83,7 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
     <li>What is lag?</li>
     </ul>
     <p>Lag means delayed or unstable gameplay. Inputs can feel late, the game may freeze briefly, then catch up, or disconnect.</p>
-    <h4>2.3.3 Ping Optimization</h4>
+    <h4>2.2.3 Ping Optimization</h4>
     <ol>
     <li>Check your ping before playing. Wii ping is often higher than PC ping.<br>
     <a class="cr-link" href="http://www.speedtest.net" target="_blank" rel="noopener noreferrer">OOKLA SPEEDTEST</a><br>
@@ -134,7 +115,6 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
     <p>Requirements:</p>
     <ul>
     <li>MARIO STRIKERS CHARGED (R4QP01) game file (ISO, WBFS, RVZ, ...). NKit should be avoided whenever possible.</li>
-    <li>A NAND backup for Dolphin Wiimmfi to enable cross-play with Wii players (see Section 3.4.1).</li>
     <li>Any controller or Wii Remote with MotionPlus (emulates an IR pointer through motion sensors).</li>
     <li>A computer/laptop with Bluetooth or a Bluetooth USB dongle (for wireless controllers).</li>
     <li><a class="cr-link" href="https://drive.google.com/file/d/10WiwobQaAyv__KCLKtbW3CYtlMDa4Qzq/view?usp=sharing" target="_blank" rel="noopener noreferrer">Wii Remote MotionPlus Profile for Dolphin</a> or <a class="cr-link" href="https://drive.google.com/file/d/10X8IYytPqs2lUQX5AcRalLRIhdq5pbmM/view?usp=sharing" target="_blank" rel="noopener noreferrer">Customizable Profile with Mouse Used as IR Pointer</a>.</li>
@@ -214,27 +194,9 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
     <p>Also make sure your virtual Nunchuk stick is calibrated under the &#x27;Extension&#x27; tab.</p>
     <figure class="setup-guide-media"><img loading="lazy" decoding="async" src="/assets/setup-guides/msc/image52.webp" width="764" height="630" alt="Dolphin Extension tab with the calibrated Nunchuk stick"></figure>
     
-    <h3>3.4 Online Setup: Wiimmfi &amp; Netplay</h3>
-    <p>Wiimmfi is currently the recommended way to play MARIO STRIKERS CHARGED online.</p>
-    <h4>3.4.1 Use Wiimmfi with Dolphin</h4>
-    <p>To use Wiimmfi servers with Dolphin, you need a NAND backup from a Wii. This gives you a Mii account with a friend code on Dolphin, which enables cross-play with Wii friend codes.</p>
-    <p>This <a class="cr-link" href="https://wiki.dolphin-emu.org/index.php?title=NAND_Usage_Guide" target="_blank" rel="noopener noreferrer">link</a> explains how to dump a NAND with BootMii. You can also import the community NAND.</p>
-    <p><a class="cr-link" href="https://www.youtube.com/watch?v=6JSFCsTg27g" target="_blank" rel="noopener noreferrer">How to Import the Mario Strikers Community NAND</a></p>
-    <p>At this point, you should have nand.bin + key.bin files on your PC and have selected your NAND path as explained previously (Go to Settings &gt; Path &gt; Wii NAND Root folder).</p>
-    <p>Now in Dolphin, you should see Tools &gt; Load Wii System Menu.</p>
-    <figure class="setup-guide-media"><img loading="lazy" decoding="async" src="/assets/setup-guides/msc/image27.webp" width="505" height="444" alt="Load Wii System Menu in the Dolphin Tools menu"></figure>
-    <p>Click it to boot the Wii Menu. From there, go to the Mii Channel and create a new Mii so Wiimmfi can register a new profile.</p>
-    <p>PS: If needed, you can follow this tutorial to add a Mii in Dolphin.</p>
-    <p><a class="cr-link" href="https://www.youtube.com/watch?v=n1Cg6Sjvg08" target="_blank" rel="noopener noreferrer">How To Add Your Mii To Dolphin</a></p>
-    <p>Once you're done, stop the emulation and then load the Wii Menu again as before.</p>
-    <figure class="setup-guide-media"><img loading="lazy" decoding="async" src="/assets/setup-guides/msc/image15.webp" width="1129" height="786" alt="Wii Menu running in Dolphin, with the Wii Options button"></figure>
-    <p>Go to Wii Options &gt; Wii Settings &gt; Internet &gt; Connection Settings and create a wired connection (it does not matter if your PC/laptop is on Wi-Fi).</p>
-    <p>The connection test should be successful. Refuse the update if prompted and select to use this connection.</p>
-    <figure class="setup-guide-media"><img loading="lazy" decoding="async" src="/assets/setup-guides/msc/image43.webp" width="1128" height="818" alt="Wii connection settings in Dolphin after a successful connection test"></figure>
-    <p>You can stop the emulation again and launch MARIO STRIKERS CHARGED directly from your Dolphin game list. You can now use Wiimmfi servers on Dolphin!</p>
-    <p class="setup-guide-warning"><img class="setup-guide-warning-icon" src="/assets/text-boxes/ex-mark.png" width="35" height="100" alt="Warning">If you encounter error code 20100, your game file is likely unpatched or needs the latest <a class="cr-link" href="https://wiimmfi.de/patcher/iso" target="_blank" rel="noopener noreferrer">Wiimmfi patch</a> (see Section 5.1).</p>
-    <h4>3.4.2 Use Netplay with Dolphin</h4>
-    <p>If you don't have a NAND backup, or your Wii console has been banned, you can use Netplay to play MARIO STRIKERS CHARGED multiplayer.</p>
+    <h3>3.4 Online Setup: Netplay</h3>
+    <h4>3.4.1 Use Netplay with Dolphin</h4>
+    <p>You can use Netplay to play MARIO STRIKERS CHARGED multiplayer.</p>
     <p>With Netplay, you can play with up to four players and run 2v2 matches.</p>
     <p class="setup-guide-warning"><img class="setup-guide-warning-icon" src="/assets/text-boxes/ex-mark.png" width="35" height="100" alt="Warning">Every player needs the same Dolphin version to connect (see Section 5.1).</p>
     <p>For Netplay to work, click Tools &gt; Start Netplay.</p>
@@ -364,7 +326,6 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
     <p>Is there anything worse than playing online and having to choose your captain's sidekicks every time, or accidentally loading a predefined team?</p>
     <p>Here is the solution:</p>
     <p>Select the sidekicks of your captains offline, start a match against the CPU and leave the match afterwards.</p>
-    <p>Log in via Wiimmfi and this information should remain saved in your Mii profile.</p>
     <h3>4.2 Console Display and Output Settings</h3>
     <h4>4.2.1 Widescreen Settings</h4>
     <p>Always set your Wii's aspect ratio to 16:9, which works best with the camera settings configured above. To do this, follow the steps below:</p>
@@ -612,10 +573,8 @@ B2930002 B106002C
     <h2 id="msc-setup-section-5">5. Troubleshooting and References</h2>
     <h3>5.1 Troubleshooting Quickchecks</h3>
     <ul class="cr-list">
-    <li>Connection fails on Wii DNS method: recheck DNS values in Section 2.2 and rerun the connection test.</li>
-    <li>High delay or unstable matches: apply the connection checklist in Section 2.3.3.</li>
-    <li>Wiimmfi Error 20100 on Dolphin: your game is likely unpatched. Apply the latest Wiimmfi patch and retry.</li>
-    <li>Netplay room issues: confirm all players use the same Dolphin version and verify controller port assignment in Section 3.4.2.</li>
+    <li>High delay or unstable matches: apply the connection checklist in Section 2.2.3.</li>
+    <li>Netplay room issues: confirm all players use the same Dolphin version and verify controller port assignment in Section 3.4.1.</li>
     <li>Cursor does not move in-game: set all required controller slots to Emulated Wii Remote.</li>
     </ul>
     </div>

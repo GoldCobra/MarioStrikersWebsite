@@ -232,14 +232,7 @@
                   #text "Most current players use PAL. Matchmaking between PAL and NTSC is technically impossible because of region lock."
                 </p>
                 <p>
-                  #text "Console and Dolphin Emulator are permitted. Players must be able to play via "
-                  <a class="cr-link" href="https://wiimmfi.de/" target="_blank" rel="noopener noreferrer">
-                    #text "Wiimmfi"
-                  </a>
-                  #text ". Netplay is not feasible due to technical limitations."
-                </p>
-                <p>
-                  #text "As of Dolphin version 2603a or newer, Dolphin natively supports Wiimmfi matchmaking between Dolphin Emulator and console (Wii or Wii U), without additional mods or Cheat Codes."
+                  #text "Console and Dolphin Emulator are permitted. Netplay is not feasible due to technical limitations."
                 </p>
                 <p>
                   #text "Players using emulator must use Dolphin 2603a or newer for official cross-platform play."
