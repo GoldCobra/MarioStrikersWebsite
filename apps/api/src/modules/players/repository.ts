@@ -91,14 +91,12 @@ const PROFILE_PLAYER = sql`
   WHERE p.ID = @playerId;
 `;
 
-// 1: friend codes.
+// 1: the Switch friend code.
 const PROFILE_FRIEND_CODES = sql`
-  SELECT fc.GameType, fc.Region, fc.LineSeq, fc.Label, fc.Code
+  SELECT fc.GameType, fc.LineSeq, fc.Code
   FROM dbo.FriendCodes fc
-  WHERE fc.Player = @playerId
-  ORDER BY CASE WHEN fc.Region = 'SW' OR fc.GameType = 3 THEN 0 ELSE 1 END,
-    CASE fc.Region WHEN 'PAL' THEN 1 WHEN 'NTSC' THEN 2 WHEN 'JPN' THEN 3 WHEN 'KOR' THEN 4 ELSE 9 END,
-    fc.LineSeq;
+  WHERE fc.Player = @playerId AND fc.GameType = 3
+  ORDER BY fc.LineSeq;
 `;
 
 // 2: legacy records and WHR/TST per game; none while the player hides their stats.

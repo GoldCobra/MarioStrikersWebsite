@@ -492,6 +492,20 @@
         "states/profile-discard-*"
       ],
       "reason": "XP (docs/adr/0022, owner 2026-12-09: MY PROFILE shows the level and XP as XXX/XXXX): the MSC area of MY PROFILE ends with two more read-only fields in the existing style, XP Level and XP. The fixture's sample player is an XP tester at level 13 (40/350), so every profile state of the linked player grows by two rows below the MSC fields. The new account (profile-edit-new) and the unlinked state show no XP. Every other pixel and every other page and state is unchanged."
+    },
+    {
+      "screenshots": [
+        "states/player-card-390",
+        "states/player-card-1024",
+        "states/player-card-1440",
+        "states/player-card-title-*",
+        "states/players-popup-*",
+        "states/leaderboard-popup-*",
+        "states/whr-popup-*",
+        "states/profile-*",
+        "pages/privacy-policy-*"
+      ],
+      "reason": "Owner 2026-12-12 (docs/adr/0023): MSC friend codes are no longer kept. The player popup, the Discord card and My Profile show the Switch Friend Code only (on the card its box takes the line); My Profile has no MSC field, no + and no region or platform select; the privacy policy names the Switch friend code only. The profile edit states open the Switch code (before: an MSC code, and the + of a new MSC code). Compared with the release before (4c0e908), exactly these differ: the players, leaderboard and WHR popups, the cards of players with an MSC code, every My Profile state and the privacy policy page; player 3's card (no MSC code) is equal, and clubs-own-club @390 and msbl-striker-clubs @390 differ only inside the small raster icons at the end of a few club rows, which this change does not touch."
     }
   ]
 }

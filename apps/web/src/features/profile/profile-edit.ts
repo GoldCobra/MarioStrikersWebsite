@@ -1,14 +1,13 @@
-// Editing on the profile page itself. A pencil opens one field (the title, the country, the Switch code, an
-// MSC code) for editing without saving it; "+" adds an MSC code (at most three) and "−" removes one while it
-// is open. The title is picked from the member's titles, each shown in its look (colour and glow). A click
-// outside an open field closes it again; what was entered stays in the draft.
+// Editing on the profile page itself. A pencil opens one field (the title, the country, the Switch code) for
+// editing without saving it. The title is picked from the member's titles, each shown in its look (colour and
+// glow). A click outside an open field closes it again; what was entered stays in the draft.
 // Every change is kept in a draft, marked as unsaved, until SAVE sends the whole profile in one request
 // (PUT /api/profile/me/editable) or DISCARD drops it. When the profile was changed elsewhere meanwhile (in
 // Discord), the draft is laid on top of what is saved now, so nothing is overwritten unseen. Every account edits
 // its profile, on the Discord server or not (docs/adr/0017).
 
 import { escapeHtml } from "@ms/shared/html";
-import { LEGACY_MSC_REGIONS, MSC_PLATFORMS, MSC_REGIONS, type FieldError } from "@ms/shared/friend-codes";
+import type { FieldError } from "@ms/shared/friend-codes";
 import { loginPath } from "@ms/shared/site/navigation";
 import { createDropdown, type DropdownOption } from "../../lib/dropdown.ts";
 import { playerTitleHtml, showFlag } from "../players/player-profile-view.ts";
@@ -16,22 +15,16 @@ import { countryLabel, countryOptions, flagImage, NO_COUNTRY_LABEL } from "./cou
 import { bindFriendCodeInput } from "./friend-code-input.ts";
 import {
   COUNTRY_FIELD,
-  MSC_LIST_FIELD,
   SWITCH_FIELD,
   TITLE_FIELD,
-  canAddMscCode,
   changedFields,
   checkDraft,
   createDraft,
   errorsByField,
-  isBlankNewRow,
-  mscField,
-  newMscRow,
   parseStoredDraft,
   rebaseDraft,
   type Blocks,
   type Draft,
-  type DraftMsc,
   type EditableProfile,
   type FieldErrors,
   type SavedProfile,
@@ -55,7 +48,6 @@ const MESSAGES = {
   checkAgain: "Your changes are kept on top of it. Check them and save again.",
   conflict: "Also changed elsewhere meanwhile. Check it and save again.",
   draftRestored: "Your unsaved changes from before the login are back. Check them and save.",
-  missingPlatform: "Select the platform.",
   unsaved: "Unsaved changes",
   saving: "Saving…",
   confirmDiscard: "Discard all unsaved changes?",
@@ -71,15 +63,10 @@ const icon = (paths: string): string =>
 
 const ICONS = {
   pencil: icon('<path d="M11.4 1.6 14.4 4.6 5.3 13.7 1.6 14.4 2.3 10.7Z" fill="currentColor"/>'),
-  minus: icon('<rect x="2.5" y="7" width="11" height="2" fill="currentColor"/>'),
-  plus: icon('<path d="M7 2.5h2V7h4.5v2H9v4.5H7V9H2.5V7H7Z" fill="currentColor"/>'),
   cross: icon(
     '<path d="M3.9 2.5 8 6.6l4.1-4.1 1.4 1.4L9.4 8l4.1 4.1-1.4 1.4L8 9.4l-4.1 4.1-1.4-1.4L6.6 8 2.5 3.9Z" fill="currentColor"/>',
   ),
 } as const;
-
-/** MSC regions as the code lines name them ("NTSC-U (Wii): …"). */
-const REGION_NAMES: Readonly<Record<string, string>> = { PAL: "PAL", NTSC: "NTSC-U", ...LEGACY_MSC_REGIONS };
 
 interface ErrorBody {
   readonly code?: string;
@@ -100,7 +87,6 @@ function savedOf(profile: EditableProfile): SavedProfile {
     title: profile.title,
     country: profile.country,
     switch_code: profile.switch_code,
-    msc_codes: profile.msc_codes,
   };
 }
 
@@ -131,17 +117,6 @@ function titleOptions(titles: EditableProfile["titles"], shame: EditableProfile[
   ];
 }
 
-function options(entries: readonly { value: string; label: string }[], selected: string, placeholder: string): string {
-  const known = entries.some((entry) => entry.value === selected);
-  return [
-    `<option value=""${selected === "" || !known ? " selected" : ""}>${escapeHtml(placeholder)}</option>`,
-    ...entries.map(
-      (entry) =>
-        `<option value="${escapeHtml(entry.value)}"${entry.value === selected ? " selected" : ""}>${escapeHtml(entry.label)}</option>`,
-    ),
-  ].join("");
-}
-
 function digitFields(label: string, blocks: Blocks, describedBy: string): string {
   const field = (index: number): string =>
     `<input class="profile-edit-digits" type="text" inputmode="numeric" autocomplete="off" maxlength="4" spellcheck="false" enterkeyhint="${index === 2 ? "done" : "next"}" value="${escapeHtml(blocks[index] ?? "")}" aria-label="${escapeHtml(label)}, digits ${String(index * 4 + 1)} to ${String(index * 4 + 4)}" aria-describedby="${escapeHtml(describedBy)}">`;
@@ -157,17 +132,11 @@ function rowActions(html: string): string {
   return `<span class="profile-row-actions">${html}</span>`;
 }
 
-/** "PAL (Wii):" in front of an MSC code, as the popup shows it. */
-function mscPrefix(row: Pick<DraftMsc, "region" | "platform">): string {
-  const region = Object.hasOwn(REGION_NAMES, row.region) ? (REGION_NAMES[row.region] ?? row.region) : row.region;
-  return `${region || "MSC"}${row.platform ? ` (${row.platform})` : ""}:`;
-}
-
 function blocksCode(blocks: Blocks): string {
   return blocks.every((block) => block.length === 4) ? blocks.join("-") : blocks.filter(Boolean).join("-");
 }
 
-/** Id-safe text of a field key ("msc:saved:1234-…" → "msc-saved-1234-…"). */
+/** Id-safe text of a field key ("switch" → "profile-field-switch"). */
 function fieldId(field: string): string {
   return `profile-field-${field.replace(/[^a-z0-9-]/gi, "-")}`;
 }
@@ -350,65 +319,6 @@ export function createProfileEditor({ root, profile: initial, reload }: ProfileE
     );
   }
 
-  function mscEditRow(row: DraftMsc): string {
-    const field = mscField(row);
-    const regions: { value: string; label: string }[] = MSC_REGIONS.map((region) => ({ ...region }));
-    // An older NTSC-J/K code keeps its region; no new code gets one.
-    const legacy = Object.hasOwn(LEGACY_MSC_REGIONS, row.region) ? LEGACY_MSC_REGIONS[row.region] : undefined;
-    if (legacy) regions.push({ value: row.region, label: `${legacy} (no new codes)` });
-    const platforms = MSC_PLATFORMS.map((platform) => ({ value: platform, label: platform }));
-    const described = `${fieldId(field)}-error`;
-    return editRow(
-      field,
-      "msc",
-      [
-        `<select class="profile-edit-select" data-field="region" aria-label="MSC friend code, region" aria-describedby="${described}">${options(regions, row.region, "Region")}</select>`,
-        `<select class="profile-edit-select" data-field="platform" aria-label="MSC friend code, platform" aria-describedby="${described}">${options(platforms, row.platform, "Platform")}</select>`,
-        '<span class="profile-edit-code" role="group" aria-label="MSC friend code">',
-        digitFields("MSC friend code", row.blocks, described),
-        "</span>",
-        rowActions(
-          iconButton(
-            `data-edit-action="remove" data-key="${escapeHtml(row.key)}"`,
-            row.original ? `Remove MSC friend code ${row.original}` : "Remove this MSC friend code",
-            ICONS.minus,
-          ),
-        ),
-      ].join(""),
-    );
-  }
-
-  function mscViewRow(row: DraftMsc): string {
-    const code = blocksCode(row.blocks);
-    const html = viewRow(
-      mscField(row),
-      `<span class="player-popup-code-prefix">${escapeHtml(mscPrefix(row))}</span><span class="player-popup-code-value">${escapeHtml(code)}</span>`,
-      pencil(mscField(row), `Change MSC friend code ${mscPrefix(row)} ${code}`),
-    );
-    // An older code saved without a platform asks for one.
-    return row.platform ? html : `${html}<p class="profile-row-hint">${MESSAGES.missingPlatform}</p>`;
-  }
-
-  function renderMsc(): void {
-    const mount = list("fc-msc");
-    if (!mount) return;
-    showSection(mount);
-    const section = mount.closest<HTMLElement>(".player-popup-section");
-    section?.querySelector(":scope > .profile-section-actions")?.remove();
-    if (section && canAddMscCode(draft)) {
-      section.insertAdjacentHTML(
-        "afterbegin",
-        `<span class="profile-section-actions">${iconButton('data-edit-action="add"', "Add an MSC friend code", ICONS.plus)}</span>`,
-      );
-    }
-    const rows = draft.msc.map((row) => (openFields.has(mscField(row)) ? mscEditRow(row) : mscViewRow(row)));
-    mount.innerHTML =
-      (rows.length
-        ? rows.join("")
-        : '<div class="player-popup-code-row profile-code-missing"><span class="player-popup-code-value">No code saved</span></div>') +
-      errorHtml(MSC_LIST_FIELD);
-  }
-
   function bindDigitFields(): void {
     for (const row of Array.from(root.querySelectorAll<HTMLElement>("[data-edit-row]"))) {
       const fields = Array.from(row.querySelectorAll<HTMLInputElement>(".profile-edit-digits"));
@@ -424,10 +334,6 @@ export function createProfileEditor({ root, profile: initial, reload }: ProfileE
       });
       const invalid = errors.has(field);
       for (const input of fields) input.toggleAttribute("aria-invalid", invalid);
-    }
-    for (const select of Array.from(root.querySelectorAll<HTMLSelectElement>("[data-edit-row] select"))) {
-      const field = select.closest<HTMLElement>("[data-edit-row]")?.dataset.fieldRow ?? "";
-      select.toggleAttribute("aria-invalid", errors.has(field));
     }
   }
 
@@ -463,8 +369,6 @@ export function createProfileEditor({ root, profile: initial, reload }: ProfileE
       const note = row.querySelector<HTMLElement>(":scope > [data-unsaved-note]");
       if (note) note.hidden = !unsaved;
     }
-    const mscTitle = list("fc-msc")?.closest(".player-popup-section")?.querySelector(".player-popup-section-title");
-    mscTitle?.classList.toggle("is-unsaved", changed.has(MSC_LIST_FIELD));
     renderBar();
   }
 
@@ -473,7 +377,6 @@ export function createProfileEditor({ root, profile: initial, reload }: ProfileE
     renderCountry();
     renderTitle();
     renderSwitch();
-    renderMsc();
     bindDigitFields();
     renderHeaderFlag();
     refresh();
@@ -508,10 +411,6 @@ export function createProfileEditor({ root, profile: initial, reload }: ProfileE
       errors.has(row.dataset.fieldRow ?? ""),
     );
     if (first) focusField(first.dataset.fieldRow ?? "");
-    else
-      root
-        .querySelector<HTMLElement>(`#${CSS.escape(`${fieldId(MSC_LIST_FIELD)}-error`)}`)
-        ?.scrollIntoView({ block: "nearest" });
   }
 
   // -------------------------------------------------------------------------------------------------
@@ -524,20 +423,7 @@ export function createProfileEditor({ root, profile: initial, reload }: ProfileE
       (input) => input.value,
     );
     const blocks: Blocks = [digits[0] ?? "", digits[1] ?? "", digits[2] ?? ""];
-    if (field === SWITCH_FIELD) {
-      draft = { ...draft, switchBlocks: blocks };
-    } else if (field.startsWith("msc:")) {
-      const value = (name: string): string =>
-        row.querySelector<HTMLSelectElement>(`[data-field="${name}"]`)?.value ?? "";
-      draft = {
-        ...draft,
-        msc: draft.msc.map((entry) =>
-          mscField(entry) === field
-            ? { ...entry, region: value("region"), platform: value("platform"), blocks }
-            : entry,
-        ),
-      };
-    }
+    if (field === SWITCH_FIELD) draft = { ...draft, switchBlocks: blocks };
     clearError(field);
     refresh();
   }
@@ -556,52 +442,10 @@ export function createProfileEditor({ root, profile: initial, reload }: ProfileE
     if (field === TITLE_FIELD) draft = { ...draft, title: saved.title };
     else if (field === COUNTRY_FIELD) draft = { ...draft, country: saved.country };
     else if (field === SWITCH_FIELD) draft = { ...draft, switchBlocks: saved.switchBlocks };
-    else {
-      const row = draft.msc.find((entry) => mscField(entry) === field);
-      const savedRow = saved.msc.find((entry) => row?.original !== null && entry.original === row?.original);
-      draft = {
-        ...draft,
-        msc: savedRow
-          ? draft.msc.map((entry) => (mscField(entry) === field ? { ...savedRow, key: entry.key } : entry))
-          : draft.msc.filter((entry) => mscField(entry) !== field),
-      };
-      if (!savedRow) {
-        openFields.delete(field);
-        clearError(field);
-        render();
-        root.querySelector<HTMLElement>("[data-edit-action='add']")?.focus();
-        return;
-      }
-    }
     openFields.delete(field);
     clearError(field);
     render();
     focusField(field);
-  }
-
-  function addRow(): void {
-    if (saving || !canAddMscCode(draft)) return;
-    confirming = false;
-    const row = newMscRow(draft);
-    draft = { ...draft, msc: [...draft.msc, row] };
-    openFields.add(mscField(row));
-    render();
-    focusField(mscField(row));
-  }
-
-  function removeRow(key: string): void {
-    if (saving) return;
-    const index = draft.msc.findIndex((row) => row.key === key);
-    if (index < 0) return;
-    const field = mscField({ key });
-    draft = { ...draft, msc: draft.msc.filter((row) => row.key !== key) };
-    openFields.delete(field);
-    clearError(field);
-    clearError(MSC_LIST_FIELD);
-    render();
-    const next = draft.msc[index] ?? draft.msc[index - 1];
-    if (next) focusField(mscField(next));
-    else root.querySelector<HTMLElement>("[data-edit-action='add']")?.focus();
   }
 
   function resetTo(next: EditableProfile): void {
@@ -645,10 +489,7 @@ export function createProfileEditor({ root, profile: initial, reload }: ProfileE
   /** Opens the fields that have errors, so their messages can show. */
   function openErrorFields(): void {
     for (const field of errors.keys()) {
-      const isField = [TITLE_FIELD, COUNTRY_FIELD, SWITCH_FIELD].includes(field);
-      if (isField || draft.msc.some((row) => mscField(row) === field)) {
-        openFields.add(field);
-      }
+      if ([TITLE_FIELD, COUNTRY_FIELD, SWITCH_FIELD].includes(field)) openFields.add(field);
     }
   }
 
@@ -706,7 +547,7 @@ export function createProfileEditor({ root, profile: initial, reload }: ProfileE
         return;
       }
       if (body.fields?.length) {
-        errors = errorsByField(body.fields, checked.rowKeys);
+        errors = errorsByField(body.fields);
         openErrorFields();
         saving = false;
         render();
@@ -735,12 +576,11 @@ export function createProfileEditor({ root, profile: initial, reload }: ProfileE
   // -------------------------------------------------------------------------------------------------
   // Events
 
-  // A click outside an open field closes it: anywhere but its line, whose selects, digit fields, country
-  // list, "×" and "−" belong to it. The draft keeps what was entered, marked unsaved; nothing is saved or
-  // reverted, and a code line added with "+" and left empty goes. Seen in the capture phase, before the
-  // card's own handler; the lines are drawn anew only once the click has passed (in the bubble phase, or
-  // right after it if something stopped it on the way), so it still reaches a pencil, "+", SAVE or
-  // DISCARD, and only when the click drew nothing itself.
+  // A click outside an open field closes it: anywhere but its line, whose digit fields, lists and "×" belong
+  // to it. The draft keeps what was entered, marked unsaved; nothing is saved or reverted. Seen in the
+  // capture phase, before the card's own handler; the lines are drawn anew only once the click has passed
+  // (in the bubble phase, or right after it if something stopped it on the way), so it still reaches a
+  // pencil, SAVE or DISCARD, and only when the click drew nothing itself.
   let closedAt: number | null = null;
   function closeFieldsOutside(event: MouseEvent): void {
     if (!root.isConnected) {
@@ -755,7 +595,6 @@ export function createProfileEditor({ root, profile: initial, reload }: ProfileE
     );
     if (!closing.length) return;
     for (const field of closing) openFields.delete(field);
-    draft = { ...draft, msc: draft.msc.filter((row) => !(closing.includes(mscField(row)) && isBlankNewRow(row))) };
     closedAt = renders;
     window.setTimeout(drawClosedFields, 0);
   }
@@ -796,12 +635,6 @@ export function createProfileEditor({ root, profile: initial, reload }: ProfileE
       case "discard-confirm":
         discard();
         break;
-      case "add":
-        addRow();
-        break;
-      case "remove":
-        removeRow(trigger.dataset.key ?? "");
-        break;
       case "clear": {
         const row = trigger.closest<HTMLElement>("[data-edit-row]");
         const fields = Array.from(row?.querySelectorAll<HTMLInputElement>(".profile-edit-digits") ?? []);
@@ -811,10 +644,6 @@ export function createProfileEditor({ root, profile: initial, reload }: ProfileE
         break;
       }
     }
-  });
-  root.addEventListener("change", (event) => {
-    const row = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-edit-row]") : null;
-    if (row && event.target instanceof HTMLSelectElement) readRow(row);
   });
   root.addEventListener("keydown", (event) => {
     const target = event.target instanceof Element ? event.target : null;
@@ -849,7 +678,7 @@ export function createProfileEditor({ root, profile: initial, reload }: ProfileE
     if (stored) {
       const rebased = rebaseDraft(stored.draft, stored.base, base, nameOf, titleNameOf);
       draft = rebased.draft;
-      for (const field of changedFields(draft, base)) if (field !== MSC_LIST_FIELD) openFields.add(field);
+      for (const field of changedFields(draft, base)) openFields.add(field);
       restored = dirty();
     }
   } catch {

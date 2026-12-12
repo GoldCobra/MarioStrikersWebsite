@@ -235,21 +235,13 @@ body.player-popup-open {
   color: rgba(255, 255, 255, 0.75);
 }
 
-.player-popup-code-prefix {
-  flex: 0 0 auto;
-  color: #f4f4f4;
-}
-
-/* One line of a field's text (a code and its prefix, the country, a title; the dropdown's field and options):
+/* One line of a field's text (a code, the country, a title; the dropdown's field and options):
    trimmed to its capitals (text-box), so the box's flex centring centres the letters themselves, whatever
    the face's ascent and descent and with or without a flag, ball or pencil beside them (a browser without
    text-box centres the line box, a pixel higher with this face). A long value ends in an ellipsis; it is
    never cut at its top or bottom, and a glow keeps its room at both ends (--field-glow-room). */
-:is(.player-popup-code-prefix, .player-popup-code-value, .dropdown-text) {
-  text-box: trim-both cap alphabetic;
-}
-
 :is(.player-popup-code-value, .dropdown-text) {
+  text-box: trim-both cap alphabetic;
   min-width: 0;
   margin-inline: calc(-1 * var(--field-glow-room));
   padding-inline: var(--field-glow-room);
@@ -403,9 +395,8 @@ body.player-popup-open {
    close button the MSL logo moves to the header's edge.
    Discord shows an image in a message at most 550 x 350px and shrinks a larger one, which blurs it.
    So the card is 550px wide and as tall as its content, at most 350px (player-card.ts sets the whole-
-   pixel height and scales a taller card down), with tighter spacing than the popup; the two friend
-   code lists sit side by side where both fit, and the singles and doubles rating cards run on in one
-   grid. */
+   pixel height and scales a taller card down), with tighter spacing than the popup; the singles and
+   doubles rating cards run on in one grid. */
 .player-popup.is-card :is(.player-popup-close, [data-slot="results-section"]),
 .player-popup.is-card
   .player-popup-section:has(> .player-popup-season-awards-details, > .player-popup-accolades-details) {
@@ -453,7 +444,7 @@ body.player-popup-open {
   margin-top: 0.55rem;
 }
 
-/* A friend code list is as wide as its longest code; one that does not fit beside the other wraps. */
+/* A section fills its line. */
 .player-popup.is-card .player-popup-section {
   flex: 1 1 auto;
   margin-top: 0.55rem;

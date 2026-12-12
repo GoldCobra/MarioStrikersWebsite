@@ -66,6 +66,13 @@ function withRechargedPlatform(value: unknown): unknown {
   return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, withRechargedPlatform(entry)]));
 }
 
+// 2026-12-12 (docs/adr/0023): MSC friend codes are no longer kept; a profile's friend_codes holds the Switch code only.
+function withoutMscFriendCodes(profile: unknown): unknown {
+  const codes = (profile as { friend_codes?: unknown } | null)?.friend_codes;
+  if (!codes || typeof codes !== "object") return profile;
+  return { ...(profile as Record<string, unknown>), friend_codes: { switch: (codes as { switch?: unknown }).switch } };
+}
+
 function withoutPlayerTitle(profile: unknown): unknown {
   const player = (profile as { player?: unknown } | null)?.player;
   if (!player || typeof player !== "object") return profile;
@@ -117,6 +124,10 @@ export function normalizeContract(record: ContractRecord): ContractRecord {
     body = { ...body, profile: withoutPlayerTitle(body.profile) };
   }
   if (PLAYER_PROFILE_PATH.test(record.path) || record.path === "/api/profile/me") body = withRechargedPlatform(body);
+  if (PLAYER_PROFILE_PATH.test(record.path)) body = withoutMscFriendCodes(body);
+  if (record.path === "/api/profile/me" && body && typeof body === "object" && "profile" in body) {
+    body = { ...body, profile: withoutMscFriendCodes(body.profile) };
+  }
   if (record.path === AUTH_ME_PATH && body && typeof body === "object") {
     const rest = { ...(body as Record<string, unknown>) };
     delete rest.login_available;

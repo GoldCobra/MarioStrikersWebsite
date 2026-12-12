@@ -51,7 +51,6 @@ interface FriendCodeRecord extends Row {
   GameType: number;
   Region: string;
   LineSeq: number;
-  Label: string;
   Code: string;
 }
 
@@ -101,9 +100,9 @@ async function fetchCountries(db: Queries): Promise<CountryOption[]> {
 }
 
 /**
- * The profile batch. With `lock` (a save), the player, the codes, the selected title and a title of shame stay under
- * update locks until the transaction ends, so nothing changes them between the decision and the writes. With `taken`,
- * it also reads which of these codes other players have in the same game.
+ * The profile batch. With `lock` (a save), the player, the Switch code, the selected title and a title of shame stay
+ * under update locks until the transaction ends, so nothing changes them between the decision and the writes. With
+ * `taken`, it also reads which of these codes other players have in the same game.
  */
 function profileStatement(playerId: number, lock: boolean, taken: readonly CodeKey[]): Statement {
   const hint = lock ? sql` WITH (UPDLOCK, HOLDLOCK)` : sql``;
@@ -117,10 +116,10 @@ function profileStatement(playerId: number, lock: boolean, taken: readonly CodeK
   return sql`
     DECLARE @playerId INT = ${playerId};
     SELECT p.Country AS country FROM dbo.Player p${hint} WHERE p.ID = @playerId;
-    SELECT fc.GameType, fc.Region, fc.LineSeq, fc.Label, fc.Code
+    SELECT fc.GameType, fc.Region, fc.LineSeq, fc.Code
     FROM dbo.FriendCodes fc${hint}
-    WHERE fc.Player = @playerId
-    ORDER BY fc.GameType, fc.Region, fc.LineSeq;
+    WHERE fc.Player = @playerId AND fc.GameType = 3
+    ORDER BY fc.LineSeq;
     SELECT a.TitleId FROM dbo.PlayerActiveTitle a${hint} WHERE a.PlayerId = @playerId;
     SELECT u.TitleId FROM dbo.PlayerTitleUnlock u WHERE u.PlayerId = @playerId;
     SELECT x.TitleId FROM dbo.PlayerTitleTestUnlock x WHERE x.PlayerId = @playerId;
@@ -155,7 +154,6 @@ async function fetchProfile(
         gameType: row.GameType,
         region: normalizeText(row.Region),
         lineSeq: row.LineSeq,
-        label: normalizeText(row.Label),
         code: normalizeText(row.Code),
       })),
       title: shame?.title.code ?? selected?.code ?? "",
@@ -190,15 +188,12 @@ function planStatement(
   for (const row of plan.deletes) {
     statements.push(sql`DELETE FROM dbo.FriendCodes WHERE ${key(row)};`);
   }
-  for (const { row, label, lineSeq } of plan.updates) {
-    statements.push(
-      sql`UPDATE dbo.FriendCodes SET Label = ${t.nvarchar(label, 50)}, LineSeq = ${lineSeq} WHERE ${key(row)};`,
-    );
+  for (const { row, lineSeq } of plan.updates) {
+    statements.push(sql`UPDATE dbo.FriendCodes SET LineSeq = ${lineSeq} WHERE ${key(row)};`);
   }
   for (const row of plan.inserts) {
-    statements.push(sql`INSERT INTO dbo.FriendCodes (Player, GameType, LineSeq, Region, Label, Code)
-      VALUES (@playerId, ${row.gameType}, ${row.lineSeq}, ${t.nvarchar(row.region, 4)}, ${t.nvarchar(row.label, 50)},
-        ${t.nvarchar(row.code, 17)});`);
+    statements.push(sql`INSERT INTO dbo.FriendCodes (Player, GameType, LineSeq, Region, Code)
+      VALUES (@playerId, ${row.gameType}, ${row.lineSeq}, ${t.nvarchar(row.region, 4)}, ${t.nvarchar(row.code, 17)});`);
   }
   // A title of "" only removes the selected one; with `recharged`, the Recharged one goes the same way.
   if (plan.title !== null) {

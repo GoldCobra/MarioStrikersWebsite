@@ -65,7 +65,6 @@ export function toEditableResponse(profile: EditableProfile): Record<string, unk
     },
     country: profile.country,
     switch_code: profile.switchCode,
-    msc_codes: profile.mscCodes.map((entry) => ({ region: entry.region, platform: entry.platform, code: entry.code })),
     countries: profile.countries.map((country) => ({ code: country.code, name: country.name })),
     title: profile.title,
     titles: profile.titles.map((title) => ({

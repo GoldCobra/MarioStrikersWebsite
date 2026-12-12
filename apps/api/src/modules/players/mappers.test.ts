@@ -533,41 +533,9 @@ test("profile batch recordsets map to the existing profile DTO shape", () => {
       },
     ],
     [
-      {
-        GameType: 3,
-        Region: "",
-        LineSeq: 1,
-        Label: "Switch",
-        Code: "SW-0333-7404-4529",
-      },
-      {
-        GameType: 1,
-        Region: "KOR",
-        LineSeq: 1,
-        Label: "Korea",
-        Code: "3141 3518 9838",
-      },
-      {
-        GameType: 1,
-        Region: "PAL",
-        LineSeq: 1,
-        Label: "Recharged",
-        Code: "4859-3388-1672",
-      },
-      {
-        GameType: 1,
-        Region: "JPN",
-        LineSeq: 1,
-        Label: "Japan",
-        Code: "056834577367",
-      },
-      {
-        GameType: 1,
-        Region: "NTSC",
-        LineSeq: 1,
-        Label: "USA",
-        Code: "3274-1757-7014",
-      },
+      { GameType: 3, LineSeq: 1, Code: "SW-0333-7404-4529" },
+      // An MSC row (no longer kept, docs/adr/0023) is left out.
+      { GameType: 1, LineSeq: 1, Code: "4859-3388-1672" },
     ],
     [
       {
@@ -611,14 +579,7 @@ test("profile batch recordsets map to the existing profile DTO shape", () => {
 
   assert.equal(profile?.player.id, 223);
   assert.equal(profile.player.results_url, "https://start.gg/user/goldcobra/results");
-  assert.deepEqual(profile.friend_codes.switch, ["SW-0333-7404-4529"]);
-  assert.deepEqual(profile.friend_codes.msc, [
-    "PAL (Recharged): 4859-3388-1672",
-    "NTSC-U (USA): 3274-1757-7014",
-    "NTSC-J (Japan): 0568-3457-7367",
-    "NTSC-K (Korea): 3141-3518-9838",
-  ]);
-  assert.deepEqual(profile.friend_codes.msc_pal, ["PAL (Recharged): 4859-3388-1672"]);
+  assert.deepEqual(profile.friend_codes, { switch: ["SW-0333-7404-4529"] });
   assert.equal(profile.ratings.msbl.rating, 703);
   assert.equal(profile.ratings.msbl.sets, "6-0");
   assert.equal(profile.ratings.msbl.whr, 2112);
