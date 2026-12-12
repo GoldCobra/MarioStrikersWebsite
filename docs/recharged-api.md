@@ -503,6 +503,37 @@ A stored report, as `POST /matches` answers it (without `created`):
 
 ## XP
 
+**In short, for the Recharged team.**
+
+What mariostrikers.gg provides:
+
+- XP computed and stored by us from the RANKED reports you send; nothing to
+  compute or store on your side.
+- `xp` in the login answer (`POST /players`), `xp.player1` / `xp.player2`
+  beside `standings` in `POST /matches` and `GET /matches/{match_id}`, and the
+  player's XP now in `GET /players/{discord_id}/xp`.
+- A switch GoldCobra controls: off, test (testers only) or on. `null` means no
+  XP for that player.
+
+What you build:
+
+1. Show XP only to the player it belongs to:
+   - "XP LEVEL" and `xp_in_level/xp_for_level`;
+   - after a match, `+gained XP`, and LEVEL UP when `level_after > level_before`;
+   - nothing when `xp` is `null`, and never in lobbies or for opponents.
+2. Give `xp.player1` only to player 1 and `xp.player2` only to player 2; never
+   forward `xp` as a whole (`standings` stays public).
+3. Send `goals` (always), `forfeit`, `duration_seconds` and `ruleset` in every
+   report ([POST /matches](#post-matches)).
+4. Keep each player's `xp` from the login and from every match answer.
+   - For `pending`, read `GET /matches/{match_id}` once after about a minute.
+   - Refresh with `GET /players/{discord_id}/xp` when the profile opens or after
+     `xp_day_ends_at`.
+5. Test in test mode with your tester accounts (tell GoldCobra which). After
+   the go-live, everyone restarts at level 1.
+
+The details follow.
+
 Each player earns XP for every RANKED match and climbs their own XP level, from
 1 to 9999 ([ADR 0022](adr/0022-xp-for-ranked-matches.md)). The level is
 **private**: show each player only their own, never to opponents, in lobbies or
