@@ -677,15 +677,7 @@ export function createFixtureDataSource(options: FixtureOptions = {}): DataSourc
       },
       friend_codes: editedProfiles.has(player.player_id)
         ? editedFriendCodes(player.player_id)
-        : {
-            switch: index % 5 === 4 ? [] : [fakeFriendCode(createRandom(player.player_id), "SW")],
-            msc: index % 3 === 2 ? [] : [`PAL (Wii): ${fakeFriendCode(createRandom(player.player_id + 100))}`],
-            msc_pal: index % 3 === 2 ? [] : [`PAL (Wii): ${fakeFriendCode(createRandom(player.player_id + 100))}`],
-            msc_ntsc:
-              index % 4 === 1 ? [`NTSC (Recharged): ${fakeFriendCode(createRandom(player.player_id + 200))}`] : [],
-            msc_kor: [],
-            msc_jpn: [],
-          },
+        : { switch: index % 5 === 4 ? [] : [fakeFriendCode(createRandom(player.player_id), "SW")] },
       season_awards: seasonAwards,
       accolades,
       ratings: {
@@ -858,13 +850,8 @@ export function createFixtureDataSource(options: FixtureOptions = {}): DataSourc
     const player = findPlayer(playerId);
     if (!player) return null;
     const index = playerId - 1;
-    const codes: StoredFriendCode[] = [];
-    const code = (seed: number): string => fakeFriendCode(createRandom(seed));
-    if (index % 5 !== 4) codes.push({ gameType: 3, region: "SW", lineSeq: 1, label: "", code: code(playerId) });
-    if (index % 3 !== 2)
-      codes.push({ gameType: 1, region: "PAL", lineSeq: 1, label: "Wii", code: code(playerId + 100) });
-    if (index % 4 === 1)
-      codes.push({ gameType: 1, region: "NTSC", lineSeq: 1, label: "Recharged", code: code(playerId + 200) });
+    const codes: StoredFriendCode[] =
+      index % 5 === 4 ? [] : [{ gameType: 3, region: "SW", lineSeq: 1, code: fakeFriendCode(createRandom(playerId)) }];
     return {
       playerId,
       country: player.country,
@@ -880,23 +867,11 @@ export function createFixtureDataSource(options: FixtureOptions = {}): DataSourc
     return edited ? normalizeCountryCode(edited.country) : country;
   }
 
-  // Edited friend codes as the profile shows them (players/mappers.ts loads database code, which fixture
-  // mode never does, so the lines are built here like the fixture's own).
+  // An edited Switch code as the profile shows it (players/mappers.ts loads database code, which fixture
+  // mode never does, so the line is built here like the fixture's own).
   function editedFriendCodes(playerId: number): PlayerProfile["friend_codes"] {
     const codes = [...(editedProfiles.get(playerId)?.codes ?? [])].sort((a, b) => a.lineSeq - b.lineSeq);
-    const regionLabels: Readonly<Record<string, string>> = { PAL: "PAL", NTSC: "NTSC-U", JPN: "NTSC-J", KOR: "NTSC-K" };
-    const msc = (region: string): string[] =>
-      codes
-        .filter((row) => row.gameType === 1 && row.region === region)
-        .map((row) => `${regionLabels[region] ?? region}${row.label ? ` (${row.label})` : ""}: ${row.code}`);
-    return {
-      switch: codes.filter((row) => row.gameType === 3).map((row) => `SW-${row.code}`),
-      msc: [...msc("PAL"), ...msc("NTSC"), ...msc("JPN"), ...msc("KOR")],
-      msc_pal: msc("PAL"),
-      msc_ntsc: msc("NTSC"),
-      msc_kor: msc("KOR"),
-      msc_jpn: msc("JPN"),
-    };
+    return { switch: codes.filter((row) => row.gameType === 3).map((row) => `SW-${row.code}`) };
   }
 
   // dbo.EnsurePlayer in memory (docs/adr/0017): finds the profile of a Discord id or creates it (a blank name becomes

@@ -13,8 +13,6 @@ import {
   gameBallIconUrl,
   hasDisplayText,
   isWorldChampion,
-  mscFriendCodeLines,
-  parseCodeLine,
   switchFriendCodeLines,
   titleGameBall,
   titleLookClass,
@@ -39,11 +37,10 @@ function renderCodeLines(view: TemplateView, listKey: string, values: readonly u
   }
   setSectionHidden(mount, false);
   mount.innerHTML = rows
-    .map((line) => {
-      const { prefix, code } = parseCodeLine(line);
-      const prefixHtml = prefix ? `<span class="player-popup-code-prefix">${escapeHtml(prefix)}</span>` : "";
-      return `<div class="player-popup-code-row">${prefixHtml}<span class="player-popup-code-value">${escapeHtml(code)}</span></div>`;
-    })
+    .map(
+      (line) =>
+        `<div class="player-popup-code-row"><span class="player-popup-code-value">${escapeHtml(toText(line).trim())}</span></div>`,
+    )
     .join("");
 }
 
@@ -212,7 +209,6 @@ export function renderPlayerProfile(view: TemplateView, profile: PlayerProfile):
   renderPlayerTitle(view, player);
   renderWorldChampion(view, isWorldChampion(profile.accolades));
   renderCodeLines(view, "fc-switch", switchFriendCodeLines(friendCodes));
-  renderCodeLines(view, "fc-msc", mscFriendCodeLines(friendCodes));
   renderResultsLink(view, toText(player.results_url).trim());
   renderDetailsList(
     view,

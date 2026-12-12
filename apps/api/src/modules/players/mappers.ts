@@ -30,13 +30,9 @@ const GOLD_MEDAL = "🥇";
 // without the MSL prefix, so matching on the name is unambiguous.
 const MSL_WORLD_CHAMPIONSHIP = /^MSL\b.*\bWorld Championship\b/i;
 
+/** The player's Switch friend code, "SW-1234-5678-9012" (MSC codes are no longer kept, docs/adr/0023). */
 export interface FriendCodes {
   switch: string[];
-  msc: string[];
-  msc_pal: string[];
-  msc_ntsc: string[];
-  msc_kor: string[];
-  msc_jpn: string[];
 }
 
 export interface SeasonRewardLevelDto {
@@ -147,78 +143,22 @@ function normalizeAccoladeMedal(value: unknown): string {
   return "•";
 }
 
-type FriendCodeBucket = "switch" | "msc_pal" | "msc_ntsc" | "msc_kor" | "msc_jpn" | "";
-
-function resolveFriendCodeBucket(gameTypeValue: unknown, regionValue: unknown): FriendCodeBucket {
-  const gameType = Number(gameTypeValue);
-  const region = normalizeText(regionValue).toUpperCase();
-  if (gameType === 3) return "switch";
-  if (gameType === 1) {
-    if (region === "PAL") return "msc_pal";
-    if (region === "NTSC") return "msc_ntsc";
-    if (region === "KOR") return "msc_kor";
-    if (region === "JPN") return "msc_jpn";
-  }
-  return "";
-}
-
-function getMscRegionLabel(regionValue: unknown): string {
-  const region = normalizeText(regionValue).toUpperCase();
-  if (region === "NTSC") return "NTSC-U";
-  if (region === "JPN") return "NTSC-J";
-  if (region === "KOR") return "NTSC-K";
-  return region || "MSC";
-}
-
-function formatTwelveDigitFriendCode(value: unknown): string {
+function formatSwitchFriendCode(value: unknown): string {
   const raw = normalizeText(value);
   const digits = raw.replace(/^SW[\s-]*/i, "").replace(/\D/g, "");
-  return digits.length === 12 ? `${digits.slice(0, 4)}-${digits.slice(4, 8)}-${digits.slice(8, 12)}` : raw;
-}
-
-function formatFriendCodeValue(bucket: FriendCodeBucket, codeValue: unknown): string {
-  const code = formatTwelveDigitFriendCode(codeValue);
-  if (!code) return "";
-  if (bucket !== "switch" || /^SW-/i.test(code)) return code;
+  const code = digits.length === 12 ? `${digits.slice(0, 4)}-${digits.slice(4, 8)}-${digits.slice(8, 12)}` : raw;
+  if (!code || /^SW-/i.test(code)) return code;
   return "SW-" + code;
 }
 
-const FRIEND_CODE_REGION_ORDER: Readonly<Record<string, number>> = { PAL: 1, NTSC: 2, JPN: 3, KOR: 4 };
-
-function getFriendCodeSortRank(row: Row): number[] {
-  const bucket = resolveFriendCodeBucket(row.GameType, row.Region);
-  const region = normalizeText(row.Region).toUpperCase();
-  const regionOrder = Object.hasOwn(FRIEND_CODE_REGION_ORDER, region) ? (FRIEND_CODE_REGION_ORDER[region] ?? 9) : 9;
-  return [bucket === "switch" ? 0 : 1, bucket === "switch" ? 0 : regionOrder, toPositiveIntId(row.LineSeq) ?? 9999];
-}
-
-function compareFriendCodeRows(a: Row, b: Row): number {
-  const left = getFriendCodeSortRank(a);
-  const right = getFriendCodeSortRank(b);
-  for (let index = 0; index < left.length; index += 1) {
-    const difference = (left[index] ?? 0) - (right[index] ?? 0);
-    if (difference !== 0) return difference;
-  }
-  return 0;
-}
-
+/** The Switch codes (GameType 3) in their LineSeq order; any other row is left out. */
 export function buildFriendCodes(rows: readonly Row[]): FriendCodes {
-  const grouped: FriendCodes = { switch: [], msc: [], msc_pal: [], msc_ntsc: [], msc_kor: [], msc_jpn: [] };
-  for (const row of rows.slice().sort(compareFriendCodeRows)) {
-    const bucket = resolveFriendCodeBucket(row.GameType, row.Region);
-    if (!bucket) continue;
-    const code = formatFriendCodeValue(bucket, row.Code);
-    if (!code) continue;
-    if (bucket === "switch") {
-      grouped.switch.push(code);
-      continue;
-    }
-    const label = normalizeText(row.Label);
-    const line = `${getMscRegionLabel(row.Region)}${label ? ` (${label})` : ""}: ${code}`;
-    grouped.msc.push(line);
-    grouped[bucket].push(line);
-  }
-  return grouped;
+  const codes = rows
+    .filter((row) => Number(row.GameType) === 3)
+    .sort((a, b) => (toPositiveIntId(a.LineSeq) ?? 9999) - (toPositiveIntId(b.LineSeq) ?? 9999))
+    .map((row) => formatSwitchFriendCode(row.Code))
+    .filter(Boolean);
+  return { switch: codes };
 }
 
 function hasCompetitiveMatches(row: Row | null): boolean {

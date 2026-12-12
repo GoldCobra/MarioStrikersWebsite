@@ -2,9 +2,9 @@
 // not (dbo.EnsurePlayer, docs/adr/0017); a profile that exists is reused, whoever created it: dbo.Player.DiscordID
 // is unique.
 //
-// The editor changes the country and the friend codes in the tables robotic_nightmare's /profile
-// commands use, in their exact form: codes "1234-5678-9012" (GameType 3 / region "SW" for Switch,
-// GameType 1 with region and platform for MSC), LineSeq numbered 1..n per player, game and region. It also
+// The editor changes the country and the Switch friend code in the tables robotic_nightmare's /profile
+// commands use, in their exact form: codes "1234-5678-9012" (GameType 3 / region "SW"), LineSeq numbered 1..n per
+// player. MSC friend codes are no longer kept (docs/adr/0023); the editor never reads or writes them. It also
 // selects the player's title (dbo.PlayerActiveTitle) from the titles they can select; while a moderator's title of
 // shame is locked, the title cannot change, and once its deadline has passed a new title ends it (docs/adr/0021).
 // One save is one transaction. It is refused when the profile changed since the editor loaded it (version), so a change
@@ -16,7 +16,6 @@ import {
   validateEditableProfile,
   type EditableProfileInput,
   type FieldError,
-  type MscCodeInput,
 } from "@ms/shared/friend-codes";
 import { normalizeText } from "@ms/shared/text";
 import { HttpError } from "../../http/errors.ts";
@@ -28,9 +27,7 @@ import type { TitleOption } from "../titles/availability.ts";
 import { playerNameFromDiscord, type DiscordIdentity } from "./mappers.ts";
 
 export const SWITCH_GAME_TYPE = 3;
-export const MSC_GAME_TYPE = 1;
 const SWITCH_REGION = "SW";
-const MSC_REGION_ORDER: Readonly<Record<string, number>> = { PAL: 1, NTSC: 2, JPN: 3, KOR: 4 };
 
 /** dbo.Enumeration country rows that are no country; the bot's /profile set-flag leaves out the same. */
 export const NON_COUNTRY_CODES: ReadonlySet<string> = new Set(["eu", "united_nations", "rocci"]);
@@ -47,12 +44,11 @@ export interface EnsuredPlayer {
  */
 export type PlayerSource = "website-login" | "website-profile" | "recharged-login";
 
-/** One dbo.FriendCodes row. */
+/** One dbo.FriendCodes row of a Switch code. */
 export interface StoredFriendCode {
   readonly gameType: number;
   readonly region: string;
   readonly lineSeq: number;
-  readonly label: string;
   readonly code: string;
 }
 
@@ -97,7 +93,7 @@ export interface ChangePlan {
   /** The new title's code ("" for none), or null when it stays. */
   readonly title: string | null;
   readonly deletes: readonly StoredFriendCode[];
-  readonly updates: readonly { readonly row: StoredFriendCode; readonly label: string; readonly lineSeq: number }[];
+  readonly updates: readonly { readonly row: StoredFriendCode; readonly lineSeq: number }[];
   readonly inserts: readonly StoredFriendCode[];
 }
 
@@ -146,7 +142,6 @@ export interface EditableProfile {
   readonly discord: DiscordNames;
   readonly country: string;
   readonly switchCode: string;
-  readonly mscCodes: readonly MscCodeInput[];
   /** The selectable countries, plus the profile's own when it is no longer offered. */
   readonly countries: readonly CountryOption[];
   /** The code of the title the player shows (a title of shame, else the selected one), "" for none. */
@@ -199,18 +194,11 @@ export interface ProfileServiceOptions {
  */
 export function profileVersion(profile: Pick<StoredProfile, "country" | "codes" | "title">): string {
   const codes = profile.codes
-    .map((row) =>
-      JSON.stringify([row.gameType, row.region.trim().toUpperCase(), row.lineSeq, row.label.trim(), row.code.trim()]),
-    )
+    .map((row) => JSON.stringify([row.gameType, row.region.trim().toUpperCase(), row.lineSeq, row.code.trim()]))
     .sort();
   const parts: unknown[] = [profile.country.trim().toLowerCase(), codes];
   if (profile.title) parts.push(profile.title);
   return createHash("sha256").update(JSON.stringify(parts)).digest("base64url");
-}
-
-function compareMscRows(a: StoredFriendCode, b: StoredFriendCode): number {
-  const order = (row: StoredFriendCode): number => MSC_REGION_ORDER[row.region.trim().toUpperCase()] ?? 9;
-  return order(a) - order(b) || a.lineSeq - b.lineSeq;
 }
 
 /** The selectable countries: every dbo.Enumeration country but the ones that are none, plus the current one. */
@@ -229,28 +217,10 @@ interface DesiredCode extends StoredFriendCode {
 
 /** The rows a valid request asks for (LineSeq is assigned by the plan). */
 export function desiredCodes(request: EditableProfileInput): DesiredCode[] {
-  const codes: DesiredCode[] = [];
-  if (request.switch_code) {
-    codes.push({
-      gameType: SWITCH_GAME_TYPE,
-      region: SWITCH_REGION,
-      lineSeq: 0,
-      label: "",
-      code: request.switch_code,
-      field: "switch_code",
-    });
-  }
-  request.msc_codes.forEach((entry, index) => {
-    codes.push({
-      gameType: MSC_GAME_TYPE,
-      region: entry.region,
-      lineSeq: 0,
-      label: entry.platform,
-      code: entry.code,
-      field: `msc_codes.${index}.code`,
-    });
-  });
-  return codes;
+  if (!request.switch_code) return [];
+  return [
+    { gameType: SWITCH_GAME_TYPE, region: SWITCH_REGION, lineSeq: 0, code: request.switch_code, field: "switch_code" },
+  ];
 }
 
 /**
@@ -268,29 +238,28 @@ export function planChanges(
   const groupKey = (row: StoredFriendCode): string => `${row.gameType}|${row.region.trim().toUpperCase()}`;
   const groups = new Set([...current.codes.map(groupKey), ...desired.map(groupKey)]);
   const deletes: StoredFriendCode[] = [];
-  const updates: { row: StoredFriendCode; label: string; lineSeq: number }[] = [];
+  const updates: { row: StoredFriendCode; lineSeq: number }[] = [];
   const inserts: StoredFriendCode[] = [];
   for (const group of groups) {
     const rows = current.codes.filter((row) => groupKey(row) === group).sort((a, b) => a.lineSeq - b.lineSeq);
     const wanted = desired.filter((row) => groupKey(row) === group);
-    const kept = new Map<StoredFriendCode, string>();
+    const kept = new Set<StoredFriendCode>();
     const added: StoredFriendCode[] = [];
     for (const want of wanted) {
       const match = rows.find((row) => !kept.has(row) && row.code.trim() === want.code);
-      if (match) kept.set(match, want.label);
+      if (match) kept.add(match);
       else added.push(want);
     }
     for (const row of rows) if (!kept.has(row)) deletes.push(row);
     let lineSeq = 0;
     for (const row of rows) {
-      const label = kept.get(row);
-      if (label === undefined) continue;
+      if (!kept.has(row)) continue;
       lineSeq += 1;
-      if (row.lineSeq !== lineSeq || row.label.trim() !== label) updates.push({ row, label, lineSeq });
+      if (row.lineSeq !== lineSeq) updates.push({ row, lineSeq });
     }
     for (const row of added) {
       lineSeq += 1;
-      inserts.push({ gameType: row.gameType, region: row.region, lineSeq, label: row.label, code: row.code });
+      inserts.push({ gameType: row.gameType, region: row.region, lineSeq, code: row.code });
     }
   }
   const countryChange = country !== current.country.trim().toLowerCase() ? country : null;
@@ -309,7 +278,7 @@ export function applyPlan(current: StoredProfile, plan: ChangePlan): StoredProfi
     .filter((row) => !plan.deletes.some((deleted) => same(deleted, row)))
     .map((row) => {
       const update = plan.updates.find((entry) => same(entry.row, row));
-      return update ? { ...row, label: update.label, lineSeq: update.lineSeq } : row;
+      return update ? { ...row, lineSeq: update.lineSeq } : row;
     });
   return {
     ...current,
@@ -326,24 +295,15 @@ function fieldError(field: string, code: "TAKEN" | "TITLE_LOCKED"): FieldError {
 }
 
 function requestedCodeKeys(body: unknown): CodeKey[] {
-  const record = (body ?? {}) as { switch_code?: unknown; msc_codes?: unknown };
-  const keys: CodeKey[] = [];
-  if (typeof record.switch_code === "string" && record.switch_code.trim()) {
-    keys.push({ gameType: SWITCH_GAME_TYPE, code: record.switch_code.trim() });
-  }
-  if (Array.isArray(record.msc_codes)) {
-    for (const entry of record.msc_codes as unknown[]) {
-      const code = (entry as { code?: unknown } | null)?.code;
-      if (typeof code === "string" && code.trim()) keys.push({ gameType: MSC_GAME_TYPE, code: code.trim() });
-    }
-  }
-  // Only well-formed codes can be stored, so only they are looked up (at most 1 + 3 of them).
-  return keys.filter((key) => /^\d{4}-\d{4}-\d{4}$/.test(key.code)).slice(0, 8);
+  const code = (body as { switch_code?: unknown } | null)?.switch_code;
+  // Only a well-formed code can be stored, so only it is looked up.
+  return typeof code === "string" && /^\d{4}-\d{4}-\d{4}$/.test(code.trim())
+    ? [{ gameType: SWITCH_GAME_TYPE, code: code.trim() }]
+    : [];
 }
 
 function audit(identity: DiscordIdentity, current: StoredProfile, plan: ChangePlan): string {
-  const describe = (row: StoredFriendCode): string =>
-    `${row.gameType === SWITCH_GAME_TYPE ? "SW" : row.region}${row.label ? ` (${row.label})` : ""} ${row.code}`;
+  const describe = (row: StoredFriendCode): string => `SW ${row.code}`;
   return JSON.stringify({
     player_id: current.playerId,
     discord_id: identity.id,
@@ -353,9 +313,6 @@ function audit(identity: DiscordIdentity, current: StoredProfile, plan: ChangePl
     shame_title_ended: plan.title !== null && current.shameTitle ? current.shameTitle.code : undefined,
     removed: plan.deletes.map(describe),
     added: plan.inserts.map(describe),
-    changed: plan.updates
-      .filter((update) => update.label !== update.row.label.trim())
-      .map((update) => describe({ ...update.row, label: update.label })),
   }).slice(0, 4000);
 }
 
@@ -402,17 +359,12 @@ export function createProfileService({ store, memberList, members, onChange }: P
     const switchRow = stored.codes
       .filter((row) => row.gameType === SWITCH_GAME_TYPE)
       .sort((a, b) => a.lineSeq - b.lineSeq)[0];
-    const mscCodes = stored.codes
-      .filter((row) => row.gameType === MSC_GAME_TYPE)
-      .sort(compareMscRows)
-      .map((row) => ({ region: row.region.trim().toUpperCase(), platform: row.label.trim(), code: row.code.trim() }));
     return {
       playerId: stored.playerId,
       version: profileVersion(stored),
       discord: names,
       country,
       switchCode: switchRow ? switchRow.code.trim() : "",
-      mscCodes,
       countries: offeredCountries(countries, country),
       title: stored.title,
       titles: stored.titles,
@@ -478,14 +430,8 @@ export function createProfileService({ store, memberList, members, onChange }: P
       const decide = (current: StoredProfile, taken: readonly CodeKey[]): SaveDecision<Decided> => {
         const currentCountry = normalizeText(current.country).toLowerCase();
         const allowed = new Set(offeredCountries(countries, currentCountry).map((country) => country.code));
-        const stored = new Map(
-          current.codes
-            .filter((row) => row.gameType === MSC_GAME_TYPE)
-            .map((row) => [`${row.region.trim().toUpperCase()}:${row.code.trim()}`, row.label.trim()]),
-        );
         const checked = validateEditableProfile(body, {
           isAllowedCountry: (code) => allowed.has(code),
-          storedPlatform: (region, code) => stored.get(`${region}:${code}`) ?? null,
           // The title shown stays valid as it is: a title of shame is in no list, but keeping it changes nothing.
           isAvailableTitle: (code) => code === current.title || current.titles.some((title) => title.code === code),
         });

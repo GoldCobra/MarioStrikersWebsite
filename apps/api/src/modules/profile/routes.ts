@@ -1,5 +1,5 @@
 // The signed-in player's own profile: reading it, creating it when the login could not, the editor's
-// reading and saving of the country, the friend codes and the title, and MY PROFILE's statistics. Every route takes the player
+// reading and saving of the country, the Switch friend code and the title, and MY PROFILE's statistics. Every route takes the player
 // from the signed session only; no request can name another player. Every account may edit its profile, on the
 // Discord server or not (docs/adr/0017).
 

@@ -163,8 +163,8 @@ const FLOWS: Record<string, (page: Page) => Promise<void>> = {
     await expect(page.locator("head link[rel='canonical']")).toHaveCount(0);
   },
   // Editing in the browser: digits only, whole codes pasted with their leading zeros, the country picked
-  // by typing, a new MSC code; every change waits in the draft and SAVE sends them all in one request
-  // (once, also on a double click). The save is answered here, so the shared fixture stack keeps its data.
+  // by typing, the title; every change waits in the draft and SAVE sends them all in one request (once,
+  // also on a double click). The save is answered here, so the shared fixture stack keeps its data.
   "profile editor": async (page) => {
     await watchViolations(page);
     await preparePage(page);
@@ -215,13 +215,8 @@ const FLOWS: Record<string, (page: Page) => Promise<void>> = {
     await expect(page.locator("#profile-title-select .dropdown-text")).toHaveClass(/is-look-msl-world/);
     await expect(page.locator("#profile-title-select .player-title-ball")).toHaveAttribute("alt", "MSBL");
     await expect(page.locator("[data-field-row='title']")).toHaveClass(/is-unsaved/);
-
-    await page.locator("[data-edit-action='add']").click();
-    const added = page.locator("[data-edit-row].is-msc").last();
-    await added.locator("[data-field='region']").selectOption("PAL");
-    await added.locator("[data-field='platform']").selectOption("Recharged");
-    await added.locator(".profile-edit-digits").first().focus();
-    await paste(page, "0000-1111-2222");
+    // MSC friend codes are no longer kept (docs/adr/0023): no field for them.
+    await expect(page.locator("[data-edit-action='add'], [data-field-row^='msc']")).toHaveCount(0);
 
     let saves = 0;
     await page.route("**/api/profile/me/editable", async (route) => {
@@ -230,16 +225,11 @@ const FLOWS: Record<string, (page: Page) => Promise<void>> = {
         return;
       }
       saves += 1;
-      const sent = route.request().postDataJSON() as {
-        title?: string;
-        country?: string;
-        switch_code?: string;
-        msc_codes?: { region: string; platform: string; code: string }[];
-      };
+      const sent = route.request().postDataJSON() as Record<string, unknown>;
+      expect(Object.keys(sent).sort()).toEqual(["country", "switch_code", "title", "version"]);
       expect(sent.title).toBe("msl-2025-world-champion-msbl");
       expect(sent.country).toBe("us");
       expect(sent.switch_code).toBe("0001-0020-0300");
-      expect(sent.msc_codes?.at(-1)).toEqual({ region: "PAL", platform: "Recharged", code: "0000-1111-2222" });
       const current = (await (await route.fetch({ method: "GET" })).json()) as Record<string, unknown>;
       await route.fulfill({
         status: 200,
@@ -291,39 +281,8 @@ const FLOWS: Record<string, (page: Page) => Promise<void>> = {
     expect(await unload()).toBe(false);
     await settle(page);
   },
-  // An older MSC code saved without a platform asks for one, and another change is saved while that code
-  // stays as it is.
-  "profile editor with a code without platform": async (page) => {
-    await watchViolations(page);
-    await preparePage(page);
-    await login(page, "linked");
-    const saved: { body?: { msc_codes?: { platform: string }[] } } = {};
-    await page.route("**/api/profile/me/editable", async (route) => {
-      const response = await route.fetch({ method: "GET" });
-      const profile = (await response.json()) as { msc_codes: { platform: string }[] };
-      profile.msc_codes = profile.msc_codes.map((entry, index) => (index === 0 ? { ...entry, platform: "" } : entry));
-      if (route.request().method() === "PUT") {
-        saved.body = route.request().postDataJSON() as { msc_codes?: { platform: string }[] };
-        await route.fulfill({ response, json: { ...profile, ...saved.body, changed: true } });
-        return;
-      }
-      await route.fulfill({ response, json: profile });
-    });
-    await page.goto("/profile");
-    await settle(page, { eagerImages: true });
-    await hideDevNotice(page);
-    await expect(page.locator(".profile-row-hint")).toHaveText("Select the platform.");
-    await page.locator("[data-edit-open='country']").click();
-    await page.locator("[role='combobox']").click();
-    await page.locator("[role='option']", { hasText: "United States" }).click();
-    await page.locator("[data-edit-action='save']").click();
-    await expect(page.locator(".profile-toast")).toHaveText(/Changes saved\./);
-    expect(saved.body?.msc_codes?.[0]?.platform).toBe("");
-    await settle(page);
-  },
   // A click outside an open field closes it and keeps what was entered, unsaved; clicks into its lists do
-  // not close it, a pencil elsewhere opens that field at once, and an empty code line added with "+" goes.
-  // Nothing is sent. The title list holds only the member's titles, in the API's order, without groups, each
+  // not close it, and a pencil elsewhere opens that field at once. Nothing is sent. The title list holds only the member's titles, in the API's order, without groups, each
   // in its look after its game's ball; this page shows the title only in its field.
   "profile editor closes fields on a click outside": async (page) => {
     await watchViolations(page);
@@ -390,21 +349,13 @@ const FLOWS: Record<string, (page: Page) => Promise<void>> = {
     // One click on another pencil closes this field and opens that one.
     await page.locator("[data-edit-open='switch']").click();
     await page.locator("[data-field-row='switch'] .profile-edit-digits").first().fill("1234");
-    await page.locator("[data-edit-open^='msc:']").first().click();
+    await page.locator("[data-edit-open='title']").click();
     await expect(open).toHaveCount(1);
-    await expect(page.locator("[data-edit-row].is-msc")).toHaveCount(1);
+    await expect(page.locator("[data-edit-row][data-field-row='title']")).toHaveCount(1);
     await expect(page.locator("[data-field-row='switch']")).toHaveClass(/is-unsaved/);
     await expect(page.locator("[data-field-row='switch'] .player-popup-code-value")).toContainText("1234");
     await outside.click();
     await expect(open).toHaveCount(0);
-
-    // A code line added with "+" and left empty goes when it closes.
-    const codes = page.locator("[data-field-row^='msc:']");
-    const before = await codes.count();
-    await page.locator("[data-edit-action='add']").click();
-    await expect(codes).toHaveCount(before + 1);
-    await outside.click();
-    await expect(codes).toHaveCount(before);
 
     // "No player title": the field says so, muted.
     await page.locator("[data-edit-open='title']").click();

@@ -95,9 +95,9 @@
                 #text "\n            "
                 <li>
                   <strong>
-                    #text "Friend codes"
+                    #text "Friend code"
                   </strong>
-                  #text " - your Switch and Mario Strikers Charged friend codes, shown on your profile if you add them. Entirely optional."
+                  #text " - your Switch friend code, shown on your profile if you add it. Entirely optional."
                 </li>
                 #text "\n            "
                 <li>

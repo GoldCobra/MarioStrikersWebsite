@@ -1,7 +1,8 @@
 # 0007: The profile editor writes to the bot's tables
 
 Status: accepted (2026-10-01); superseded in part by [ADR 0017](0017-everyone-who-logs-in-gets-a-profile.md)
-(2026-11-28): profiles are edited only on the website, so the bot's writes and its copy of the rules go
+(2026-11-28): profiles are edited only on the website, so the bot's writes and its copy of the rules go; and by
+[ADR 0023](0023-msc-friend-codes-removed.md) (2026-12-12): MSC friend codes are no longer kept
 
 ## Context
 

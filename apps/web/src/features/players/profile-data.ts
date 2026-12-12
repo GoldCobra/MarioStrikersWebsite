@@ -3,13 +3,9 @@
 import { toText } from "@ms/shared/text";
 import type { Ratings } from "../rating-cards/rating-cards.ts";
 
+/** The player's Switch friend code ("SW-1234-5678-9012"); MSC codes are no longer kept (docs/adr/0023). */
 export interface FriendCodes {
   readonly switch?: unknown;
-  readonly msc?: unknown;
-  readonly msc_pal?: unknown;
-  readonly msc_ntsc?: unknown;
-  readonly msc_jpn?: unknown;
-  readonly msc_kor?: unknown;
 }
 
 export interface SeasonAward {
@@ -54,15 +50,6 @@ export function hasDisplayText(value: unknown): boolean {
   return trimmed !== "" && trimmed !== "-";
 }
 
-/** "PAL: 1234-5678" → prefix "PAL:", code "1234-5678". */
-export function parseCodeLine(lineValue: unknown): { prefix: string; code: string } {
-  const line = toText(lineValue).trim();
-  if (!line) return { prefix: "", code: "-" };
-  const index = line.indexOf(":");
-  if (index <= 0) return { prefix: "", code: line };
-  return { prefix: line.slice(0, index + 1).trim(), code: line.slice(index + 1).trim() || "-" };
-}
-
 function lines(value: unknown): unknown[] {
   return Array.isArray(value) ? (value as unknown[]) : [];
 }
@@ -70,25 +57,7 @@ function lines(value: unknown): unknown[] {
 export function switchFriendCodeLines(data: FriendCodes): string[] {
   return lines(data.switch)
     .filter(hasDisplayText)
-    .map((line) => parseCodeLine(line).code);
-}
-
-function regionLines(value: unknown, region: string): string[] {
-  return lines(value)
-    .filter(hasDisplayText)
-    .map((line) => `${region}: ${parseCodeLine(line).code}`);
-}
-
-/** MSC codes; older profiles keep them per region, which get the region as prefix. */
-export function mscFriendCodeLines(data: FriendCodes): unknown[] {
-  const msc = lines(data.msc);
-  if (msc.some(hasDisplayText)) return msc;
-  return [
-    ...regionLines(data.msc_pal, "PAL"),
-    ...regionLines(data.msc_ntsc, "NTSC-U"),
-    ...regionLines(data.msc_jpn, "NTSC-J"),
-    ...regionLines(data.msc_kor, "NTSC-K"),
-  ];
+    .map((line) => toText(line).trim());
 }
 
 /** An ISO date's day ("2026-03-10"), or the text itself when it is no date. */

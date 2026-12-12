@@ -157,7 +157,6 @@ interface Editable {
   discord: { server_name: string; username: string; source: string };
   country: string;
   switch_code: string;
-  msc_codes: { region: string; platform: string; code: string }[];
   countries: { code: string; name: string }[];
 }
 
@@ -175,10 +174,8 @@ test("the editor's profile carries the Discord names, the codes and the offered 
   assert.equal(body.discord.source, "live");
   assert.equal(body.country, "de");
   assert.match(body.switch_code, /^\d{4}-\d{4}-\d{4}$/);
-  assert.deepEqual(
-    body.msc_codes.map((entry) => [entry.region, entry.platform]),
-    [["PAL", "Wii"]],
-  );
+  // MSC friend codes are no longer kept (docs/adr/0023).
+  assert.equal("msc_codes" in body, false);
   const codes = body.countries.map((country) => country.code);
   assert.ok(codes.includes("england") && codes.includes("de"));
   assert.ok(!codes.includes("eu") && !codes.includes("rocci"));
@@ -192,8 +189,7 @@ test("a save changes the member's own profile only, keeps leading zeros and is i
     version: before.version,
     player_id: 2,
     country: "scotland",
-    switch_code: before.switch_code,
-    msc_codes: [...before.msc_codes, { region: "NTSC", platform: "Recharged", code: "0000-0000-0001" }],
+    switch_code: "0000-0000-0001",
   };
   const put = () => app.inject({ method: "PUT", url: EDITABLE_URL, headers: { cookie, ...JSON_HEADERS }, payload });
   const saved = await put();
@@ -201,16 +197,16 @@ test("a save changes the member's own profile only, keeps leading zeros and is i
   const after = saved.json<Editable & { changed: boolean }>();
   assert.equal(after.changed, true);
   assert.equal(after.country, "scotland");
-  assert.deepEqual(after.msc_codes.at(-1), { region: "NTSC", platform: "Recharged", code: "0000-0000-0001" });
+  assert.equal(after.switch_code, "0000-0000-0001");
   assert.notEqual(after.version, before.version);
 
   // The profile page shows it; player_id in the body changed nothing about whose profile it is.
   const profile = (await app.inject({ url: "/api/profile/me", headers: { cookie } })).json<{
-    profile: { player: { id: number; country: string }; friend_codes: { msc: string[] } };
+    profile: { player: { id: number; country: string }; friend_codes: { switch: string[] } };
   }>();
   assert.equal(profile.profile.player.id, 1);
   assert.equal(profile.profile.player.country, "gb-sct");
-  assert.ok(profile.profile.friend_codes.msc.includes("NTSC-U (Recharged): 0000-0000-0001"));
+  assert.deepEqual(profile.profile.friend_codes, { switch: ["SW-0000-0000-0001"] });
 
   const again = await put();
   assert.equal(again.statusCode, 200);

@@ -15,7 +15,7 @@ const titleId = (code: string): number => TITLES.find((title) => title.code === 
 /** The six result sets of the profile batch: a player from Germany with one Switch code. */
 const PROFILE_SETS = [
   [{ country: "de" }],
-  [{ GameType: 3, Region: "SW", LineSeq: 1, Label: "", Code: "0012-0000-0340" }],
+  [{ GameType: 3, Region: "SW", LineSeq: 1, Code: "0012-0000-0340" }],
   [],
   [],
   [],
@@ -149,14 +149,7 @@ test("the editor reads the profile, under update locks when it saves", async () 
   const unchanged = () => ({ plan: null, audit: "", result: "unchanged" });
   await store.readProfile(223);
   await store.saveProfile(223, [], unchanged);
-  await store.saveProfile(
-    223,
-    [
-      { gameType: 3, code: "0001-0002-0003" },
-      { gameType: 1, code: "0004-0005-0006" },
-    ],
-    unchanged,
-  );
+  await store.saveProfile(223, [{ gameType: 3, code: "0001-0002-0003" }], unchanged);
   const [read, locked, withTaken] = database.statements.map((statement) => ({
     text: flat(statement.text),
     values: statement.values,
@@ -167,7 +160,12 @@ test("the editor reads the profile, under update locks when it saves", async () 
   assert.deepEqual(read.values, [223]);
   assert.match(locked.text, /^DECLARE @playerId INT = @p0;/);
   assert.match(locked.text, /FROM dbo\.Player p WITH \(UPDLOCK, HOLDLOCK\) WHERE p\.ID = @playerId;/);
-  assert.match(locked.text, /FROM dbo\.FriendCodes fc WITH \(UPDLOCK, HOLDLOCK\) WHERE fc\.Player = @playerId/);
+  // Only the Switch code: MSC codes are no longer read (docs/adr/0023), and the Label column is never named.
+  assert.match(
+    locked.text,
+    /SELECT fc\.GameType, fc\.Region, fc\.LineSeq, fc\.Code FROM dbo\.FriendCodes fc WITH \(UPDLOCK, HOLDLOCK\) WHERE fc\.Player = @playerId AND fc\.GameType = 3 ORDER BY fc\.LineSeq;/,
+  );
+  assert.doesNotMatch(locked.text, /Label/);
   assert.match(
     locked.text,
     /SELECT a\.TitleId FROM dbo\.PlayerActiveTitle a WITH \(UPDLOCK, HOLDLOCK\) WHERE a\.PlayerId = @playerId;/,
@@ -182,20 +180,20 @@ test("the editor reads the profile, under update locks when it saves", async () 
   assert.ok(
     withTaken.text.endsWith(
       "SELECT fc.GameType, fc.Code FROM dbo.FriendCodes fc WHERE fc.Player <> @playerId AND " +
-        "((fc.GameType = @p1 AND fc.Code = @p2) OR (fc.GameType = @p3 AND fc.Code = @p4));",
+        "((fc.GameType = @p1 AND fc.Code = @p2));",
     ),
   );
-  assert.deepEqual(withTaken.values, [223, 3, "0001-0002-0003", 1, "0004-0005-0006"]);
+  assert.deepEqual(withTaken.values, [223, 3, "0001-0002-0003"]);
 });
 
 test("a plan becomes deletes, ascending updates, inserts and the audit row, all parameterised", async () => {
-  const row = (lineSeq: number, code: string) => ({ gameType: 1, region: "PAL", lineSeq, label: "Wii", code });
+  const row = (lineSeq: number, code: string) => ({ gameType: 3, region: "SW", lineSeq, code });
   const { text, values } = await writtenBatch({
     country: "us",
     title: null,
     deletes: [row(1, "1111-1111-1111")],
-    updates: [{ row: row(2, "2222-2222-2222"), label: "Recharged", lineSeq: 1 }],
-    inserts: [{ gameType: 3, region: "SW", lineSeq: 1, label: "", code: "0001-0002-0003" }],
+    updates: [{ row: row(3, "2222-2222-2222"), lineSeq: 1 }],
+    inserts: [row(2, "0001-0002-0003")],
   });
   const statements = text.split(/;\s*/).filter(Boolean);
   assert.deepEqual(
@@ -209,28 +207,16 @@ test("a plan becomes deletes, ascending updates, inserts and the audit row, all 
   // A kept row is found by its old LineSeq and gets the new one.
   assert.match(
     text,
-    /UPDATE dbo\.FriendCodes SET Label = @p5, LineSeq = @p6 WHERE Player = @playerId AND GameType = @p7 AND Region = @p8 AND LineSeq = @p9;/,
+    /UPDATE dbo\.FriendCodes SET LineSeq = @p5 WHERE Player = @playerId AND GameType = @p6 AND Region = @p7 AND LineSeq = @p8;/,
   );
-  assert.match(text, /INSERT INTO dbo\.CommandLog \(Command, Parameters\) VALUES \(N'WebsiteProfileSave', @p15\);$/);
-  assert.deepEqual(values, [
-    223,
-    "us",
-    1,
-    "PAL",
-    1,
-    "Recharged",
-    1,
-    1,
-    "PAL",
-    2,
-    3,
-    1,
-    "SW",
-    "",
-    "0001-0002-0003",
-    "{}",
-  ]);
-  assert.doesNotMatch(text, /0001-0002-0003|Recharged/);
+  // A new row names no Label: the column goes (docs/adr/0023), and until then its default fills it.
+  assert.match(
+    text,
+    /INSERT INTO dbo\.FriendCodes \(Player, GameType, LineSeq, Region, Code\) VALUES \(@playerId, @p9, @p10, @p11, @p12\);/,
+  );
+  assert.match(text, /INSERT INTO dbo\.CommandLog \(Command, Parameters\) VALUES \(N'WebsiteProfileSave', @p13\);$/);
+  assert.deepEqual(values, [223, "us", 3, "SW", 1, 1, 3, "SW", 3, 3, 2, "SW", "0001-0002-0003", "{}"]);
+  assert.doesNotMatch(text, /0001-0002-0003|Label/);
 });
 
 test("a save reads, decides and writes in one transaction; a failure rolls it back", async () => {
@@ -240,7 +226,7 @@ test("a save reads, decides and writes in one transaction; a failure rolls it ba
     assert.deepEqual(current, {
       playerId: 223,
       country: "de",
-      codes: [{ gameType: 3, region: "SW", lineSeq: 1, label: "", code: "0012-0000-0340" }],
+      codes: [{ gameType: 3, region: "SW", lineSeq: 1, code: "0012-0000-0340" }],
       title: "",
       titles: [],
       shameTitle: null,

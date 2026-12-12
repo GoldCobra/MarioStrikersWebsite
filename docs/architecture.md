@@ -85,8 +85,8 @@ Reporter type tokens on itself next to `:root`, the popup's phone rules in
 `mobile.css` exclude it, and its name has a fixed size
 ([ADR 0010](adr/0010-shared-fields-dropdown-and-title-type.md)).
 
-**Fields and dropdowns.** A field is a heading over grey one-line boxes (friend
-codes, country, title) in the popup, on the card and on the profile page. Its
+**Fields and dropdowns.** A field is a heading over grey one-line boxes (the
+Switch code, country, title) in the popup, on the card and on the profile page. Its
 type, box height (26 px; pencils and editing fields 24 px), padding and heading
 gap are the `--field-*` tokens in `styles/base.css`; the profile's open line is
 the same box as a closed one. A value is trimmed to its capitals (`text-box`), so
@@ -270,10 +270,10 @@ source in `dbo.CommandLog`, so parallel logins never create a second row. When
 that fails, the login still succeeds and the profile page asks again
 (`POST /api/profile/me`).
 On the profile page (`/profile`, `features/profile/`) the player changes the
-title, the country and the friend codes in place: a pencil opens one field (the
-title, the country, the Switch code, an MSC code) without saving it, "+" adds an MSC code and "−"
-removes an open one; a click outside an open field closes it again, keeping what was entered (an empty
-code line added with "+" goes). Changes collect in a draft (`profile-edit-state.ts`), are
+title, the country and the Switch friend code in place: a pencil opens one field (the
+title, the country, the Switch code) without saving it; a click outside an open field closes it again,
+keeping what was entered. MSC friend codes are no longer kept
+([ADR 0023](adr/0023-msc-friend-codes-removed.md)). Changes collect in a draft (`profile-edit-state.ts`), are
 marked unsaved, and SAVE sends the whole profile in one request, DISCARD (after a
 confirmation) drops them; leaving with unsaved changes warns. The country is the
 site's dropdown with the local flags (`country-select.ts`, `dbo.Enumeration`'s list);
@@ -284,9 +284,8 @@ form ([ADR 0007](adr/0007-profile-writes-in-shared-database.md)): one
 transaction, refused with `409 PROFILE_CHANGED` when the profile changed since
 the page loaded it (a version hash; the page then lays the draft on top of what
 is saved now and marks what was changed on both sides), and with
-`409 FRIEND_CODE_TAKEN` for a code another profile has. The rules live once in `packages/shared/src/friend-codes.ts`; an older MSC
-code saved without a platform may stay so, a new or changed one needs it. Every
-account may save its profile, on the server or not.
+`409 FRIEND_CODE_TAKEN` for a code another profile has. The rules live once in
+`packages/shared/src/friend-codes.ts`. Every account may save its profile, on the server or not.
 A bot token enables Discord name lookups and event discovery.
 
 **Admins** (`modules/admin/`, [ADR 0011](adr/0011-hidden-admin-page.md)). `guard.ts`
@@ -316,7 +315,7 @@ with their newest entries; each change is an `xp.*` audit line (`features/admin/
 **Player titles** ([ADR 0008](adr/0008-player-titles.md), [ADR 0009](adr/0009-per-game-titles-and-test-unlocks.md),
 `modules/titles/`).
 A member picks one of their titles on the profile page; the player popup and the
-Discord card show it as the content's first line, before the friend codes (without
+Discord card show it as the content's first line, before the Switch code (without
 a title the line takes no room), the profile page in its "Player Title" field. Each
 title is shown in FULL CAPS and in its group's look, colour and glow, in the popup,
 on the card, in the profile's field and in its dropdown alike: `titleLook`
@@ -507,9 +506,9 @@ All endpoints below use the same origin as the website.
 | POST | `/api/auth/logout` | Clear session |
 | GET | `/api/profile/me` | The signed-in account's profile (one exact lookup by its Discord id) |
 | POST | `/api/profile/me` | Create the authenticated user's profile when the login could not |
-| GET | `/api/profile/me/editable` | The editor's profile: Discord names, title, country, friend codes, the member's titles, countries |
+| GET | `/api/profile/me/editable` | The editor's profile: Discord names, title, country, the Switch code, the member's titles, countries |
 | GET | `/api/profile/me/stats` | MY PROFILE's statistics per game (MSBL, MSC, SMS) of the signed-in player; `null` for a value not available; `xp` (ADR 0022), `null` while XP is not shown to the player |
-| PUT | `/api/profile/me/editable` | Save the editor's title, country and friend codes (JSON, with `version`) |
+| PUT | `/api/profile/me/editable` | Save the editor's title, country and Switch code (JSON, with `version`) |
 | GET | `/api/my-club` | My Club: the signed-in member's club (role, permissions, roster, settings, its open invitations), the member's invitations, whether they may create a club |
 | POST | `/api/my-club/create` | Create a club (JSON: name, tag and the settings) |
 | PUT | `/api/my-club/settings` | Save the club's settings (JSON, with `settings_version` as `version`) |

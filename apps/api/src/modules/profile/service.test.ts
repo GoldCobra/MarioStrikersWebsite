@@ -31,14 +31,7 @@ const COUNTRIES = [
   { code: "scotland", name: "Scotland" },
 ];
 
-const sw = (code: string, lineSeq = 1): StoredFriendCode => ({ gameType: 3, region: "SW", lineSeq, label: "", code });
-const msc = (region: string, lineSeq: number, label: string, code: string): StoredFriendCode => ({
-  gameType: 1,
-  region,
-  lineSeq,
-  label,
-  code,
-});
+const sw = (code: string, lineSeq = 1): StoredFriendCode => ({ gameType: 3, region: "SW", lineSeq, code });
 
 const TITLES: StoredProfile["titles"] = [
   {
@@ -62,7 +55,7 @@ const TITLES: StoredProfile["titles"] = [
 const PROFILE: StoredProfile = {
   playerId: 223,
   country: "de",
-  codes: [sw("0012-0000-0340"), msc("NTSC", 1, "", "4444-5555-6666"), msc("PAL", 1, "Wii", "1111-2222-3333")],
+  codes: [sw("0012-0000-0340")],
   title: "",
   titles: TITLES,
   shameTitle: null,
@@ -171,8 +164,8 @@ function harness({
   };
 }
 
-function auditOf(h: Harness, index: number): { title?: unknown } {
-  return JSON.parse(h.store.audits[index] ?? "{}") as { title?: unknown };
+function auditOf(h: Harness, index: number): { title?: unknown; added?: unknown } {
+  return JSON.parse(h.store.audits[index] ?? "{}") as { title?: unknown; added?: unknown };
 }
 
 async function editable(h: Harness) {
@@ -186,15 +179,11 @@ function request(h: { version: string }, overrides: Record<string, unknown> = {}
     version: h.version,
     country: "de",
     switch_code: "0012-0000-0340",
-    msc_codes: [
-      { region: "PAL", platform: "Wii", code: "1111-2222-3333" },
-      { region: "NTSC", platform: "Recharged", code: "4444-5555-6666" },
-    ],
     ...overrides,
   };
 }
 
-test("the editor shows the profile with current server names, sorted MSC codes and offered countries", async () => {
+test("the editor shows the profile with current server names, the Switch code and offered countries", async () => {
   const profile = await editable(harness());
   assert.deepEqual(profile.discord, {
     id: IDENTITY.id,
@@ -205,10 +194,7 @@ test("the editor shows the profile with current server names, sorted MSC codes a
     source: "live",
   });
   assert.equal(profile.switchCode, "0012-0000-0340");
-  assert.deepEqual(profile.mscCodes, [
-    { region: "PAL", platform: "Wii", code: "1111-2222-3333" },
-    { region: "NTSC", platform: "", code: "4444-5555-6666" },
-  ]);
+  assert.equal("mscCodes" in profile, false);
   assert.deepEqual(
     profile.countries.map((country) => country.code),
     ["de", "us", "scotland"],
@@ -266,33 +252,27 @@ test("a save writes only what changed and keeps the bot's LineSeq numbering", as
   const profile = await editable(h);
   const outcome = await h.service.saveEditableProfile(
     IDENTITY,
-    request(profile, {
-      country: "us",
-      msc_codes: [
-        { region: "NTSC", platform: "Recharged", code: "4444-5555-6666" },
-        { region: "NTSC", platform: "Wii U", code: "0000-0000-0001" },
-      ],
-    }),
+    request(profile, { country: "us", switch_code: "0000-0000-0001" }),
   );
   assert.ok(outcome.kind === "saved");
   assert.equal(outcome.changed, true);
   assert.equal(h.changes, 1);
   assert.equal(h.store.saved.country, "us");
   assert.deepEqual(
-    h.store.saved.codes.map((row) => `${row.gameType}:${row.region}:${row.lineSeq}:${row.label}:${row.code}`).sort(),
-    ["1:NTSC:1:Recharged:4444-5555-6666", "1:NTSC:2:Wii U:0000-0000-0001", "3:SW:1::0012-0000-0340"],
+    h.store.saved.codes.map((row) => `${row.gameType}:${row.region}:${row.lineSeq}:${row.code}`),
+    ["3:SW:1:0000-0000-0001"],
   );
   // The saved profile comes back with its new version; leading zeros are kept.
-  assert.ok(outcome.profile.mscCodes.some((entry) => entry.code === "0000-0000-0001"));
+  assert.equal(outcome.profile.switchCode, "0000-0000-0001");
   assert.notEqual(outcome.profile.version, profile.version);
 });
 
 test("saving what is saved already writes nothing, even with an old version (double click)", async () => {
   const h = harness();
   const profile = await editable(h);
-  const first = await h.service.saveEditableProfile(IDENTITY, request(profile));
+  const first = await h.service.saveEditableProfile(IDENTITY, request(profile, { country: "us" }));
   assert.ok(first.kind === "saved" && first.changed);
-  const again = await h.service.saveEditableProfile(IDENTITY, request(profile));
+  const again = await h.service.saveEditableProfile(IDENTITY, request(profile, { country: "us" }));
   assert.ok(again.kind === "saved");
   assert.equal(again.changed, false);
   assert.equal(h.store.writes, 1);
@@ -302,11 +282,11 @@ test("saving what is saved already writes nothing, even with an old version (dou
 test("a profile changed elsewhere since it was loaded is not overwritten", async () => {
   const h = harness();
   const profile = await editable(h);
-  // Meanwhile the bot adds a code.
-  h.store.saved = { ...h.store.saved, codes: [...h.store.saved.codes, msc("PAL", 2, "Recharged", "7777-8888-9999")] };
+  // Meanwhile the bot replaces the code.
+  h.store.saved = { ...h.store.saved, codes: [sw("7777-8888-9999")] };
   const outcome = await h.service.saveEditableProfile(IDENTITY, request(profile, { country: "us" }));
   assert.ok(outcome.kind === "conflict");
-  assert.ok(outcome.current.mscCodes.some((entry) => entry.code === "7777-8888-9999"));
+  assert.equal(outcome.current.switchCode, "7777-8888-9999");
   assert.equal(h.store.writes, 0);
 });
 
@@ -339,13 +319,6 @@ test("invalid requests and former members change nothing", async () => {
   const profile = await editable(h);
   const invalid = await h.service.saveEditableProfile(IDENTITY, request(profile, { switch_code: "0012-0000-034" }));
   assert.deepEqual(invalid.kind === "invalid" && invalid.errors.map((error) => error.code), ["INCOMPLETE"]);
-  const noPlatform = await h.service.saveEditableProfile(
-    IDENTITY,
-    request(profile, { msc_codes: [{ region: "PAL", platform: "", code: "1111-2222-3333" }] }),
-  );
-  assert.deepEqual(noPlatform.kind === "invalid" && noPlatform.errors.map((error) => error.code), [
-    "PLATFORM_REQUIRED",
-  ]);
   const hidden = await h.service.saveEditableProfile(IDENTITY, request(profile, { country: "eu" }));
   assert.deepEqual(hidden.kind === "invalid" && hidden.errors.map((error) => error.code), ["UNKNOWN_COUNTRY"]);
   assert.equal(h.store.writes, 0);
@@ -363,54 +336,38 @@ test("an account that is not on the server saves its profile like anyone (docs/a
   assert.deepEqual(guest.store.sources, ["website-profile"]);
 });
 
-test("an older MSC code without a platform stays as it is while other parts change", async () => {
+test("MSC codes a page from before the change still sends are left out (docs/adr/0023)", async () => {
   const h = harness();
-  const kept = [
-    { region: "PAL", platform: "Wii", code: "1111-2222-3333" },
-    { region: "NTSC", platform: "", code: "4444-5555-6666" },
-  ];
+  const mscCodes = [{ region: "PAL", platform: "Wii", code: "1111-2222-3333" }];
+  const unchanged = await h.service.saveEditableProfile(IDENTITY, request(await editable(h), { msc_codes: mscCodes }));
+  assert.ok(unchanged.kind === "saved" && !unchanged.changed);
+  assert.equal(h.store.writes, 0);
   const saved = await h.service.saveEditableProfile(
     IDENTITY,
-    request(await editable(h), { country: "us", msc_codes: kept }),
+    request(await editable(h), { country: "us", msc_codes: mscCodes }),
   );
   assert.ok(saved.kind === "saved" && saved.changed);
-  assert.equal(h.store.saved.country, "us");
-  assert.equal(h.store.saved.codes.find((row) => row.code === "4444-5555-6666")?.label, "");
-  const moved = await h.service.saveEditableProfile(
-    IDENTITY,
-    request(await editable(h), { msc_codes: [kept[0], { region: "PAL", platform: "", code: "4444-5555-6666" }] }),
-  );
-  assert.deepEqual(moved.kind === "invalid" && moved.errors.map((error) => error.code), ["PLATFORM_REQUIRED"]);
+  assert.deepEqual(h.store.saved.codes, [sw("0012-0000-0340")]);
+  assert.deepEqual(auditOf(h, 0).added, []);
 });
 
 test("the plan keeps rows of unchanged codes and renumbers the rest from 1", () => {
   const current: StoredProfile = {
     playerId: 1,
     country: "",
-    codes: [
-      msc("PAL", 1, "Wii", "1111-1111-1111"),
-      msc("PAL", 2, "", "2222-2222-2222"),
-      msc("PAL", 3, "Wii", "3333-3333-3333"),
-    ],
+    codes: [sw("1111-1111-1111", 1), sw("2222-2222-2222", 2), sw("3333-3333-3333", 3)],
     title: "",
     titles: [],
     shameTitle: null,
   };
-  const plan = planChanges(current, "", [
-    msc("PAL", 0, "Wii", "3333-3333-3333"),
-    msc("PAL", 0, "Recharged", "2222-2222-2222"),
-    msc("NTSC", 0, "Wii U", "4444-4444-4444"),
-  ]);
+  const plan = planChanges(current, "", [sw("3333-3333-3333", 0), sw("4444-4444-4444", 0)]);
   assert.ok(plan);
-  assert.deepEqual(plan.deletes, [current.codes[0]]);
+  assert.deepEqual(plan.deletes, [current.codes[0], current.codes[1]]);
   assert.deepEqual(
-    plan.updates.map((update) => [update.row.lineSeq, update.lineSeq, update.label]),
-    [
-      [2, 1, "Recharged"],
-      [3, 2, "Wii"],
-    ],
+    plan.updates.map((update) => [update.row.lineSeq, update.lineSeq]),
+    [[3, 1]],
   );
-  assert.deepEqual(plan.inserts, [msc("NTSC", 1, "Wii U", "4444-4444-4444")]);
+  assert.deepEqual(plan.inserts, [sw("4444-4444-4444", 2)]);
   assert.equal(plan.country, null);
   assert.equal(planChanges(current, "", current.codes), null);
   assert.equal(planChanges({ ...current, country: "DE" }, "de", current.codes), null);
@@ -444,9 +401,7 @@ test("the editor offers the player's titles; one of them is selected and saved, 
 });
 
 test("the version has the title only when one is selected, so versions from before titles stay valid", () => {
-  const rows = PROFILE.codes
-    .map((row) => JSON.stringify([row.gameType, row.region, row.lineSeq, row.label, row.code]))
-    .sort();
+  const rows = PROFILE.codes.map((row) => JSON.stringify([row.gameType, row.region, row.lineSeq, row.code])).sort();
   const before = createHash("sha256")
     .update(JSON.stringify(["de", rows]))
     .digest("base64url");

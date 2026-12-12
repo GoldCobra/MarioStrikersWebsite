@@ -88,7 +88,7 @@ const STATES: VisualState[] = [
     act: showPlayerCard,
   },
   {
-    // Player 3 has one friend code and one row of rating cards, so the card is only as tall as that.
+    // Player 3 has its Switch code and one row of rating cards, so the card is only as tall as that.
     name: "player-card-short",
     path: "/player-card?player=3",
     act: showPlayerCard,
@@ -187,22 +187,22 @@ const STATES: VisualState[] = [
   { name: "my-club-linked", path: "/my-club", login: "linked", fullPage: true },
   { name: "my-club-unlinked", path: "/my-club", login: "unlinked", fullPage: true },
   {
-    // An MSC code open for changing, its platform changed: marked unsaved, SAVE and DISCARD on.
+    // The Switch code open for changing, its first digits changed: marked unsaved, SAVE and DISCARD on.
     name: "profile-edit",
     path: "/profile",
     login: "linked",
     act: async (page) => {
-      if (!(await openProfileField(page, "[data-edit-open^='msc:']"))) return;
-      await page.locator("[data-edit-row] [data-field='platform']").selectOption("Wii U");
+      if (!(await openProfileField(page, "[data-edit-open='switch']"))) return;
+      await page.locator("[data-edit-row] .profile-edit-digits").first().fill("9999");
       await settle(page);
     },
   },
   {
-    // A profile created at login: no codes yet, the first MSC code being added.
+    // A profile created at login: no code yet, the Switch code being added.
     name: "profile-edit-new",
     path: "/profile",
     login: "unlinked",
-    act: (page) => openProfileField(page, "[data-edit-action='add']").then(() => undefined),
+    act: (page) => openProfileField(page, "[data-edit-open='switch']").then(() => undefined),
   },
   {
     name: "profile-edit-errors",
