@@ -38,7 +38,7 @@ test("URLs are clean and canonical", () => {
   assert.equal(pagePath("msc-tierlist"), "/msc-tierlist");
   assert.equal(canonicalUrl("index"), "https://mariostrikers.gg/");
   assert.equal(canonicalUrl("msc-tierlist"), "https://mariostrikers.gg/msc-tierlist");
-  assert.equal(PAGES.filter(isIndexable).length, 28);
+  assert.equal(PAGES.filter(isIndexable).length, 27);
 });
 
 const GAME_NAMES: Readonly<Record<string, string>> = {

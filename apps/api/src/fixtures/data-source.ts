@@ -1339,13 +1339,6 @@ export function createFixtureDataSource(options: FixtureOptions = {}): DataSourc
       );
     },
     getCommunityEvents: () => Promise.resolve(structuredClone(events)),
-    getWiimmfiPlayers: () =>
-      Promise.resolve([
-        { region: "R4QP", friendCode: "0000-0000-0001", name: "Sample Player" },
-        { region: "R4QE", friendCode: "0000-0000-0002", name: "Pixel Piranha" },
-        { region: "R4QJ", friendCode: "0000-0000-0003", name: "サンプル" },
-        { region: "R4QK", friendCode: "0000-0000-0004", name: "Turbo Shell" },
-      ]),
     login: { sessions, oauth },
     admin,
     playerAdmin,

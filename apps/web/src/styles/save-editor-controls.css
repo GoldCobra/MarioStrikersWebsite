@@ -8,42 +8,10 @@
   color: #111111;
 }
 
-.save-editor-mode-btn,
-.save-editor-mode-separator,
-.online-editor-field > span,
-.online-editor-profile-trigger,
-.online-editor-profile-option,
-.msbl-save-editor-field > input,
-.online-editor-popup-close,
-.online-editor-popup-field > input,
-.online-editor-popup-field > textarea,
-.online-editor-popup-error,
-.online-editor-delete-list,
-.online-editor-table,
-.online-editor-empty {
+.msbl-save-editor-field > input {
   font-family: var(--reporter-font-stack);
   font-weight: var(--reporter-font-weight);
   letter-spacing: var(--reporter-letter-spacing);
-}
-
-.save-editor-mode-btn,
-.save-editor-mode-separator {
-  line-height: 1;
-  text-shadow: none;
-  font-size: 16px;
-}
-
-.online-editor-field > span,
-.online-editor-profile-trigger,
-.online-editor-profile-option,
-.msbl-save-editor-field > input,
-.online-editor-popup-close,
-.online-editor-popup-field > input,
-.online-editor-popup-field > textarea,
-.online-editor-popup-error,
-.online-editor-delete-list,
-.online-editor-table,
-.online-editor-empty {
   line-height: var(--reporter-line-height);
   text-shadow: none;
   filter: var(--reporter-text-drop-shadow);

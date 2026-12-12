@@ -305,7 +305,6 @@ const STATES: VisualState[] = [
   { name: "error-clubs", path: "/msbl-striker-clubs", failApi: true, fullPage: true },
   { name: "error-home", path: "/", failApi: true, fullPage: true },
   { name: "error-events", path: "/community-tournaments", failApi: true, fullPage: true },
-  { name: "error-wiimmfi", path: "/msc-wiimmfi", failApi: true, fullPage: true },
   {
     name: "error-profile-popup",
     path: "/players",

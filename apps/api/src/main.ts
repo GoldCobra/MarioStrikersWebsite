@@ -1,4 +1,4 @@
-// Production entry point: live MSSQL, Discord and FlareSolverr.
+// Production entry point: live MSSQL and Discord.
 
 import path from "node:path";
 import { loadConfig, loadEnvFile } from "./config.ts";

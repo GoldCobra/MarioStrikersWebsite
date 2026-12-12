@@ -1,4 +1,4 @@
-// Everything the routes read comes from a DataSource: the live one below (MSSQL, Discord, FlareSolverr)
+// Everything the routes read comes from a DataSource: the live one below (MSSQL, Discord)
 // or the invented fixtures of local development and tests (fixtures/data-source.ts).
 
 import {
@@ -56,7 +56,6 @@ import { getCompetitiveSeasonStatus } from "./modules/season/service.ts";
 import { getSeasonRewards } from "./modules/season-rewards/repository.ts";
 import { createTitleCatalog } from "./modules/titles/repository.ts";
 import { createTitleSyncSchedule } from "./modules/titles/service.ts";
-import { WiimmfiService, fetchWiimmfiPlayers, type WiimmfiPlayer } from "./modules/wiimmfi/service.ts";
 import { createSqlXpStore } from "./modules/xp/repository.ts";
 import { createXpService, type XpService } from "./modules/xp/service.ts";
 
@@ -84,7 +83,6 @@ export interface DataSource {
   /** A logo the club uploaded (dbo.ClubLogo); it wins over the cached link. Null without one. */
   getUploadedClubLogo(clubId: number): Promise<UploadedLogo | null>;
   getCommunityEvents(): Promise<EventsPayload>;
-  getWiimmfiPlayers(): Promise<WiimmfiPlayer[]>;
   /** Absent when Discord login is not configured; auth routes then report it as unavailable. */
   readonly login: { readonly sessions: SessionManager; readonly oauth: DiscordOAuthClient } | null;
   /** Absent unless the admin page is switched on and configured (and the login is); then nobody is an admin. */
@@ -137,8 +135,6 @@ export function createLiveDataSource(config: Config, log: Logger): DataSource {
         categoryId: config.discord.eventsCategoryId,
       }),
   });
-  // FlareSolverr itself waits up to 60 s for Cloudflare; the request gets a little longer.
-  const wiimmfi = new WiimmfiService({ log, load: () => fetchWiimmfiPlayers(config.flareSolverrUrl, 70_000) });
   // Player titles: the catalog for profiles and the editor, and the daily sync that awards new ones.
   const titleCatalog = createTitleCatalog(database);
   const titleSync = createTitleSyncSchedule({
@@ -319,7 +315,6 @@ export function createLiveDataSource(config: Config, log: Logger): DataSource {
     getClubLogoFile: (clubIdRaw) => logos.getLogoFile(clubIdRaw),
     getUploadedClubLogo: (clubId) => uploadedLogos.get(clubId),
     getCommunityEvents: () => events.get(),
-    getWiimmfiPlayers: () => wiimmfi.getPlayers(),
     login,
     admin,
     playerAdmin,

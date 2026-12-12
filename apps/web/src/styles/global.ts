@@ -36,7 +36,6 @@ import tablet from "./tablet.css?raw";
 import tabs from "./tabs.css?raw";
 import tierLists from "./tier-lists.css?raw";
 import typography from "./typography.css?raw";
-import wiimmfi from "./wiimmfi.css?raw";
 
 export const GLOBAL_CSS = [
   base,
@@ -68,7 +67,6 @@ export const GLOBAL_CSS = [
   saveEditorControls,
   footer,
   mobile,
-  wiimmfi,
 ].join("");
 
 /**

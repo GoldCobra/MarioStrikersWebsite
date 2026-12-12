@@ -235,8 +235,7 @@
     padding-inline: clamp(0.7rem, 4vw, 1rem);
   }
 
-  .save-editor-actions,
-.save-editor-friendlist-actions {
+  .save-editor-actions {
     grid-template-columns: minmax(0, 1fr);
     gap: 0.45rem;
   }
@@ -249,87 +248,9 @@
     min-height: 44px;
   }
 
-  .save-editor-mode-switch {
-    flex-wrap: wrap;
-    justify-content: center;
-    row-gap: 0.45rem;
-  }
-
-  .save-editor-mode-btn {
-    min-height: 44px;
-    padding: 0.25rem 0.35rem;
-  }
-
   .save-editor-description,
 .save-editor-note,
 .save-editor-field > .msbl-save-editor-coin-hint {
-    overflow-wrap: anywhere;
-  }
-
-  .online-editor-field,
-.online-editor-results {
-    width: 100%;
-  }
-
-  .online-editor-profile-trigger,
-.online-editor-popup-field > input,
-.online-editor-popup-field > textarea {
-    min-height: 44px;
-  }
-
-  .online-editor-results {
-    --online-roster-name-shift: 0px;
-    --online-roster-code-shift: 0px;
-  }
-
-  .online-editor-table {
-    table-layout: auto;
-  }
-
-  .online-editor-table thead,
-.online-editor-separator-row {
-    display: none;
-  }
-
-  .online-editor-table,
-.online-editor-table tbody,
-.online-editor-table tr,
-.online-editor-table td {
-    display: block;
-    width: 100%;
-  }
-
-  .online-editor-table tr:not(.online-editor-separator-row) {
-    margin: 0.25rem 0;
-    padding: 0.35rem 0.45rem;
-    background: rgba(0, 0, 0, 0.35);
-  }
-
-  .online-editor-table th,
-.online-editor-table td,
-.online-editor-table th:first-child,
-.online-editor-table td:first-child,
-.online-editor-table th:last-child,
-.online-editor-table td:last-child {
-    padding: 0.1rem 0;
-    text-align: left;
-  }
-
-  .online-editor-roster-name,
-.online-editor-roster-code {
-    transform: none;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-
-  .online-editor-delete-row {
-    grid-template-columns: 22px minmax(0, 1fr);
-    min-height: 44px;
-  }
-
-  .online-editor-delete-code {
-    grid-column: 2;
-    white-space: normal;
     overflow-wrap: anywhere;
   }
 

@@ -17,6 +17,8 @@ export const RETIRED_PATHS: readonly string[] = [
   "/pages/msbl-tier-lists.html",
   "/pages/msc-tier-lists.html",
   "/pages/sms-tier-lists.html",
+  "/pages/msc-save-editor.html",
+  "/pages/msc-wiimmfi.html",
 ];
 
 /** Old ?submenu= links of the overview pages, mapped to the page they opened. */

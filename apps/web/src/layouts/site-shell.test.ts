@@ -49,11 +49,11 @@ test("content tabs list visible leaves and skip leaderboards", () => {
     renderContentTabs(resolvePageState("msc-recharged-guide")),
     /<a class="global-tab is-active" href="\/msc-recharged-guide" aria-label="Recharged Guide" aria-current="page">/,
   );
-  // The Setup Guide, Save Editor and Wiimmfi pages exist but have no tab; on them no tab is active.
-  assert.doesNotMatch(tabs, /setup-guide|save-editor|wiimmfi/);
-  const hiddenPage = renderContentTabs(resolvePageState("msc-save-editor"));
+  // The Setup Guide page exists but has no tab; on it no tab is active.
+  assert.doesNotMatch(tabs, /setup-guide/);
+  const hiddenPage = renderContentTabs(resolvePageState("msc-setup-guide"));
   assert.match(hiddenPage, /href="\/msc-recharged"/);
-  assert.doesNotMatch(hiddenPage, /is-active|save-editor/);
+  assert.doesNotMatch(hiddenPage, /is-active|setup-guide/);
   assert.equal(renderContentTabs(resolvePageState("msbl-elo1v1")), "");
   assert.equal(renderContentTabs(resolvePageState("games")), "");
 });
