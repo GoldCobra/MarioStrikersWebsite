@@ -6,7 +6,7 @@
 // The reference commit is read from visual-reference.sha; "self" compares the working tree with itself.
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { createRequire } from "node:module";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { FIXTURE_NOW } from "./lib/site.ts";
 
@@ -76,8 +76,23 @@ function readReferenceSha(): string {
   return value;
 }
 
+// Each export holds a full install (about 0.5 GB), so only the current reference stays on disk.
+function pruneReferenceTrees(keep: string): void {
+  const parent = join(CACHE_DIR, "reference");
+  if (!existsSync(parent)) return;
+  for (const entry of readdirSync(parent)) {
+    if (entry === keep) continue;
+    try {
+      rmSync(join(parent, entry), { recursive: true, force: true });
+    } catch {
+      // A file still in use stays until the next run.
+    }
+  }
+}
+
 // Exports the reference commit into the cache without touching the working tree or its index.
 function prepareReferenceTree(sha: string): string {
+  pruneReferenceTrees(sha);
   const dir = join(CACHE_DIR, "reference", sha);
   const readyMarker = join(dir, ".e2e-ready");
   if (existsSync(readyMarker)) return dir;

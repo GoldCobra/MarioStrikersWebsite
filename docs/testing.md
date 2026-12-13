@@ -24,8 +24,9 @@ node tests/e2e/run.ts routes   # status and Location of all URL shapes (needs RO
 
 - **Reference commit.** `tests/e2e/visual-reference.sha` holds a full commit
   SHA, or `self` to compare the working tree with itself (proves the checks are
-  deterministic). `run.ts` exports the reference into `tests/e2e/.cache/` and
-  starts it the way that commit describes in its own `tests/e2e/stack.json`.
+  deterministic). `run.ts` exports the reference into `tests/e2e/.cache/`
+  (deleting older exports, so only the current one stays on disk) and starts it
+  the way that commit describes in its own `tests/e2e/stack.json`.
   The working tree runs as the production build (`npm run build`) behind
   `tools/src/fixture-stack.ts`, which routes exactly like nginx.
 - **Deterministic data.** Both stacks run the invented fixtures with
