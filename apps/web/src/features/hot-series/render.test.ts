@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { HOT_SERIES, type BracketMatch, type HotSeriesEvent } from "../../content/hot-series.ts";
-import { hotSeriesHtml, matchWinner } from "./render.ts";
+import { HOT_SERIES, type HotSeriesEvent } from "../../content/hot-series.ts";
+import { hotSeriesHtml } from "./render.ts";
 
 const sample: HotSeriesEvent = {
   key: "sample-1",
@@ -9,12 +9,10 @@ const sample: HotSeriesEvent = {
   date: "January 1, 2027",
   logo: { src: "/assets/events/hot-friday.webp", width: 407, height: 400, alt: "Sample" },
   rules: null,
-  results: null,
+  placements: null,
 };
 
-const playersOf = (matches: readonly BracketMatch[]): string[] => matches.flatMap(([upper, , lower]) => [upper, lower]);
-
-test("the events: newest first, each with its own key, and nobody in the results without a profile", () => {
+test("the events: newest first, each with its own key", () => {
   const dates = HOT_SERIES.map((event) => Date.parse(event.date));
   assert.ok(dates.every(Number.isFinite));
   assert.deepEqual(
@@ -22,34 +20,20 @@ test("the events: newest first, each with its own key, and nobody in the results
     [...dates].sort((a, b) => b - a),
   );
   assert.equal(new Set(HOT_SERIES.map((event) => event.key)).size, HOT_SERIES.length);
-  for (const { key, results } of HOT_SERIES) {
-    assert.match(key, /^[a-z0-9-]+$/);
-    if (!results) continue;
-    const shown =
-      results.kind === "bracket"
-        ? results.rounds.flatMap((round) => playersOf(round.matches))
-        : results.rows.map(([player]) => player);
-    for (const name of shown) assert.ok((results.players[name] ?? 0) > 0, `${key}: ${name} has no player id`);
-    assert.deepEqual(Object.keys(results.players).sort(), [...new Set(shown)].sort(), `${key}: players never shown`);
-  }
+  for (const { key } of HOT_SERIES) assert.match(key, /^[a-z0-9-]+$/);
 });
 
-test("a bracket's winners meet in the next round, and one match is left at the end", () => {
-  for (const { key, results } of HOT_SERIES) {
-    if (results?.kind !== "bracket") continue;
-    for (const { matches } of results.rounds) {
-      for (const [, score] of matches) assert.match(score, /^(\d-\d|\d-FF|FF-\d)$/, key);
+test("placements count on after a shared place (3, 3, 5), and nobody is listed twice", () => {
+  for (const { key, placements } of HOT_SERIES) {
+    let before = 0;
+    for (const [index, [place, player]] of (placements ?? []).entries()) {
+      assert.ok(place === index + 1 || (index > 0 && place === before), `${key}: ${player} at ${String(place)}`);
+      before = place;
     }
-    let winners: string[] | null = null;
-    for (const round of results.rounds) {
-      if (winners) assert.deepEqual(playersOf(round.matches), winners, `${key}: ${round.name}`);
-      winners = round.matches.map(matchWinner);
-    }
-    assert.equal(results.rounds.at(-1)?.matches.length, 1, key);
+    const names = (placements ?? []).map(([, player]) => player);
+    const ids = (placements ?? []).map(([, , playerId]) => playerId).filter((id) => id !== null);
+    assert.deepEqual([new Set(names).size, new Set(ids).size], [names.length, ids.length], key);
   }
-  assert.equal(matchWinner(["A", "2-3", "B"]), "B");
-  assert.equal(matchWinner(["A", "2-FF", "B"]), "A");
-  assert.equal(matchWinner(["A", "FF-2", "B"]), "B");
 });
 
 test("only the newest event shows at first", () => {
@@ -63,53 +47,36 @@ test("only the newest event shows at first", () => {
   );
 });
 
-test("an event without rules has no RULES row, one without results says when they come", () => {
-  const html = hotSeriesHtml([sample]);
-  assert.doesNotMatch(html, /RULES/);
-  assert.match(html, /The results appear here after the event\./);
-  const ruled = hotSeriesHtml([{ ...sample, rules: ["First to <strong>7</strong> goals."] }]);
+test("the text Rules opens an event's rules; without rules or placements there is neither text nor list", () => {
+  const bare = hotSeriesHtml([sample]);
+  assert.doesNotMatch(bare, /Rules|hot-series-rules|leaderboard-list/);
+  const ruled = hotSeriesHtml([{ ...sample, rules: ["Goals: <7>"] }]);
   assert.match(
     ruled,
-    /<button type="button" class="lb-row-action hot-series-rules-button"[^>]*aria-label="Sample #1 rules">/,
+    /<button type="button" class="hot-series-rules-button cr-link" aria-haspopup="dialog">Rules<\/button>/,
   );
-  assert.match(ruled, /<ul class="hot-series-rules" hidden><li>First to <strong>7<\/strong> goals\.<\/li><\/ul>/);
+  assert.match(ruled, /<ul class="hot-series-rules" hidden><li>Goals: &lt;7&gt;<\/li><\/ul>/);
 });
 
-test("a bracket shows each round's matches, the winner's line marked and every name opening its profile", () => {
+test("placements show in the leaderboards' rows: place and name, the name opening the player's profile", () => {
   const html = hotSeriesHtml([
     {
       ...sample,
-      results: {
-        kind: "bracket",
-        players: { "<b>Ann</b>": 1, Bob: 2 },
-        rounds: [{ name: "Grand Final", matches: [["<b>Ann</b>", "3-FF", "Bob"]] }],
-      },
+      placements: [
+        [1, "<b>Ann</b>", 1],
+        [2, "Bob", 2],
+        [3, "Cid", 3],
+        [3, "Dee", null],
+        [5, "Eve", 5],
+      ],
     },
   ]);
-  assert.match(html, /<h3 class="hot-series-round-title">GRAND FINAL<\/h3>/);
-  assert.match(
-    html,
-    /hot-series-side is-winner"><button [^>]*data-player-id="1"[^>]*>&lt;b&gt;Ann&lt;\/b&gt;<\/button>/,
-  );
-  assert.match(html, /hot-series-side"><button [^>]*data-player-id="2"[^>]*>Bob<\/button><span [^>]*>FF<\/span>/);
-});
-
-test("a table shows the places in the leaderboards' rows, with the wins and losses as points", () => {
-  const players = { Ann: 1, Bob: 2, Cid: 3, Dee: 4 };
-  const rows = [
-    ["Ann", "9-2"],
-    ["Bob", "8-1"],
-    ["Cid", "8-3"],
-    ["Dee", "0-4"],
-  ] as const;
-  const html = hotSeriesHtml([{ ...sample, results: { kind: "table", players, rows } }]);
   assert.deepEqual(
     [...html.matchAll(/<article class="(lb-row[^"]*)"/g)].map((match) => match[1]),
-    ["lb-row lb-row-rank-1", "lb-row lb-row-rank-2", "lb-row lb-row-rank-3", "lb-row"],
+    ["lb-row lb-row-rank-1", "lb-row lb-row-rank-2", "lb-row lb-row-rank-3", "lb-row lb-row-rank-3", "lb-row"],
   );
-  assert.match(html, /<span class="lb-rank">4<\/span>/);
-  assert.deepEqual(
-    [...html.matchAll(/<span class="lb-points">([^<]+)<\/span>/g)].map((match) => match[1]),
-    ["9-2", "8-1", "8-3", "0-4"],
-  );
+  assert.match(html, /data-player-id="1"[^>]*aria-label="Open profile for &lt;b&gt;Ann&lt;\/b&gt;"/);
+  assert.match(html, /<span class="lb-rank">5<\/span>/);
+  assert.match(html, /<span class="lb-player">Dee<\/span>/);
+  assert.doesNotMatch(html, /lb-points/);
 });

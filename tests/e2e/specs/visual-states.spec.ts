@@ -331,12 +331,12 @@ const STATES: VisualState[] = [
   { name: "placeholder-tba", path: "/tab-placeholder?state=tba", fullPage: true },
   // A season's rewards load only once it is chosen; an address with the season opens them at once.
   { name: "season-rewards-season", path: "/season-rewards?season=1", fullPage: true },
-  { name: "hot-series-bracket", path: "/hot-series?event=hot-friday-1", fullPage: true },
+  { name: "hot-series-placements", path: "/hot-series?event=hot-friday-1", fullPage: true },
   {
     name: "hot-series-rules",
     path: "/hot-series?event=hot-saturday-2",
     act: async (page) => {
-      // A reference commit from before the page shows its 404 page instead, without the row.
+      // A reference commit from before the page shows its 404 page instead, without the text.
       const rules = page.locator(".hot-series-event:not([hidden]) .hot-series-rules-button");
       if (await rules.count()) await rules.click();
       await settle(page);

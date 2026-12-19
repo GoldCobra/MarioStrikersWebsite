@@ -73,7 +73,7 @@ const FLOWS: Record<string, (page: Page) => Promise<void>> = {
     await page.locator(".lb-player-trigger[data-player-id]").first().click();
     await settle(page, { eagerImages: true });
   },
-  "Hot Series: the dropdown shows an event, its address opens it, RULES opens the popup": async (page) => {
+  "Hot Series: the dropdown shows an event, its address opens it, Rules opens the popup": async (page) => {
     await open(page, pagePath("hot-series"));
     const shown = page.locator(".hot-series-event:not([hidden])");
     await page.locator("#hot-series-event").click();

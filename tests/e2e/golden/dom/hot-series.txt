@@ -127,59 +127,27 @@
           <p class="hot-series-date">
             #text "December 19, 2026"
           </p>
+          <button type="button" class="hot-series-rules-button cr-link" aria-haspopup="dialog">
+            #text "Rules"
+          </button>
         </header>
-        <div class="leaderboard-list" role="list" aria-label="Rules">
-          <article class="lb-row" role="listitem">
-            <span class="lb-row-box" aria-hidden="true"/>
-            <span class="lb-rank-field" aria-hidden="true"/>
-            <button type="button" class="lb-row-action hot-series-rules-button" aria-haspopup="dialog" aria-label="Hot Saturday #2 rules">
-              <span class="lb-rank-slot">
-                <img class="events-game-ball" src="/assets/nav-buttons/sub/mscball.webp" width="128" height="128" alt="" aria-hidden="true" data-fallback-src="../assets/nav-buttons/sub/mscball.png?v=20261130-msc-ball"/>
-              </span>
-            </button>
-            <span class="lb-player" aria-hidden="true">
-              #text "RULES"
-            </span>
-            <span class="lb-select" aria-hidden="true">
-              <span/>
-            </span>
-          </article>
-        </div>
         <ul class="hot-series-rules" hidden="">
           <li>
-            #text "Saturday, December 19, 2026, 8:30 PM to 10:00 PM CET."
+            #text "Win condition: Most wins"
           </li>
           <li>
-            #text "Play RANKED in "
-            <a class="cr-link" href="/msc-recharged">
-              #text "Recharged"
-            </a>
-            #text ", logged in with Discord. No sign-up: every RANKED match you start in these 90 minutes counts."
+            #text "Goals: Best of 7"
           </li>
           <li>
-            #text "Each match is one game, first to 7 goals, in THE LAVA PIT with SECURE STADIA and without Mega Strikes."
+            #text "Stadiums: The Lava Pit"
           </li>
           <li>
-            #text "A match that kicks off before the end counts, however late it finishes."
+            #text "Secure Stadia"
           </li>
           <li>
-            #text "The player with the most wins is the champion."
-          </li>
-          <li>
-            #text "Tied on wins: fewer losses, then the higher average ELO of your opponents, then the earlier last win."
-          </li>
-          <li>
-            #text "Every match also counts for your MSC rating."
+            #text "Original Home advantage"
           </li>
         </ul>
-        <section class="hot-series-results" aria-label="Hot Saturday #2 results">
-          <h2 class="hot-series-title">
-            #text "RESULTS"
-          </h2>
-          <p class="hot-series-note">
-            #text "The results appear here after the event."
-          </p>
-        </section>
       </article>
       <article class="hot-series-event" data-event="hot-friday-1" data-name="Hot Friday #1" aria-label="Hot Friday #1" hidden="">
         <header class="hot-series-head">
@@ -188,341 +156,236 @@
             #text "November 13, 2026"
           </p>
         </header>
-        <section class="hot-series-results" aria-label="Hot Friday #1 results">
-          <h2 class="hot-series-title">
-            #text "RESULTS"
-          </h2>
-          <div class="hot-series-bracket">
-            <section class="hot-series-round">
-              <h3 class="hot-series-round-title">
-                #text "ROUND OF 16"
-              </h3>
-              <ol class="hot-series-matches">
-                <li class="hot-series-match">
-                  <div class="hot-series-match-box">
-                    <p class="hot-series-side is-winner">
-                      <button type="button" class="hot-series-player lb-player-trigger" data-player-id="2492" aria-haspopup="dialog" aria-controls="player-profile-popup">
-                        #text "Bino"
-                      </button>
-                      <span class="hot-series-score">
-                        #text "2"
-                      </span>
-                    </p>
-                    <p class="hot-series-side">
-                      <button type="button" class="hot-series-player lb-player-trigger" data-player-id="317" aria-haspopup="dialog" aria-controls="player-profile-popup">
-                        #text "Shan U"
-                      </button>
-                      <span class="hot-series-score">
-                        #text "FF"
-                      </span>
-                    </p>
-                  </div>
-                </li>
-                <li class="hot-series-match">
-                  <div class="hot-series-match-box">
-                    <p class="hot-series-side">
-                      <button type="button" class="hot-series-player lb-player-trigger" data-player-id="721" aria-haspopup="dialog" aria-controls="player-profile-popup">
-                        #text "Xshadow"
-                      </button>
-                      <span class="hot-series-score">
-                        #text "0"
-                      </span>
-                    </p>
-                    <p class="hot-series-side is-winner">
-                      <button type="button" class="hot-series-player lb-player-trigger" data-player-id="1632" aria-haspopup="dialog" aria-controls="player-profile-popup">
-                        #text "Virt"
-                      </button>
-                      <span class="hot-series-score">
-                        #text "2"
-                      </span>
-                    </p>
-                  </div>
-                </li>
-                <li class="hot-series-match">
-                  <div class="hot-series-match-box">
-                    <p class="hot-series-side is-winner">
-                      <button type="button" class="hot-series-player lb-player-trigger" data-player-id="9" aria-haspopup="dialog" aria-controls="player-profile-popup">
-                        #text "einBirnenbaum"
-                      </button>
-                      <span class="hot-series-score">
-                        #text "2"
-                      </span>
-                    </p>
-                    <p class="hot-series-side">
-                      <button type="button" class="hot-series-player lb-player-trigger" data-player-id="2485" aria-haspopup="dialog" aria-controls="player-profile-popup">
-                        #text "José Gutierrez"
-                      </button>
-                      <span class="hot-series-score">
-                        #text "FF"
-                      </span>
-                    </p>
-                  </div>
-                </li>
-                <li class="hot-series-match">
-                  <div class="hot-series-match-box">
-                    <p class="hot-series-side">
-                      <button type="button" class="hot-series-player lb-player-trigger" data-player-id="116" aria-haspopup="dialog" aria-controls="player-profile-popup">
-                        #text "Mwario"
-                      </button>
-                      <span class="hot-series-score">
-                        #text "0"
-                      </span>
-                    </p>
-                    <p class="hot-series-side is-winner">
-                      <button type="button" class="hot-series-player lb-player-trigger" data-player-id="3" aria-haspopup="dialog" aria-controls="player-profile-popup">
-                        #text "BKXO"
-                      </button>
-                      <span class="hot-series-score">
-                        #text "2"
-                      </span>
-                    </p>
-                  </div>
-                </li>
-                <li class="hot-series-match">
-                  <div class="hot-series-match-box">
-                    <p class="hot-series-side">
-                      <button type="button" class="hot-series-player lb-player-trigger" data-player-id="2441" aria-haspopup="dialog" aria-controls="player-profile-popup">
-                        #text "GoldenPalazzo"
-                      </button>
-                      <span class="hot-series-score">
-                        #text "0"
-                      </span>
-                    </p>
-                    <p class="hot-series-side is-winner">
-                      <button type="button" class="hot-series-player lb-player-trigger" data-player-id="2482" aria-haspopup="dialog" aria-controls="player-profile-popup">
-                        #text "neglectednarwhal"
-                      </button>
-                      <span class="hot-series-score">
-                        #text "2"
-                      </span>
-                    </p>
-                  </div>
-                </li>
-                <li class="hot-series-match">
-                  <div class="hot-series-match-box">
-                    <p class="hot-series-side">
-                      <button type="button" class="hot-series-player lb-player-trigger" data-player-id="2517" aria-haspopup="dialog" aria-controls="player-profile-popup">
-                        #text "byoscarwtf"
-                      </button>
-                      <span class="hot-series-score">
-                        #text "0"
-                      </span>
-                    </p>
-                    <p class="hot-series-side is-winner">
-                      <button type="button" class="hot-series-player lb-player-trigger" data-player-id="5" aria-haspopup="dialog" aria-controls="player-profile-popup">
-                        #text "J0k3r"
-                      </button>
-                      <span class="hot-series-score">
-                        #text "2"
-                      </span>
-                    </p>
-                  </div>
-                </li>
-                <li class="hot-series-match">
-                  <div class="hot-series-match-box">
-                    <p class="hot-series-side">
-                      <button type="button" class="hot-series-player lb-player-trigger" data-player-id="2221" aria-haspopup="dialog" aria-controls="player-profile-popup">
-                        #text "hydrocityzone"
-                      </button>
-                      <span class="hot-series-score">
-                        #text "0"
-                      </span>
-                    </p>
-                    <p class="hot-series-side is-winner">
-                      <button type="button" class="hot-series-player lb-player-trigger" data-player-id="64" aria-haspopup="dialog" aria-controls="player-profile-popup">
-                        #text "Feder"
-                      </button>
-                      <span class="hot-series-score">
-                        #text "2"
-                      </span>
-                    </p>
-                  </div>
-                </li>
-                <li class="hot-series-match">
-                  <div class="hot-series-match-box">
-                    <p class="hot-series-side is-winner">
-                      <button type="button" class="hot-series-player lb-player-trigger" data-player-id="2099" aria-haspopup="dialog" aria-controls="player-profile-popup">
-                        #text "motchete14"
-                      </button>
-                      <span class="hot-series-score">
-                        #text "2"
-                      </span>
-                    </p>
-                    <p class="hot-series-side">
-                      <button type="button" class="hot-series-player lb-player-trigger" data-player-id="1855" aria-haspopup="dialog" aria-controls="player-profile-popup">
-                        #text "Eaglex"
-                      </button>
-                      <span class="hot-series-score">
-                        #text "0"
-                      </span>
-                    </p>
-                  </div>
-                </li>
-              </ol>
-            </section>
-            <section class="hot-series-round">
-              <h3 class="hot-series-round-title">
-                #text "QUARTERFINALS"
-              </h3>
-              <ol class="hot-series-matches">
-                <li class="hot-series-match">
-                  <div class="hot-series-match-box">
-                    <p class="hot-series-side">
-                      <button type="button" class="hot-series-player lb-player-trigger" data-player-id="2492" aria-haspopup="dialog" aria-controls="player-profile-popup">
-                        #text "Bino"
-                      </button>
-                      <span class="hot-series-score">
-                        #text "0"
-                      </span>
-                    </p>
-                    <p class="hot-series-side is-winner">
-                      <button type="button" class="hot-series-player lb-player-trigger" data-player-id="1632" aria-haspopup="dialog" aria-controls="player-profile-popup">
-                        #text "Virt"
-                      </button>
-                      <span class="hot-series-score">
-                        #text "2"
-                      </span>
-                    </p>
-                  </div>
-                </li>
-                <li class="hot-series-match">
-                  <div class="hot-series-match-box">
-                    <p class="hot-series-side is-winner">
-                      <button type="button" class="hot-series-player lb-player-trigger" data-player-id="9" aria-haspopup="dialog" aria-controls="player-profile-popup">
-                        #text "einBirnenbaum"
-                      </button>
-                      <span class="hot-series-score">
-                        #text "2"
-                      </span>
-                    </p>
-                    <p class="hot-series-side">
-                      <button type="button" class="hot-series-player lb-player-trigger" data-player-id="3" aria-haspopup="dialog" aria-controls="player-profile-popup">
-                        #text "BKXO"
-                      </button>
-                      <span class="hot-series-score">
-                        #text "0"
-                      </span>
-                    </p>
-                  </div>
-                </li>
-                <li class="hot-series-match">
-                  <div class="hot-series-match-box">
-                    <p class="hot-series-side">
-                      <button type="button" class="hot-series-player lb-player-trigger" data-player-id="2482" aria-haspopup="dialog" aria-controls="player-profile-popup">
-                        #text "neglectednarwhal"
-                      </button>
-                      <span class="hot-series-score">
-                        #text "0"
-                      </span>
-                    </p>
-                    <p class="hot-series-side is-winner">
-                      <button type="button" class="hot-series-player lb-player-trigger" data-player-id="5" aria-haspopup="dialog" aria-controls="player-profile-popup">
-                        #text "J0k3r"
-                      </button>
-                      <span class="hot-series-score">
-                        #text "2"
-                      </span>
-                    </p>
-                  </div>
-                </li>
-                <li class="hot-series-match">
-                  <div class="hot-series-match-box">
-                    <p class="hot-series-side">
-                      <button type="button" class="hot-series-player lb-player-trigger" data-player-id="64" aria-haspopup="dialog" aria-controls="player-profile-popup">
-                        #text "Feder"
-                      </button>
-                      <span class="hot-series-score">
-                        #text "0"
-                      </span>
-                    </p>
-                    <p class="hot-series-side is-winner">
-                      <button type="button" class="hot-series-player lb-player-trigger" data-player-id="2099" aria-haspopup="dialog" aria-controls="player-profile-popup">
-                        #text "motchete14"
-                      </button>
-                      <span class="hot-series-score">
-                        #text "2"
-                      </span>
-                    </p>
-                  </div>
-                </li>
-              </ol>
-            </section>
-            <section class="hot-series-round">
-              <h3 class="hot-series-round-title">
-                #text "SEMIFINALS"
-              </h3>
-              <ol class="hot-series-matches">
-                <li class="hot-series-match">
-                  <div class="hot-series-match-box">
-                    <p class="hot-series-side">
-                      <button type="button" class="hot-series-player lb-player-trigger" data-player-id="1632" aria-haspopup="dialog" aria-controls="player-profile-popup">
-                        #text "Virt"
-                      </button>
-                      <span class="hot-series-score">
-                        #text "2"
-                      </span>
-                    </p>
-                    <p class="hot-series-side is-winner">
-                      <button type="button" class="hot-series-player lb-player-trigger" data-player-id="9" aria-haspopup="dialog" aria-controls="player-profile-popup">
-                        #text "einBirnenbaum"
-                      </button>
-                      <span class="hot-series-score">
-                        #text "3"
-                      </span>
-                    </p>
-                  </div>
-                </li>
-                <li class="hot-series-match">
-                  <div class="hot-series-match-box">
-                    <p class="hot-series-side">
-                      <button type="button" class="hot-series-player lb-player-trigger" data-player-id="5" aria-haspopup="dialog" aria-controls="player-profile-popup">
-                        #text "J0k3r"
-                      </button>
-                      <span class="hot-series-score">
-                        #text "2"
-                      </span>
-                    </p>
-                    <p class="hot-series-side is-winner">
-                      <button type="button" class="hot-series-player lb-player-trigger" data-player-id="2099" aria-haspopup="dialog" aria-controls="player-profile-popup">
-                        #text "motchete14"
-                      </button>
-                      <span class="hot-series-score">
-                        #text "3"
-                      </span>
-                    </p>
-                  </div>
-                </li>
-              </ol>
-            </section>
-            <section class="hot-series-round">
-              <h3 class="hot-series-round-title">
-                #text "GRAND FINAL"
-              </h3>
-              <ol class="hot-series-matches">
-                <li class="hot-series-match">
-                  <div class="hot-series-match-box">
-                    <p class="hot-series-side is-winner">
-                      <button type="button" class="hot-series-player lb-player-trigger" data-player-id="9" aria-haspopup="dialog" aria-controls="player-profile-popup">
-                        #text "einBirnenbaum"
-                      </button>
-                      <span class="hot-series-score">
-                        #text "3"
-                      </span>
-                    </p>
-                    <p class="hot-series-side">
-                      <button type="button" class="hot-series-player lb-player-trigger" data-player-id="2099" aria-haspopup="dialog" aria-controls="player-profile-popup">
-                        #text "motchete14"
-                      </button>
-                      <span class="hot-series-score">
-                        #text "0"
-                      </span>
-                    </p>
-                  </div>
-                </li>
-              </ol>
-            </section>
-          </div>
-        </section>
+        <div class="leaderboard-list" role="list" aria-label="Hot Friday #1 placements">
+          <article class="lb-row lb-row-rank-1" role="listitem">
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-badge" aria-hidden="true"/>
+            <span class="lb-rank visually-hidden">
+              #text "1"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="9" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for einBirnenbaum"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "einBirnenbaum"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
+          </article>
+          <article class="lb-row lb-row-rank-2" role="listitem">
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-badge" aria-hidden="true"/>
+            <span class="lb-rank visually-hidden">
+              #text "2"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="2099" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for motchete14"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "motchete14"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
+          </article>
+          <article class="lb-row lb-row-rank-3" role="listitem">
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-badge" aria-hidden="true"/>
+            <span class="lb-rank visually-hidden">
+              #text "3"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="1632" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Virt"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Virt"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
+          </article>
+          <article class="lb-row lb-row-rank-3" role="listitem">
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-badge" aria-hidden="true"/>
+            <span class="lb-rank visually-hidden">
+              #text "3"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="5" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for J0k3r"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "J0k3r"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
+          </article>
+          <article class="lb-row" role="listitem">
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "5"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="2492" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Bino"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Bino"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
+          </article>
+          <article class="lb-row" role="listitem">
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "5"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="3" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for BKXO"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "BKXO"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
+          </article>
+          <article class="lb-row" role="listitem">
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "5"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="2482" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for neglectednarwhal"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "neglectednarwhal"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
+          </article>
+          <article class="lb-row" role="listitem">
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "5"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="64" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Feder"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Feder"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
+          </article>
+          <article class="lb-row" role="listitem">
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "9"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="317" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Shan U"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Shan U"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
+          </article>
+          <article class="lb-row" role="listitem">
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "9"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="721" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Xshadow"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Xshadow"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
+          </article>
+          <article class="lb-row" role="listitem">
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "9"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="2485" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for José Gutierrez"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "José Gutierrez"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
+          </article>
+          <article class="lb-row" role="listitem">
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "9"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="116" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Mwario"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Mwario"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
+          </article>
+          <article class="lb-row" role="listitem">
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "9"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="2441" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for GoldenPalazzo"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "GoldenPalazzo"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
+          </article>
+          <article class="lb-row" role="listitem">
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "9"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="2517" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for byoscarwtf"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "byoscarwtf"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
+          </article>
+          <article class="lb-row" role="listitem">
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "9"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="2221" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for hydrocityzone"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "hydrocityzone"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
+          </article>
+          <article class="lb-row" role="listitem">
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "9"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="1855" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Eaglex"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Eaglex"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
+          </article>
+        </div>
       </article>
       #text "\n    "
     </section>

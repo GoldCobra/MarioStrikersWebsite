@@ -51,159 +51,21 @@
   text-transform: uppercase;
 }
 
-.hot-series-title {
-  margin: 1.3rem 0 0.8rem;
-  color: var(--color-gold);
-  font-family: "ITC Grizzly", sans-serif;
-  font-size: clamp(1.1rem, 1.5vw, 1.35rem);
-  font-weight: 400;
-  letter-spacing: 0.04em;
-  line-height: 1.1;
-  text-align: center;
-}
-
-.hot-series-note {
-  margin: 0;
-  color: #fff;
-  text-align: center;
-}
-
-/* A bracket: a column per round, each match between the two it follows from, joined by straight lines. A match's box
-   has the season rewards' dark field with its amber edge; the winner's line is gold. */
-.hot-series-bracket {
-  --bracket-gap: 30px;
-  --bracket-line: 2px solid var(--color-amber);
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--bracket-gap);
-}
-
-.hot-series-round {
-  display: flex;
-  flex-direction: column;
-}
-
-.hot-series-round-title {
-  margin: 0 0 var(--space-2);
-  color: #d7d8de;
-  font-family: "ITC Grizzly", sans-serif;
-  font-size: 0.95rem;
-  font-weight: 400;
-  letter-spacing: 0.06em;
-  line-height: 1.2;
-  text-align: center;
-}
-
-.hot-series-matches {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.hot-series-match {
-  position: relative;
-  display: flex;
-  flex: 1 1 0;
-  flex-direction: column;
-  justify-content: center;
-  padding: 0.3rem 0;
-}
-
-.hot-series-match-box {
-  border-left: 3px solid var(--color-amber);
-  background: rgba(0, 0, 0, 0.6);
-}
-
-.hot-series-side {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.6rem;
-  margin: 0;
-  padding: 0.3rem 0.7rem 0.3rem 0.6rem;
-  color: rgba(255, 255, 255, 0.62);
-  font-family: "BIZ UDPGothic", sans-serif;
-  font-size: 0.95rem;
-  line-height: 1.3;
-}
-
-.hot-series-side + .hot-series-side {
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
-}
-
-.hot-series-side.is-winner {
-  color: var(--color-gold);
-}
-
-/* A player's name opens the profile. */
-.hot-series-player {
-  min-width: 0;
-  margin: 0;
-  padding: 0;
+/* The text that opens the event's rules, in the site's link look (.cr-link). */
+.hot-series-rules-button {
+  margin: 0.55rem 0 0;
+  padding: 0.1rem 0.3rem;
   border: 0;
   background: none;
-  color: inherit;
-  font: inherit;
-  overflow-wrap: anywhere;
-  text-align: left;
+  font-family: "ITC Grizzly", sans-serif;
+  font-size: 1.15rem;
+  letter-spacing: 0.04em;
   cursor: pointer;
 }
 
-.hot-series-player:is(:hover, :focus-visible) {
-  color: #fff;
+.hot-series-rules-button:is(:hover, :focus-visible) {
   text-decoration: underline;
-}
-
-.hot-series-score {
-  flex: 0 0 auto;
-  font-family: "ITC Grizzly", sans-serif;
-}
-
-/* The lines: out of a match, down or up to the middle between it and its neighbour, and into the next round's match. */
-@media (min-width: 1000px) {
-  .hot-series-round:not(:last-child) .hot-series-match::after {
-    content: "";
-    position: absolute;
-    right: calc(-0.5 * var(--bracket-gap));
-    width: calc(0.5 * var(--bracket-gap));
-    height: 50%;
-    box-sizing: border-box;
-    border-right: var(--bracket-line);
-  }
-
-  .hot-series-round:not(:last-child) .hot-series-match:nth-child(odd)::after {
-    top: 50%;
-    border-top: var(--bracket-line);
-  }
-
-  .hot-series-round:not(:last-child) .hot-series-match:nth-child(even)::after {
-    bottom: 50%;
-    border-bottom: var(--bracket-line);
-  }
-
-  .hot-series-round + .hot-series-round .hot-series-match::before {
-    content: "";
-    position: absolute;
-    top: 50%;
-    left: calc(-0.5 * var(--bracket-gap));
-    width: calc(0.5 * var(--bracket-gap));
-    border-top: var(--bracket-line);
-    translate: 0 -50%;
-  }
-}
-
-/* Below 1000px, like the season rewards' games, the rounds stand one under the other, the final first. */
-@media (max-width: 999px) {
-  .hot-series-bracket {
-    display: flex;
-    flex-direction: column-reverse;
-    gap: var(--space-4);
-    max-width: 420px;
-    margin: 0 auto;
-  }
+  text-underline-offset: 0.2em;
 }
 
 /* The rules in their popup, in the text pages' type. */

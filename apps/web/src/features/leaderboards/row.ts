@@ -1,6 +1,6 @@
 // Markup of a leaderboard row (styles/leaderboards.css): the game's box and rank field, the row's own parts
 // (rank or image, a button or link over the whole row, name, points) and the selection brackets. The
-// leaderboards, the players list, the events list and the Hot Series tables draw their rows with it.
+// leaderboards, the players list, the events list and the Hot Series placements draw their rows with it.
 
 import { escapeHtml } from "@ms/shared/html";
 import { ownPlayerId } from "../../lib/auth.ts";
