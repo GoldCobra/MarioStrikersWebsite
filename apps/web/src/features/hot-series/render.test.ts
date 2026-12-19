@@ -42,6 +42,26 @@ test("placements count on after a shared place (3, 3, 5), forfeits stand at the 
   }
 });
 
+test("a Ranked Rush's placements go by wins, then by fewer losses, and every match has one winner and one loser", () => {
+  for (const { key, placements } of HOT_SERIES) {
+    const rows = (placements ?? []).flatMap(([place, player, , record]) => {
+      const [wins = NaN, losses = NaN] = record?.split("-").map(Number) ?? [];
+      return record === undefined ? [] : [{ place, player, wins, losses }];
+    });
+    assert.ok(rows.length === 0 || rows.length === placements?.length, `${key}: every row or none has its record`);
+    for (const [index, row] of rows.entries()) {
+      const above = rows[index - 1];
+      if (!above) continue;
+      const behind = row.wins < above.wins || (row.wins === above.wins && row.losses > above.losses);
+      const level = row.wins === above.wins && row.losses === above.losses;
+      assert.ok(behind || level, `${key}: ${row.player} stands below ${above.player}`);
+      if (row.place === above.place) assert.ok(level, `${key}: ${row.player} shares the place of ${above.player}`);
+    }
+    const sum = (part: "wins" | "losses"): number => rows.reduce((total, row) => total + row[part], 0);
+    assert.equal(sum("wins"), sum("losses"), key);
+  }
+});
+
 test("only the newest event shows at first", () => {
   const html = hotSeriesHtml([sample, { ...sample, key: "sample-0", name: "Sample #0" }]);
   assert.deepEqual(
@@ -109,4 +129,26 @@ test("placements show in the leaderboards' rows: place and name, the name openin
   assert.match(html, /<span class="lb-rank">FF<\/span><button [^>]*data-player-id="6"/);
   assert.match(html, /<span class="lb-player">Dee<\/span>/);
   assert.doesNotMatch(html, /lb-points/);
+});
+
+test("a Ranked Rush's rows show the wins and losses at their right end", () => {
+  const html = hotSeriesHtml([
+    {
+      ...sample,
+      placements: [
+        [1, "Ann", 1, "23-1"],
+        [2, "Bob", null, "0-12"],
+      ],
+    },
+  ]);
+  assert.deepEqual(
+    [...html.matchAll(/(\w+)<\/span><span class="lb-points">([^<]*)<\/span><span class="lb-select"/g)].map((match) => [
+      match[1],
+      match[2],
+    ]),
+    [
+      ["Ann", "23-1"],
+      ["Bob", "0-12"],
+    ],
+  );
 });

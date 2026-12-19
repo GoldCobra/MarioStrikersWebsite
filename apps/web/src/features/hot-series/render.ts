@@ -16,7 +16,7 @@ function popupButtonHtml(part: "rules" | "bracket", text: string): string {
   return `<button type="button" class="hot-series-link cr-link" data-opens="${part}" aria-haspopup="dialog">${text}</button>`;
 }
 
-function placementHtml([place, player, playerId]: Placement): string {
+function placementHtml([place, player, playerId, record]: Placement): string {
   const name = escapeHtml(player);
   return rowMarkup(
     place === "FF" ? "lb-row" : rankedRowClass(place),
@@ -24,6 +24,7 @@ function placementHtml([place, player, playerId]: Placement): string {
       place === "FF" ? `<span class="lb-rank">${place}</span>` : rankMarkup(place),
       playerId ? profileButtonMarkup(playerId, name) : "",
       `<span class="lb-player"${playerId ? ' aria-hidden="true"' : ""}>${name}</span>`,
+      record ? `<span class="lb-points">${record}</span>` : "",
     ].join(""),
   );
 }
