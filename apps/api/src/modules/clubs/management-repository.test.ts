@@ -3,6 +3,7 @@ import test from "node:test";
 import { clubNameKey } from "@ms/shared/clubs";
 import { render } from "../../db/sql.ts";
 import { createFakeDatabase, type FakeResult, type RecordedStatement } from "../../test-support/fake-database.ts";
+import type { SiteName } from "../players/server-names.ts";
 import {
   buildClubUpdate,
   buildLockedStateQuery,
@@ -13,6 +14,7 @@ import {
 import { DAY_MS, NEW_CLUB, type PlanStep } from "./rules.ts";
 
 const NOW = Date.parse("2026-12-01T12:00:00.000Z");
+const storedNames: SiteName = (_playerId, storedName) => storedName;
 
 const CLUB_ROW = {
   ID: 5,
@@ -153,7 +155,7 @@ test("the locking read takes the mode row, club rows, roster, invitations, playe
 
 test("a change reads the state under locks, applies the plan and resolves the new club's and invitation's ids", async () => {
   const db = database();
-  const store = createSqlClubStore(db, clubNameKey);
+  const store = createSqlClubStore(db, clubNameKey, storedNames);
   const plan: PlanStep[] = [
     {
       kind: "createClub",
@@ -250,7 +252,7 @@ test("a change reads the state under locks, applies the plan and resolves the ne
 
 test("a refusal writes nothing; a plan that finds an invitation closed meanwhile rolls back", async () => {
   const db = database();
-  const store = createSqlClubStore(db, clubNameKey);
+  const store = createSqlClubStore(db, clubNameKey, storedNames);
   const refused = await store.change({ actorPlayerId: 1 }, NOW, () => ({
     ok: false,
     code: "NOT_ALLOWED",
@@ -261,7 +263,7 @@ test("a refusal writes nothing; a plan that finds an invitation closed meanwhile
 
   const racing = database({ closed: 0 });
   await assert.rejects(
-    createSqlClubStore(racing, clubNameKey).change({ actorPlayerId: 1 }, NOW, () => ({
+    createSqlClubStore(racing, clubNameKey, storedNames).change({ actorPlayerId: 1 }, NOW, () => ({
       ok: true,
       plan: [{ kind: "closeInvitations", ids: [3], status: "revoked" }],
       result: null,
@@ -276,7 +278,7 @@ test("a refusal writes nothing; a plan that finds an invitation closed meanwhile
 
 test("a deadlock repeats the change once", async () => {
   const db = database({ deadlocks: 1 });
-  const { decision } = await createSqlClubStore(db, clubNameKey).change({ actorPlayerId: 1 }, NOW, () => ({
+  const { decision } = await createSqlClubStore(db, clubNameKey, storedNames).change({ actorPlayerId: 1 }, NOW, () => ({
     ok: true,
     plan: [],
     result: 1,
@@ -287,7 +289,11 @@ test("a deadlock repeats the change once", async () => {
 
 test("deadlocks repeat the change twice at most, each time in a new transaction", async () => {
   const change = (db: ReturnType<typeof database>) =>
-    createSqlClubStore(db, clubNameKey).change({ actorPlayerId: 1 }, NOW, () => ({ ok: true, plan: [], result: 1 }));
+    createSqlClubStore(db, clubNameKey, storedNames).change({ actorPlayerId: 1 }, NOW, () => ({
+      ok: true,
+      plan: [],
+      result: 1,
+    }));
   const twice = database({ deadlocks: 2 });
   assert.equal((await change(twice)).decision.ok, true);
   assert.deepEqual(twice.transactions, ["begin", "rollback", "begin", "rollback", "begin", "commit"]);
@@ -309,10 +315,14 @@ test("a scope that moved between the two reads is read again with the actor's cl
     }
     return { affected: [1] };
   });
-  const { decision } = await createSqlClubStore(db, clubNameKey).change({ actorPlayerId: 1 }, NOW, (state) => {
-    assert.equal(state.clubs.get(5)?.name, "Hammer Bros");
-    return { ok: true, plan: [], result: null };
-  });
+  const { decision } = await createSqlClubStore(db, clubNameKey, storedNames).change(
+    { actorPlayerId: 1 },
+    NOW,
+    (state) => {
+      assert.equal(state.clubs.get(5)?.name, "Hammer Bros");
+      return { ok: true, plan: [], result: null };
+    },
+  );
   assert.equal(decision.ok, true);
   assert.deepEqual(db.transactions, ["begin", "rollback", "begin", "commit"]);
   assert.deepEqual(db.statements.filter(({ text }) => text.includes(LOCKED_READ)).map(lockedClubIds), [[-1], [5]]);
@@ -322,21 +332,28 @@ test("the mode is off without a mode row, and rows map to the rules' state", asy
   const missing = createFakeDatabase(() => {
     throw new Error("Invalid object name 'dbo.ClubSystemState'.");
   });
-  assert.deepEqual(await createSqlClubStore(missing, clubNameKey).readMode(), { mode: "off", goLiveAt: null });
+  assert.deepEqual(await createSqlClubStore(missing, clubNameKey, storedNames).readMode(), {
+    mode: "off",
+    goLiveAt: null,
+  });
   const live = createFakeDatabase(({ text }) =>
     text.includes("FROM dbo.ClubSystemState WHERE Id = 1") ? [{ Mode: "admins", GoLiveAtUtc: null }] : [],
   );
-  assert.equal((await createSqlClubStore(live, clubNameKey).readMode()).mode, "admins");
+  assert.equal((await createSqlClubStore(live, clubNameKey, storedNames).readMode()).mode, "admins");
   assert.deepEqual(live.transactions, [], "the cached gate reads the mode outside a transaction");
   for (const [stored, seen] of [
     ["admins", "admins"],
     ["unknown", "off"],
   ] as const) {
     let mode = "";
-    await createSqlClubStore(database({ mode: stored }), clubNameKey).change({ actorPlayerId: 1 }, NOW, (_, extras) => {
-      mode = extras.mode;
-      return { ok: true, plan: [], result: null };
-    });
+    await createSqlClubStore(database({ mode: stored }), clubNameKey, storedNames).change(
+      { actorPlayerId: 1 },
+      NOW,
+      (_, extras) => {
+        mode = extras.mode;
+        return { ok: true, plan: [], result: null };
+      },
+    );
     assert.equal(mode, seen, `a change sees the stored mode ${stored} as ${seen}`);
   }
 
@@ -400,7 +417,7 @@ test("the lifecycle job changes one club, or expires invitations, in a locked tr
     if (text.includes("FROM dbo.Club c WHERE c.ID IN (")) return { rows: [CLUB_ROW] };
     return { affected: [1] };
   });
-  const store = createSqlClubStore(db, clubNameKey);
+  const store = createSqlClubStore(db, clubNameKey, storedNames);
   const changed = await store.changeClub(5, NOW, (state, club) => {
     assert.equal(state.now, NOW);
     assert.deepEqual(state.invitations, []);
@@ -435,7 +452,7 @@ test("the lifecycle job changes one club, or expires invitations, in a locked tr
 
 test("a club that is gone is no change, and nothing is written", async () => {
   const db = createFakeDatabase((): FakeResult => ({ sets: [[], [], []] }));
-  const changed = await createSqlClubStore(db, clubNameKey).changeClub(9, NOW, () => {
+  const changed = await createSqlClubStore(db, clubNameKey, storedNames).changeClub(9, NOW, () => {
     throw new Error("No decision without a club.");
   });
   assert.equal(changed, false);
@@ -466,7 +483,7 @@ test("My Club reads the player, the club, its members, both kinds of invitations
         ]
       : [],
   }));
-  const row = await createSqlClubStore(db, clubNameKey).readMyClub(1, NOW);
+  const row = await createSqlClubStore(db, clubNameKey, storedNames).readMyClub(1, NOW);
   assert.equal(row.player?.clubId, 5);
   assert.equal(row.player.country, "de");
   assert.equal(row.club?.logoHash, "abc");
@@ -490,13 +507,30 @@ test("My Club reads the player, the club, its members, both kinds of invitations
   assert.deepEqual(row.joinBlocks, [{ clubId: 9, playerId: 1, until: NOW + DAY_MS }]);
   assert.deepEqual(db.transactions, [], "a plain read");
   assert.deepEqual(db.statements[0]?.values, [1, new Date(NOW)]);
+
+  // Player 1, who sent both invitations, goes by the name on the site everywhere.
+  const siteName: SiteName = (playerId, storedName) => (playerId === 1 ? "Captain" : storedName);
+  const named = await createSqlClubStore(db, clubNameKey, siteName).readMyClub(1, NOW);
+  assert.equal(named.player?.name, "Captain");
+  assert.deepEqual(
+    named.club?.members.map((member) => member.name),
+    ["Captain"],
+  );
+  assert.deepEqual(
+    named.clubInvitations.map((invitation) => [invitation.playerName, invitation.invitedByName]),
+    [["Ivy", "Captain"]],
+  );
+  assert.deepEqual(
+    named.invitations.map((invitation) => invitation.invitedByName),
+    ["Captain"],
+  );
 });
 
 test("the lifecycle's plain statements count the rows they changed", async () => {
   const db = createFakeDatabase(({ text }): FakeResult => ({
     affected: text.includes("DELETE i FROM dbo.ClubInvitation") ? [1, 2, 3, 4] : [3],
   }));
-  const store = createSqlClubStore(db, clubNameKey);
+  const store = createSqlClubStore(db, clubNameKey, storedNames);
   assert.equal(await store.cleanUp(NOW), 10, "the rows of all four deletes");
   assert.deepEqual(db.statements[0]?.values, [new Date(NOW - 30 * DAY_MS), new Date(NOW)]);
   assert.equal(await store.raiseMatchActivity(NOW - DAY_MS), 3);

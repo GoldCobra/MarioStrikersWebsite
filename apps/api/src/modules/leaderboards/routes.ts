@@ -8,19 +8,17 @@ import {
 import { LIVE_DATA_CACHE_CONTROL, PUBLIC_DATA_CACHE_CONTROL } from "../../http/cache-control.ts";
 import { rateLimit, sendPublicData, type RouteContext } from "../../http/route-context.ts";
 import { assertGameAndMode, parseLimit, parseOffset } from "./params.ts";
+import type { LeaderboardRow } from "./service.ts";
 
 interface LeaderboardRequest {
   Params: { game: string; mode: string };
   Querystring: { limit?: unknown; offset?: unknown };
 }
 
-function slicePayload(
-  payload: unknown,
-  limit: number,
-): { game: unknown; mode: unknown; count: number; rows: unknown[] } {
-  const record = (payload ?? {}) as { game?: unknown; mode?: unknown; rows?: unknown };
-  const rows = Array.isArray(record.rows) ? record.rows.slice(0, limit) : [];
-  return { game: record.game, mode: record.mode, count: rows.length, rows };
+/** The first rows of a ladder in the shared cache. */
+function cachedRows(payload: unknown, limit: number): LeaderboardRow[] {
+  const rows = (payload as { rows?: unknown } | null)?.rows;
+  return Array.isArray(rows) ? (rows as LeaderboardRow[]).slice(0, limit) : [];
 }
 
 /** The MSC 1v1 ladder changes with every Recharged RANKED match, so browsers do not keep it. */
@@ -29,6 +27,14 @@ function cacheControlOf(game: string, mode: string): string {
 }
 
 export function registerLeaderboardRoutes(app: FastifyInstance, { config, data }: RouteContext): void {
+  // Every player goes by their name on the site (docs/adr/0015).
+  const body = (game: string, mode: string, rows: readonly LeaderboardRow[]) => ({
+    game,
+    mode,
+    count: rows.length,
+    rows: rows.map((row) => ({ ...row, display_name: data.siteName(row.player_id, row.display_name) })),
+  });
+
   // The first 100 rows of the public ladders come from the shared cache; other slices read the database.
   app.get<LeaderboardRequest>("/api/leaderboards/:game/:mode", rateLimit(config, 120), async (request, reply) => {
     const { game, mode } = assertGameAndMode(request.params.game, request.params.mode);
@@ -36,7 +42,8 @@ export function registerLeaderboardRoutes(app: FastifyInstance, { config, data }
     const offset = parseOffset(request.query.offset);
     if (offset === 0 && limit <= PUBLIC_LEADERBOARD_LIMIT && isPublicLeaderboardVariant(game, mode)) {
       const cached = await data.publicData.get(leaderboardCacheKey(game, mode));
-      return sendPublicData(reply, cached, slicePayload(cached.payload, limit), cacheControlOf(game, mode));
+      const rows = cachedRows(cached.payload, limit);
+      return sendPublicData(reply, cached, body(game, mode, rows), cacheControlOf(game, mode));
     }
     const rows = await data.getLeaderboardRows({
       gameCode: game,
@@ -44,7 +51,7 @@ export function registerLeaderboardRoutes(app: FastifyInstance, { config, data }
       limit: request.query.limit,
       offset: request.query.offset,
     });
-    return reply.send({ game, mode, count: rows.length, rows });
+    return reply.send(body(game, mode, rows));
   });
 
   app.get<LeaderboardRequest>("/api/leaderboards/:game/:mode/top", rateLimit(config, 120), async (request, reply) => {
@@ -52,12 +59,8 @@ export function registerLeaderboardRoutes(app: FastifyInstance, { config, data }
     const limit = parseLimit(request.query.limit, 25, config.leaderboardMaxLimit);
     if (isPublicLeaderboardVariant(game, mode)) {
       const cached = await data.publicData.get(leaderboardCacheKey(game, mode));
-      return sendPublicData(
-        reply,
-        cached,
-        slicePayload(cached.payload, Math.min(limit, PUBLIC_LEADERBOARD_LIMIT)),
-        cacheControlOf(game, mode),
-      );
+      const rows = cachedRows(cached.payload, Math.min(limit, PUBLIC_LEADERBOARD_LIMIT));
+      return sendPublicData(reply, cached, body(game, mode, rows), cacheControlOf(game, mode));
     }
     const rows = await data.getLeaderboardRows({
       gameCode: game,
@@ -65,6 +68,6 @@ export function registerLeaderboardRoutes(app: FastifyInstance, { config, data }
       limit: Math.min(limit, 100),
       offset: 0,
     });
-    return reply.send({ game, mode, count: rows.length, rows });
+    return reply.send(body(game, mode, rows));
   });
 }

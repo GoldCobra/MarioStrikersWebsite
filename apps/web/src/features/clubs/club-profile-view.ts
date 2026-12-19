@@ -148,14 +148,18 @@ export function roleBadgeHtml(role: unknown): string {
   return `<span class="club-popup-role-badge is-${look}"><span class="club-popup-role-label">${label}</span></span>`;
 }
 
-/** One roster line: flag, name and Discord username, the role's badge, and `extra` (My Club's actions). */
+/**
+ * One roster line: flag, name and Discord username, the role's badge, and `extra` (My Club's actions). Players who share
+ * a name carry their username in it already ("Frank (@francis___)"); it is not shown twice.
+ */
 export function rosterItemHtml(entry: RosterEntry | null | undefined, extra = ""): string {
   const countryCode = normalizeCountryCode(entry?.country);
   const flag = countryCode
     ? `<img class="club-popup-roster-flag" src="${escapeHtml(flagUrl(countryCode))}" alt="" aria-hidden="true"${flagTitleAttribute(countryCode)} loading="lazy" data-on-error="remove">`
     : '<span class="club-popup-roster-flag club-popup-roster-flag-empty" aria-hidden="true"></span>';
   const name = toText(entry?.name).trim() || "Unknown";
-  const discordName = toText(entry?.discord_name).trim();
+  const username = toText(entry?.discord_name).trim();
+  const discordName = name.endsWith(` (@${username})`) ? "" : username;
   return [
     '<li class="club-popup-roster-item">',
     flag,

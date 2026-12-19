@@ -53,7 +53,8 @@ Panel, with 3 to 24 characters.
   `POST /api/admin/players/:playerId/rename`, ADR 0011): trimmed, then 3 to 24
   characters counted as code points, without line breaks or control characters
   (`packages/shared/src/player-names.ts`). Anything else is refused, never cut.
-  Only `dbo.Player.Name` changes; history keeps the old name. Each rename writes
+  Only `dbo.Player.Name` changes; history keeps the old name. The site shows it
+  for players who are not on the server (ADR 0015). Each rename writes
   a `dbo.CommandLog` row (`WebsiteAdminPlayerRename`) and an audit row
   (`player.rename`).
 - **Still members only:** My Club's changes (asked live), the Admin Panel (by

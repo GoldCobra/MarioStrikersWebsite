@@ -2,7 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { SEASON_REWARDS_KEY } from "../../cache/public-data-keys.ts";
 import { notFound } from "../../http/errors.ts";
 import { rateLimit, sendPublicData, type RouteContext } from "../../http/route-context.ts";
-import { findSeason, seasonList } from "./service.ts";
+import { findSeason, seasonList, withSiteNames } from "./service.ts";
 
 /** A season number as the page's address carries it: digits only. */
 function parseSeasonNumber(value: unknown): number | null {
@@ -27,7 +27,7 @@ export function registerSeasonRewardsRoutes(app: FastifyInstance, { config, data
       const cached = await data.publicData.get(SEASON_REWARDS_KEY);
       const season = seasonNumber === null ? null : findSeason(cached.payload, seasonNumber);
       if (!season) throw notFound("Season not found.");
-      return sendPublicData(reply, cached, { season });
+      return sendPublicData(reply, cached, { season: withSiteNames(season, data.siteName) });
     },
   );
 }

@@ -182,9 +182,9 @@
             <span class="lb-rank visually-hidden">
               #text "2"
             </span>
-            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="3" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for BKXO"/>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="3" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Training Rookie"/>
             <span class="lb-player" aria-hidden="true">
-              #text "BKXO"
+              #text "Training Rookie"
             </span>
             <span class="lb-points">
               #text "16-2"
@@ -200,9 +200,9 @@
             <span class="lb-rank visually-hidden">
               #text "3"
             </span>
-            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="9" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for einBirnenbaum"/>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="9" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Hyper Volley"/>
             <span class="lb-player" aria-hidden="true">
-              #text "einBirnenbaum"
+              #text "Hyper Volley"
             </span>
             <span class="lb-points">
               #text "16-5"
@@ -495,9 +495,9 @@
             <span class="lb-rank visually-hidden">
               #text "1"
             </span>
-            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="9" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for einBirnenbaum"/>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="9" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Hyper Volley"/>
             <span class="lb-player" aria-hidden="true">
-              #text "einBirnenbaum"
+              #text "Hyper Volley"
             </span>
             <span class="lb-select" aria-hidden="true">
               <span/>
@@ -540,9 +540,9 @@
             <span class="lb-rank visually-hidden">
               #text "3"
             </span>
-            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="5" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for J0k3r"/>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="5" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Turbo Shell"/>
             <span class="lb-player" aria-hidden="true">
-              #text "J0k3r"
+              #text "Turbo Shell"
             </span>
             <span class="lb-select" aria-hidden="true">
               <span/>
@@ -568,9 +568,9 @@
             <span class="lb-rank">
               #text "5"
             </span>
-            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="3" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for BKXO"/>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="3" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Training Rookie"/>
             <span class="lb-player" aria-hidden="true">
-              #text "BKXO"
+              #text "Training Rookie"
             </span>
             <span class="lb-select" aria-hidden="true">
               <span/>

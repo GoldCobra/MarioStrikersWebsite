@@ -36,7 +36,7 @@ import type { PlayerProfile, RatingBlock, SeasonRewardLevelDto } from "../module
 import {
   buildPlayerList,
   clubTagList,
-  withListedName,
+  createSiteName,
   type PlayedGame,
   type PlayerGames,
 } from "../modules/players/server-names.ts";
@@ -774,7 +774,7 @@ export function createFixtureDataSource(options: FixtureOptions = {}): DataSourc
       const discordId = discordIdFor(player) ?? "";
       return {
         player_id: player.player_id,
-        name: player.name,
+        name: siteName(player.player_id, player.name),
         country: player.country,
         discord_id: discordId,
         discord_name: discordId ? player.name.toLowerCase().replace(/[^a-z0-9]+/g, "_") : "",
@@ -1063,6 +1063,40 @@ export function createFixtureDataSource(options: FixtureOptions = {}): DataSourc
     throw new Error("Unknown fixture data key.");
   }
 
+  const loginMember = (login: DiscordLogin): SnapshotMember => ({
+    id: toText(login.user.id),
+    username: toText(login.user.username),
+    globalName: toText(login.user.global_name),
+    nick: login.nick,
+    roles: login.roles,
+    joinedAt: now - 400 * DAY_MS,
+  });
+  // On the server: the sample logins but the guest, the players with a Discord id, and players 2, 4 and 5 (the popup
+  // checks open them from the player list; their nicknames carry the club tag the way the bot sets it). Player 24 goes
+  // by player 18's name, so the player list tells the two apart by username (docs/adr/0015).
+  const ALSO_ON_SERVER = new Set([2, 4, 5]);
+  const serverNick = (player: { player_id: number; name: string; club_tag: string | null }): string => {
+    if (player.player_id === 24) return "Rocket Toad";
+    return ALSO_ON_SERVER.has(player.player_id) && player.club_tag ? `[${player.club_tag}] ${player.name}` : "";
+  };
+  const memberSnapshot: GuildMemberSnapshot = {
+    takenAt: now,
+    members: new Map([
+      ...memberLogins.map((login): [string, SnapshotMember] => [toText(login.user.id), loginMember(login)]),
+      ...players
+        .filter((player) => discordIdFor(player) !== null || ALSO_ON_SERVER.has(player.player_id))
+        .map((player): [string, SnapshotMember] => {
+          const id = discordIdFor(player) ?? fakeDiscordId(player.player_id);
+          const username = player.name.toLowerCase().replace(/[^a-z0-9]+/g, "_");
+          const nick = serverNick(player);
+          return [id, { id, username, globalName: player.name, nick, roles: [], joinedAt: now - 500 * DAY_MS }];
+        }),
+    ]),
+  };
+  // As on the live site, the names of the player list go for every page (the members' names never change here).
+  const playerList = publicPayload(PLAYERS_LIST_KEY);
+  const siteName = createSiteName(() => playerList);
+
   // My Club with fixtures (docs/adr/0012): the fixture clubs and players in memory; the sample logins are on the
   // server since 400 days, fixture players with a Discord id too.
   const fixtureClubId = (clubId: number): string =>
@@ -1101,7 +1135,7 @@ export function createFixtureDataSource(options: FixtureOptions = {}): DataSourc
     players: players.map((player) => ({
       playerId: player.player_id,
       discordId: discordIdFor(player) ?? fakeDiscordId(player.player_id),
-      name: player.name,
+      name: siteName(player.player_id, player.name),
       country: player.country,
     })),
   });
@@ -1112,36 +1146,6 @@ export function createFixtureDataSource(options: FixtureOptions = {}): DataSourc
         clubStore.addMember(club.club_id ?? 0, player.player_id, { isOfficer: index < 2 });
       });
   }
-  const loginMember = (login: DiscordLogin): SnapshotMember => ({
-    id: toText(login.user.id),
-    username: toText(login.user.username),
-    globalName: toText(login.user.global_name),
-    nick: login.nick,
-    roles: login.roles,
-    joinedAt: now - 400 * DAY_MS,
-  });
-  // On the server: the sample logins but the guest, the players with a Discord id, and players 2, 4 and 5 (the popup
-  // checks open them from the player list; their nicknames carry the club tag the way the bot sets it). Player 24 goes
-  // by player 18's name, so the player list tells the two apart by username (docs/adr/0015).
-  const ALSO_ON_SERVER = new Set([2, 4, 5]);
-  const serverNick = (player: { player_id: number; name: string; club_tag: string | null }): string => {
-    if (player.player_id === 24) return "Rocket Toad";
-    return ALSO_ON_SERVER.has(player.player_id) && player.club_tag ? `[${player.club_tag}] ${player.name}` : "";
-  };
-  const memberSnapshot: GuildMemberSnapshot = {
-    takenAt: now,
-    members: new Map([
-      ...memberLogins.map((login): [string, SnapshotMember] => [toText(login.user.id), loginMember(login)]),
-      ...players
-        .filter((player) => discordIdFor(player) !== null || ALSO_ON_SERVER.has(player.player_id))
-        .map((player): [string, SnapshotMember] => {
-          const id = discordIdFor(player) ?? fakeDiscordId(player.player_id);
-          const username = player.name.toLowerCase().replace(/[^a-z0-9]+/g, "_");
-          const nick = serverNick(player);
-          return [id, { id, username, globalName: player.name, nick, roles: [], joinedAt: now - 500 * DAY_MS }];
-        }),
-    ]),
-  };
   const clubMembers: GuildMemberLookup = {
     getMember: (discordId) => {
       const listed = memberSnapshot.members.get(discordId);
@@ -1293,6 +1297,7 @@ export function createFixtureDataSource(options: FixtureOptions = {}): DataSourc
       // The fixtures' datasets never change.
       invalidate: () => undefined,
     },
+    siteName,
     getLeaderboardRows: (query) => {
       const { game, mode } = assertGameAndMode(query.gameCode, query.modeCode);
       const offset = parseOffset(query.offset);
@@ -1300,9 +1305,7 @@ export function createFixtureDataSource(options: FixtureOptions = {}): DataSourc
     },
     getPlayerProfile: (playerId) => {
       const player = findPlayer(playerId);
-      return Promise.resolve(
-        player ? withListedName(buildPlayerProfile(player), publicPayload(PLAYERS_LIST_KEY)) : null,
-      );
+      return Promise.resolve(player ? buildPlayerProfile(player) : null);
     },
     getPlayerProfileByDiscordId: (discordId) => {
       const player = findPlayer(1);

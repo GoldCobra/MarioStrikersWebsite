@@ -6,6 +6,7 @@ import type { GuildMemberSnapshot } from "../../integrations/discord/guild-membe
 import { DEFAULT_ACTIVITY_WINDOW_DAYS, toActivityIso } from "../../lib/dates.ts";
 import { mapLimit } from "../../lib/concurrency.ts";
 import { normalizeDiscordId } from "../../lib/discord-id.ts";
+import type { SiteName } from "../players/server-names.ts";
 import {
   buildRosterRow,
   compactTextList,
@@ -71,6 +72,8 @@ export async function getMsblClubProfile(
     logoCache: LogoResolver | null;
     /** The server's member list (integrations/discord/guild-members.ts): in memory, never waited for once read. */
     memberList: { get(): Promise<GuildMemberSnapshot | null> };
+    /** The members' names on the site (docs/adr/0015); the roster is in their order. */
+    siteName: SiteName;
   },
   clubId: number,
 ): Promise<ClubProfile | null> {
@@ -78,7 +81,10 @@ export async function getMsblClubProfile(
   if (!clubRow) return null;
 
   const ownerDiscordId = normalizeDiscordId(normalizeText(clubRow.owner_raw));
-  const rosterRows = roster.map((row) => buildRosterRow(row, ownerDiscordId));
+  const rosterRows = roster.map((row) => {
+    const member = buildRosterRow(row, ownerDiscordId);
+    return { ...member, name: dependencies.siteName(member.player_id, member.name) };
+  });
   await attachDiscordNames(rosterRows, dependencies.memberList);
   rosterRows.sort(compareRosterRows);
 

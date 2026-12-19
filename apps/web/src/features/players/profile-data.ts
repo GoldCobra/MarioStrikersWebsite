@@ -1,6 +1,6 @@
 // Player profiles as the API sends them, and the readings the profile page and the player popup share.
 
-import { toText } from "@ms/shared/text";
+import { toPositiveInt, toText } from "@ms/shared/text";
 import type { Ratings } from "../rating-cards/rating-cards.ts";
 
 /** The player's Switch friend code ("SW-1234-5678-9012"); MSC codes are no longer kept (docs/adr/0023). */
@@ -35,6 +35,18 @@ export interface ProfilePlayer {
   readonly title_style?: unknown;
   /** Its game ("MSBL", "MSC", "SMS"), shown as that game's ball before it; "" for none. */
   readonly title_game_code?: unknown;
+}
+
+/** The names in the player list (GET /api/players), by player id: what every page calls these players (docs/adr/0015). */
+export function listedPlayerNames(payload: unknown): ReadonlyMap<number, string> {
+  const rows = (payload as { rows?: unknown } | null)?.rows;
+  const names = new Map<number, string>();
+  for (const row of Array.isArray(rows) ? (rows as { player_id?: unknown; name?: unknown }[]) : []) {
+    const playerId = toPositiveInt(row.player_id);
+    const name = toText(row.name).trim();
+    if (playerId && name) names.set(playerId, name);
+  }
+  return names;
 }
 
 export interface PlayerProfile {

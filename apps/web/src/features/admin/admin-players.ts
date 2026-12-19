@@ -58,7 +58,7 @@ export function adminPlayerListHtml(view: AdminPlayersView): string {
 export function adminPlayersHtml(view: AdminPlayersView): string {
   return [
     "<h3>Players</h3>",
-    `<p>Find a player by name, Discord id or player id and rename them (on a request made by hand). A name has ${escapeHtml(PLAYER_NAME_RULE)}; anything else is refused, never cut. Only the current name changes, history keeps the old one, and every rename is logged.</p>`,
+    `<p>Find a player by name, Discord id or player id and rename them (on a request made by hand). A name has ${escapeHtml(PLAYER_NAME_RULE)}; anything else is refused, never cut. Only the current name changes, history keeps the old one, and every rename is logged. A player on the Discord server goes by their server name on every page: change their nickname there instead.</p>`,
     '<form class="admin-player-search" data-admin-player-search><input class="profile-edit-text my-club-search" type="search" data-admin-field="player-search" placeholder="Search by name, Discord id or player id" aria-label="Search players" autocomplete="off" spellcheck="false"> <button class="profile-action-button my-club-line-button" type="submit">Search</button></form>',
     '<p class="admin-player-status" data-admin-player-status role="status"></p>',
     `<div data-admin-player-list>${adminPlayerListHtml(view)}</div>`,

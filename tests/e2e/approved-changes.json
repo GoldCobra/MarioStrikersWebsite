@@ -522,6 +522,20 @@
         "states/error-events-*"
       ],
       "reason": "Owner 2026-12-19: Events gains the tab HOT SERIES to the right of TOURNAMENTS, so the tab strip of /community-tournaments (also in the state error-events) and of the hub /competitive-tournaments shows two tabs. /hot-series itself is new: the reference commit does not have it; since the same evening it lists each event's placements in the leaderboards' rows (a Ranked Rush's with the wins and losses at the right end) and opens its rules and the picture of its bracket from the texts Rules and Bracket. Compared with the release before (462500a), exactly these screenshots differ, the Events pages only inside the tab strip; msbl-striker-clubs @320 and clubs-own-club @390 differ by 128 px inside the small raster icons at the end of a few club rows, which this change does not touch."
+    },
+    {
+      "screenshots": [
+        "pages/msbl-elo1v1-*",
+        "pages/msbl-whr-*",
+        "pages/sms-elo1v1-*",
+        "pages/sms-whr-*",
+        "states/leaderboard-own-row-390",
+        "states/leaderboard-row-hover-390",
+        "states/my-club-linked-*",
+        "pages/hot-series-*",
+        "states/hot-series-placements-*"
+      ],
+      "reason": "Owner 2026-12-19 (docs/adr/0015, amended): a player has one name on the whole site, the player list's. On the MSBL and SMS ladders and in My Club's invite list the sample players 18 and 24, who share a server name, read Rocket Toad (@rocket_toad) and Rocket Toad (@sand_tomb_sam) (before: Rocket Toad and Sand Tomb Sam); a club line does not repeat a username its name carries already. /hot-series, which the reference commit does not have, puts the sample list's names into the rows of players 3, 5 and 9. Compared with the release before (13c25bb), exactly these screenshots differ; msbl-striker-clubs @320 and player-card-title @390 differ only inside small raster icons this change does not touch."
     }
   ]
 }

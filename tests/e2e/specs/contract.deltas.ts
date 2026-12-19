@@ -31,6 +31,9 @@ const PLAYER_PROFILE_PATH = /^\/api\/players\/\d+\/profile$/;
 // The popup goes by the list's name: fixture players 18 and 24 share theirs.
 const PLAYERS_LIST_PATH = "/api/players";
 const SHARED_NAME_PROFILE_PATHS = new Set(["/api/players/18/profile", "/api/players/24/profile"]);
+// 2026-12-19 (docs/adr/0015, amended): so do the ladders, where the same two go by another name than before.
+const LEADERBOARD_PATH = /^\/api\/leaderboards\//i;
+const SHARED_NAME_PLAYER_IDS = new Set<unknown>([18, 24]);
 
 // 2026-12-04 (docs/adr/0016): the MSC 1v1 ladder changes with every Recharged RANKED match, so browsers ask for it each
 // time (no-cache, answered 304 by its ETag) instead of keeping it for 30 s.
@@ -58,6 +61,17 @@ function withoutPlayerName(profile: unknown): unknown {
   const rest = { ...(player as Record<string, unknown>) };
   delete rest.name;
   return { ...(profile as Record<string, unknown>), player: rest };
+}
+
+function withoutSharedNames(ladder: unknown): unknown {
+  const rows = (ladder as { rows?: unknown } | null)?.rows;
+  if (!Array.isArray(rows)) return ladder;
+  return {
+    ...(ladder as Record<string, unknown>),
+    rows: (rows as Record<string, unknown>[]).map((row) =>
+      SHARED_NAME_PLAYER_IDS.has(row.player_id) ? { ...row, display_name: "<name on the site>" } : row,
+    ),
+  };
 }
 
 // 2026-11-04: the MSC platform Dolphin became Recharged, and the fixtures' Dolphin codes with it.
@@ -122,6 +136,7 @@ export function normalizeContract(record: ContractRecord): ContractRecord {
   }
   if (PLAYER_PROFILE_PATH.test(record.path)) body = withoutPlayerTitle(body);
   if (SHARED_NAME_PROFILE_PATHS.has(record.path)) body = withoutPlayerName(body);
+  if (LEADERBOARD_PATH.test(record.path)) body = withoutSharedNames(body);
   if (record.path === PLAYERS_LIST_PATH && record.status === 200) body = "player list: members by server name";
   if (record.path === "/api/profile/me" && body && typeof body === "object" && "profile" in body) {
     body = { ...body, profile: withoutPlayerTitle(body.profile) };

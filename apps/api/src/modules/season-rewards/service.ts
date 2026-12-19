@@ -15,6 +15,7 @@ import {
   SEASON_AWARD_NAMES,
   formatSeasonAwardSeasonName,
 } from "../players/season-awards.ts";
+import type { SiteName } from "../players/server-names.ts";
 
 type Row = Record<string, unknown>;
 
@@ -251,4 +252,19 @@ export function seasonList(data: unknown): SeasonSummary[] {
 /** A completed season by its number (the newest when two share it); null for any other number. */
 export function findSeason(data: unknown, seasonNumber: number): SeasonRewards | null {
   return seasonsOf(data).find((season) => season.season_number === seasonNumber) ?? null;
+}
+
+/** The season with every winner under their name on the site (docs/adr/0015); a hidden one stays without a name. */
+export function withSiteNames(season: SeasonRewards, siteName: SiteName): SeasonRewards {
+  const named = (player: RewardPlayer): RewardPlayer =>
+    player.hidden ? player : { ...player, name: siteName(player.player_id, player.name) };
+  return {
+    ...season,
+    games: season.games.map((game) => ({
+      ...game,
+      top_ten: game.top_ten.map((entry) => ({ ...entry, player: named(entry.player) })),
+      awards: game.awards.map((award) => ({ ...award, winners: award.winners.map(named) })),
+      titans: game.titans.map(named).sort(byName),
+    })),
+  };
 }

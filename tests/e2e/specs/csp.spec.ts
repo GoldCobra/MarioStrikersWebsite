@@ -80,6 +80,11 @@ const FLOWS: Record<string, (page: Page) => Promise<void>> = {
     await page.getByRole("option", { name: "Hot Friday #1" }).click();
     await expect(shown).toHaveAttribute("data-event", "hot-friday-1");
     await expect(page).toHaveURL(/\/hot-series\?event=hot-friday-1$/);
+    // The players go by their names in the player list, here the sample data's; one who is not listed keeps the page's.
+    const nameOf = (playerId: number) =>
+      shown.locator(`.lb-row:has([data-player-id="${String(playerId)}"]) .lb-player`);
+    await expect(nameOf(5)).toHaveText("Turbo Shell");
+    await expect(nameOf(64)).toHaveText("Feder");
     const popup = page.locator("#hot-series-popup");
     await shown.getByRole("button", { name: "Bracket" }).click();
     await expect(popup.locator(".popup-title")).toHaveText("Hot Friday #1 Bracket");

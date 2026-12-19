@@ -11,6 +11,7 @@ import type { Database, Queries, Row } from "../../db/database.ts";
 import { sql, t, type Statement } from "../../db/sql.ts";
 import { normalizeDiscordId } from "../../lib/discord-id.ts";
 import { isDeadlock } from "../../lib/sql-errors.ts";
+import type { SiteName } from "../players/server-names.ts";
 import {
   DAY_MS,
   type ClubMember,
@@ -179,11 +180,11 @@ export function toSettings(row: SettingsRecord): ClubSettingsValue {
   };
 }
 
-export function toMember(row: MemberRecord): ClubMember {
+export function toMember(row: MemberRecord, siteName: SiteName): ClubMember {
   return {
     playerId: row.Player,
     discordId: normalizeDiscordId(row.DiscordID) || normalizeText(row.DiscordID),
-    name: normalizeText(row.Name) || "Unknown",
+    name: siteName(row.Player, normalizeText(row.Name)) || "Unknown",
     country: normalizeText(row.Country).toLowerCase(),
     isOfficer: flag(row.IsOfficer),
     joinedAt: ms(row.JoinedAtUtc),
@@ -288,6 +289,7 @@ async function readLockedState(
   scope: ChangeScope,
   now: number,
   keyOf: (value: string) => string,
+  siteName: SiteName,
 ): Promise<{ state: LockedState; extras: ChangeExtras }> {
   // Unlocked: which clubs the locking read takes.
   const resolved = await tx.row<ScopeRecord>(sql`
@@ -316,7 +318,7 @@ async function readLockedState(
   const storedMode = normalizeText(modeRows[0]?.Mode);
   const mode: ClubSystemRow["mode"] = storedMode === "admins" || storedMode === "on" ? storedMode : "off";
 
-  const members = memberRows.map((row) => ({ row, member: toMember(row) }));
+  const members = memberRows.map((row) => ({ row, member: toMember(row, siteName) }));
   const clubs = new Map<number, ClubState>();
   for (const row of clubRows) {
     const clubId = row.ID;
@@ -338,7 +340,7 @@ async function readLockedState(
     return {
       playerId,
       discordId: normalizeDiscordId(row.DiscordID) || normalizeText(row.DiscordID),
-      name: normalizeText(row.Name),
+      name: siteName(playerId, normalizeText(row.Name)),
       country: normalizeText(row.Country).toLowerCase(),
       clubId: clubOf(playerId),
       lastClubCreatedAt: ms(row.LastClubCreatedAtUtc),
@@ -699,7 +701,12 @@ export interface ClubStore {
   cleanUp(now: number): Promise<number>;
 }
 
-export function createSqlClubStore(database: Database, keyOf: (value: string) => string): ClubStore {
+/** The members go by their names on the site (docs/adr/0015): so do the club's order, its succession and its events. */
+export function createSqlClubStore(
+  database: Database,
+  keyOf: (value: string) => string,
+  siteName: SiteName,
+): ClubStore {
   // The store repeats a change itself, not with the core's `retries`: a scope that moved meanwhile repeats it too.
   async function attempt<T>(work: () => Promise<T>): Promise<T> {
     for (let round = 0; ; round += 1) {
@@ -744,7 +751,7 @@ export function createSqlClubStore(database: Database, keyOf: (value: string) =>
     change(scope, now, decide) {
       return attempt(() =>
         database.transaction(async (tx) => {
-          const { state, extras } = await readLockedState(tx, scope, now, keyOf);
+          const { state, extras } = await readLockedState(tx, scope, now, keyOf, siteName);
           const decision = decide(state, extras);
           const created = decision.ok ? await applyPlan(tx, decision.plan, now) : {};
           return { decision, created };
@@ -770,7 +777,10 @@ export function createSqlClubStore(database: Database, keyOf: (value: string) =>
           if (!row) return false;
           const steps = decide(
             { now, invitations: invitationRows.map(toInvitation) },
-            toClubState(row, memberRows.map(toMember)),
+            toClubState(
+              row,
+              memberRows.map((member) => toMember(member, siteName)),
+            ),
           );
           if (!steps.length) return false;
           await applyPlan(tx, steps, now);
@@ -826,7 +836,10 @@ export function createSqlClubStore(database: Database, keyOf: (value: string) =>
       const clubRow = clubRows[0];
       const club = clubRow
         ? {
-            ...toClubState(clubRow, memberRows.map(toMember)),
+            ...toClubState(
+              clubRow,
+              memberRows.map((member) => toMember(member, siteName)),
+            ),
             logoUrl: normalizeText(clubRow.Logo),
             logoHash: normalizeText(clubRow.LogoHash),
           }
@@ -836,7 +849,7 @@ export function createSqlClubStore(database: Database, keyOf: (value: string) =>
           ? {
               playerId,
               discordId: normalizeDiscordId(playerRow.DiscordID) || normalizeText(playerRow.DiscordID),
-              name: normalizeText(playerRow.Name),
+              name: siteName(playerId, normalizeText(playerRow.Name)),
               country: normalizeText(playerRow.Country).toLowerCase(),
               clubId: club?.clubId ?? null,
               lastClubCreatedAt: ms(playerRow.LastClubCreatedAtUtc),
@@ -846,14 +859,14 @@ export function createSqlClubStore(database: Database, keyOf: (value: string) =>
         club,
         clubInvitations: clubInvitationRows.map((row) => ({
           ...toInvitation(row),
-          playerName: normalizeText(row.PlayerName),
-          invitedByName: normalizeText(row.InvitedByName),
+          playerName: siteName(Number(row.PlayerId), normalizeText(row.PlayerName)),
+          invitedByName: siteName(Number(row.InvitedByPlayerId), normalizeText(row.InvitedByName)),
         })),
         invitations: invitationRows.map((row) => ({
           ...toInvitation(row),
           clubName: normalizeText(row.ClubName),
           clubTag: normalizeText(row.ClanTag),
-          invitedByName: normalizeText(row.InvitedByName),
+          invitedByName: siteName(Number(row.InvitedByPlayerId), normalizeText(row.InvitedByName)),
         })),
         joinBlocks: blockRows.map((row) => ({
           clubId: Number(row.ClubId),
@@ -877,7 +890,7 @@ export function createSqlClubStore(database: Database, keyOf: (value: string) =>
         players: playerRows.map((row) => ({
           playerId: row.ID,
           discordId: normalizeDiscordId(row.DiscordID) || normalizeText(row.DiscordID),
-          name: normalizeText(row.Name),
+          name: siteName(row.ID, normalizeText(row.Name)),
           country: normalizeText(row.Country).toLowerCase(),
         })),
         invitations: invitationRows.map(toInvitation),
@@ -917,7 +930,7 @@ export function createSqlClubStore(database: Database, keyOf: (value: string) =>
       const rows = await database.rows<MemberRecord>(
         sql`SELECT ${MEMBER_COLUMNS} FROM dbo.ClubRoster cr INNER JOIN dbo.Player p ON p.ID = cr.Player;`,
       );
-      return rows.map((row) => ({ clubId: row.Club, member: toMember(row) }));
+      return rows.map((row) => ({ clubId: row.Club, member: toMember(row, siteName) }));
     },
 
     async adminClubs() {

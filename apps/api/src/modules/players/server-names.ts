@@ -3,7 +3,8 @@
 // database and keeps its own pages. The Discord id is the key (dbo.Player.DiscordID, unique); the name is the
 // server's: the nickname, else the global display name, else the username, without the club tags Robotic Nightmare
 // puts in front ("[KFC] Virt" -> "Virt"). Players who share a name get their Discord username after it
-// ("Spiky (@spiky123)"); usernames are unique on Discord.
+// ("Spiky (@spiky123)"); usernames are unique on Discord. Every other page calls a player by the list's name too
+// (SiteName), so one player never goes by two names.
 
 import { normalizeText } from "@ms/shared/text";
 import type { PlayerProfile } from "./mappers.ts";
@@ -125,20 +126,41 @@ export function buildPlayerList(
     });
 }
 
-/** The name a listed player goes by (list payload of GET /api/players); null for a player who is not listed. */
-export function listedName(payload: unknown, playerId: number): string | null {
+/**
+ * What the site calls a player, on every page: the name in the player list; a player who is not listed (not on the
+ * server) keeps the stored one.
+ */
+export type SiteName = (playerId: number | null, storedName: string) => string;
+
+/** The names in the player list (payload of GET /api/players), by player id. */
+function listedNames(payload: unknown): ReadonlyMap<number, string> {
   const rows = (payload as { rows?: unknown } | null)?.rows;
-  if (!Array.isArray(rows)) return null;
-  const row = (rows as { player_id?: unknown; name?: unknown }[]).find((entry) => entry.player_id === playerId);
-  const name = normalizeText(row?.name);
-  return name || null;
+  const names = new Map<number, string>();
+  for (const row of Array.isArray(rows) ? (rows as { player_id?: unknown; name?: unknown }[]) : []) {
+    const name = normalizeText(row.name);
+    if (typeof row.player_id === "number" && name) names.set(row.player_id, name);
+  }
+  return names;
 }
 
 /**
- * A profile under the name its player goes by in the player list, as the popup opened from the list shows it; a
- * player who is not listed (not on the server) keeps the stored name.
+ * The site's names, from the player list as `readList` has it in memory at that moment (null before its first read):
+ * every page changes with the list, and nobody waits for it or for Discord.
  */
-export function withListedName(profile: PlayerProfile, listPayload: unknown): PlayerProfile {
-  const name = profile.player.id === null ? null : listedName(listPayload, profile.player.id);
-  return name === null || name === profile.player.name ? profile : { ...profile, player: { ...profile.player, name } };
+export function createSiteName(readList: () => unknown): SiteName {
+  let list: unknown = null;
+  let names = listedNames(list);
+  return (playerId, storedName) => {
+    const current = readList();
+    if (current !== list) {
+      list = current;
+      names = listedNames(current);
+    }
+    return (playerId === null ? undefined : names.get(playerId)) ?? storedName;
+  };
+}
+
+/** A profile under its player's name on the site. */
+export function withSiteName(profile: PlayerProfile, siteName: SiteName): PlayerProfile {
+  return { ...profile, player: { ...profile.player, name: siteName(profile.player.id, profile.player.name) } };
 }

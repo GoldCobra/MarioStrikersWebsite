@@ -28,9 +28,22 @@ export function rankMarkup(rank: number): string {
   return `<span class="lb-badge" aria-hidden="true"></span><span class="lb-rank visually-hidden">${escapeHtml(rank)}</span>`;
 }
 
+const profileLabel = (name: string): string => `Open profile for ${name}`;
+
 /** The button over a whole row that opens the player's profile. */
 export function profileButtonMarkup(playerId: number, escapedName: string): string {
-  return `<button type="button" class="lb-row-action lb-player-trigger" data-player-id="${String(playerId)}" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for ${escapedName}"></button>`;
+  return `<button type="button" class="lb-row-action lb-player-trigger" data-player-id="${String(playerId)}" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="${profileLabel(escapedName)}"></button>`;
+}
+
+/** Writes the players' names into the rows that open their profiles; a player without one in `names` keeps the row's. */
+export function namePlayers(list: ParentNode, names: ReadonlyMap<number, string>): void {
+  for (const button of list.querySelectorAll<HTMLElement>(".lb-player-trigger[data-player-id]")) {
+    const name = names.get(Number(button.dataset.playerId));
+    const shown = button.closest(".lb-row")?.querySelector(".lb-player");
+    if (!name || !shown) continue;
+    button.setAttribute("aria-label", profileLabel(name));
+    shown.textContent = name;
+  }
 }
 
 /** Gives the row of this player (the one whose button opens their profile) the game's own-rank look. */

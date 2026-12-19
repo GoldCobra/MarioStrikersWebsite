@@ -42,7 +42,7 @@ import { getLeaderboardRows, type LeaderboardQuery, type LeaderboardRow } from "
 import { createPlayerAdmin, type PlayerAdmin } from "./modules/players/admin.ts";
 import type { PlayerProfile } from "./modules/players/mappers.ts";
 import { createSqlPlayerAdminStore } from "./modules/players/repository.ts";
-import { withListedName } from "./modules/players/server-names.ts";
+import { createSiteName, type SiteName } from "./modules/players/server-names.ts";
 import { getPlayerProfile, getPlayerProfileByDiscordId, getPlayersList } from "./modules/players/service.ts";
 import { createSqlProfileStore } from "./modules/profile/repository.ts";
 import { createProfileService, type ProfileService } from "./modules/profile/service.ts";
@@ -68,6 +68,11 @@ export interface DataSource {
   now(): number;
   healthCheck(): Promise<void>;
   readonly publicData: PublicDataSource;
+  /**
+   * What the site calls a player (docs/adr/0015). The routes put it into every ladder, season and profile they send; the
+   * clubs, whose members stand in the order of their names, hold it already.
+   */
+  readonly siteName: SiteName;
   getLeaderboardRows(query: LeaderboardQuery): Promise<LeaderboardRow[]>;
   /** null when no player has this (validated) id. */
   getPlayerProfile(playerId: number): Promise<PlayerProfile | null>;
@@ -173,6 +178,8 @@ export function createLiveDataSource(config: Config, log: Logger): DataSource {
     parallelism: config.publicDataCache.parallelism,
     log,
   });
+  // Until the player list's first read after a start, players keep their stored names.
+  const siteName = createSiteName(() => publicData.peek(PLAYERS_LIST_KEY));
 
   const login = isDiscordLoginConfigured(config)
     ? {
@@ -222,7 +229,8 @@ export function createLiveDataSource(config: Config, log: Logger): DataSource {
     },
   });
 
-  // The Admin Panel's player rename: the leaderboards show the stored name, so they are read again at once.
+  // The Admin Panel's player rename: the leaderboards show the stored name of a player who is not on the server, so
+  // they are read again at once.
   const playerAdmin = createPlayerAdmin({
     store: createSqlPlayerAdminStore(database),
     onChange: () => {
@@ -250,7 +258,7 @@ export function createLiveDataSource(config: Config, log: Logger): DataSource {
       });
     }
   };
-  const clubStore = createSqlClubStore(database, clubNameKey);
+  const clubStore = createSqlClubStore(database, clubNameKey, siteName);
   const adminGuard = admin && login ? new AdminGuard(admin, login.sessions, Date.now) : null;
   const clubs = login
     ? createClubManagement({
@@ -300,18 +308,14 @@ export function createLiveDataSource(config: Config, log: Logger): DataSource {
     now: Date.now,
     healthCheck: () => database.ping(),
     publicData,
+    siteName,
     getLeaderboardRows: (query) => getLeaderboardRows(database, query, limits),
-    // The popup goes by the player list's name (docs/adr/0015) as the list is in memory. It never waits for the list,
-    // so Discord never holds up a profile: until the first read after a start it keeps the stored name.
-    getPlayerProfile: async (playerId) => {
-      const profile = await getPlayerProfile(database, playerId, () => titleCatalog.get());
-      return profile && withListedName(profile, publicData.peek(PLAYERS_LIST_KEY));
-    },
+    getPlayerProfile: (playerId) => getPlayerProfile(database, playerId, () => titleCatalog.get()),
     getPlayerProfileByDiscordId: (discordId) =>
       getPlayerProfileByDiscordId(database, discordId, () => titleCatalog.get()),
     getProfileStatsByDiscordId: (discordId) => getProfileStatsByDiscordId(database, discordId),
     profiles,
-    getClubProfile: (clubId) => getMsblClubProfile(database, { logoCache: logos, memberList }, clubId),
+    getClubProfile: (clubId) => getMsblClubProfile(database, { logoCache: logos, memberList, siteName }, clubId),
     getClubLogoFile: (clubIdRaw) => logos.getLogoFile(clubIdRaw),
     getUploadedClubLogo: (clubId) => uploadedLogos.get(clubId),
     getCommunityEvents: () => events.get(),
