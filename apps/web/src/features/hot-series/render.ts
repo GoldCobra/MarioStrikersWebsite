@@ -73,7 +73,7 @@ function resultsHtml(results: HotSeriesEvent["results"]): string {
 /** The row RULES, drawn like a row of the events list, and the rules it opens in the popup. */
 function rulesHtml(event: HotSeriesEvent): string {
   if (!event.rules) return "";
-  const ball = `<span class="lb-rank-slot"><img class="events-game-ball" src="${escapeHtml(gameBallIconUrl("msc"))}" alt="" aria-hidden="true" data-fallback-src="${escapeHtml(gameBallIconUrl("msc", "png"))}"></span>`;
+  const ball = `<span class="lb-rank-slot"><img class="events-game-ball" src="${escapeHtml(gameBallIconUrl("msc"))}" width="128" height="128" alt="" aria-hidden="true" data-fallback-src="${escapeHtml(gameBallIconUrl("msc", "png"))}"></span>`;
   const row = rowMarkup(
     "lb-row",
     [

@@ -134,7 +134,7 @@
             <span class="lb-rank-field" aria-hidden="true"/>
             <button type="button" class="lb-row-action hot-series-rules-button" aria-haspopup="dialog" aria-label="Hot Saturday #2 rules">
               <span class="lb-rank-slot">
-                <img class="events-game-ball" src="/assets/nav-buttons/sub/mscball.webp" alt="" aria-hidden="true" data-fallback-src="../assets/nav-buttons/sub/mscball.png?v=20261130-msc-ball"/>
+                <img class="events-game-ball" src="/assets/nav-buttons/sub/mscball.webp" width="128" height="128" alt="" aria-hidden="true" data-fallback-src="../assets/nav-buttons/sub/mscball.png?v=20261130-msc-ball"/>
               </span>
             </button>
             <span class="lb-player" aria-hidden="true">
