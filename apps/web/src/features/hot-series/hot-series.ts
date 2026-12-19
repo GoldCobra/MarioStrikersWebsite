@@ -4,6 +4,7 @@
 
 import { createDropdown } from "../../lib/dropdown.ts";
 import { TemplatePopup } from "../../lib/popup.ts";
+import { markOwnRowWhenKnown } from "../leaderboards/row.ts";
 import rulesPopupTemplate from "./rules-popup.html?raw";
 
 const EVENT_PARAM = "event";
@@ -66,6 +67,8 @@ export function initHotSeries(): void {
   window.addEventListener("popstate", () => {
     showAsked(eventOf(askedKey()) ?? newest);
   });
+
+  for (const event of events) markOwnRowWhenKnown(event);
 
   root.addEventListener("click", (click) => {
     const button =

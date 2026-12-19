@@ -131,7 +131,7 @@ export const PAGES: readonly PageDefinition[] = [
     slug: "hot-series",
     title: "Hot Series | Mario Strikers Community",
     description:
-      "Rules and results of every Hot Series event in Mario Strikers Charged: Hot Friday, Hot Saturday and the Ranked Rush, from the first event to the latest.",
+      "Rules and placements of every Hot Series event in Mario Strikers Charged: Hot Friday, Hot Saturday and the Ranked Rush, from the first to the latest.",
     hiddenHeading: "Hot Series",
   },
   {
