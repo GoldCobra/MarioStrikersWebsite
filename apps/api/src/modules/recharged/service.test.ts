@@ -394,7 +394,7 @@ test("the season reward level is the one the website's MSC card shows", () => {
   assert.deepEqual(levelOf(placing), { number: 0, name: "Unranked", wins: 0, required: 5 });
 });
 
-test("a player without a rating this season is unranked at the MSC placement start, hidden statistics stay hidden", () => {
+test("a player without a rating this season is unranked at the MSC placement start", () => {
   const fresh = toPlayerResponse(BOB, player({ rating: null })).player as Record<string, unknown>;
   assert.deepEqual(fresh.msc_1v1, {
     season: { id: 4, name: "Chill Season 2026", ends_at: "2027-03-03T08:00:00.000Z" },
@@ -405,13 +405,19 @@ test("a player without a rating this season is unranked at the MSC placement sta
     wins: 0,
     losses: 0,
   });
-  const hidden = toPlayerResponse(ALICE, player({ hideStats: true })).player as Record<string, unknown>;
-  assert.equal(hidden.stats_hidden, true);
-  assert.equal(hidden.msc_1v1, null);
   const between = toPlayerResponse(ALICE, player({ season: null })).player as Record<string, unknown>;
   assert.equal(between.stats_hidden, false);
   assert.equal(between.msc_1v1, null);
   assert.throws(() => toPlayerResponse(BOB, player({ rating: null, unranked: null })), /no active rank 0/);
+});
+
+test("hidden statistics: Recharged's server gets the rating all the same, marked by stats_hidden", () => {
+  const shown = toPlayerResponse(ALICE, player()).player as Record<string, unknown>;
+  const hidden = toPlayerResponse(ALICE, player({ hideStats: true })).player as Record<string, unknown>;
+  assert.ok(shown.msc_1v1);
+  assert.deepEqual(hidden, { ...shown, stats_hidden: true });
+  const between = toPlayerResponse(ALICE, player({ hideStats: true, season: null })).player as Record<string, unknown>;
+  assert.deepEqual([between.stats_hidden, between.msc_1v1], [true, null]);
 });
 
 test("the title Recharged shows: everything without a game or of MSC, nothing of SMS or MSBL (owner)", () => {
@@ -682,8 +688,12 @@ test("a rated report's answer carries both players as GET /players sends them, w
   assert.deepEqual(answer.report, toReportResponse(rated));
   assert.deepEqual(answer.standings, {
     player1: { player: toPlayerResponse(ALICE, alice).player, elo_before: 500, elo_change: 50 },
-    // Hidden statistics stay hidden: no ELO before or change either.
-    player2: { player: toPlayerResponse(BOB, bob).player, elo_before: null, elo_change: null },
+    // Both players may see the standings: hidden statistics stay out, the rating as well as the ELO before and change.
+    player2: {
+      player: { ...(toPlayerResponse(BOB, bob).player as object), msc_1v1: null },
+      elo_before: null,
+      elo_change: null,
+    },
   });
 
   const unknownAndRolledBack = toMatchResponse(rated, {

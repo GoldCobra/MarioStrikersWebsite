@@ -632,11 +632,11 @@ export function toShameTitlesResponse(list: ShameTitleList): Record<string, unkn
 }
 
 /**
- * A player as GET /players/:discordId answers. Their title in Recharged as the website's profile sends a title
- * (title_style is its look, the colour and glow), "" for none, and until when a title of shame keeps them from changing
- * it; hidden statistics stay hidden, as on the website.
+ * A player with their title in Recharged as the website's profile sends a title (title_style is its look, the colour
+ * and glow), "" for none, until when a title of shame keeps them from changing it, and their rating of the active
+ * season if `withRating`.
  */
-function playerObject(discordId: string, record: RechargedPlayerRecord): Record<string, unknown> {
+function playerObject(discordId: string, record: RechargedPlayerRecord, withRating: boolean): Record<string, unknown> {
   const title = rechargedTitle(record.title);
   return {
     discord_id: discordId,
@@ -646,24 +646,30 @@ function playerObject(discordId: string, record: RechargedPlayerRecord): Record<
     title_style: title ? titleLook(title) : "",
     title_locked_until: toIso(record.titleLockedUntil ?? null),
     stats_hidden: record.hideStats,
-    msc_1v1: record.hideStats || !record.season ? null : ratingResponse(record.season, record),
+    msc_1v1: withRating && record.season ? ratingResponse(record.season, record) : null,
   };
 }
 
+/**
+ * A player as GET /players/:discordId answers. The rating of a player who hides their statistics comes too, marked by
+ * stats_hidden: Recharged's server counts with it (RANKED by skill, the opponents' average ELO of a Ranked Rush) and
+ * shows it to nobody (docs/adr/0016).
+ */
 export function toPlayerResponse(discordId: string, record: RechargedPlayerRecord): Record<string, unknown> {
-  return { player: playerObject(discordId, record) };
+  return { player: playerObject(discordId, record, true) };
 }
 
 /**
- * One side of a rated report: the player exactly as GET /players sends them now, and the match's ELO change as the
- * whole numbers shown (elo_change is the difference of the rounded values); both null while statistics are hidden.
+ * One side of a rated report: the player as GET /players sends them now, and the match's ELO change as the whole
+ * numbers shown (elo_change is the difference of the rounded values). Standings are public (Recharged may show them to
+ * both players), so hidden statistics stay out of them: msc_1v1, elo_before and elo_change are null then.
  */
 function standingResponse(standing: MatchStanding): Record<string, unknown> | null {
   const { record, change } = standing;
   if (!record) return null;
   const shown = change !== null && !record.hideStats;
   return {
-    player: playerObject(standing.discordId, record),
+    player: playerObject(standing.discordId, record, !record.hideStats),
     elo_before: shown ? Math.round(change.eloBefore) : null,
     elo_change: shown ? Math.round(change.eloAfter) - Math.round(change.eloBefore) : null,
   };

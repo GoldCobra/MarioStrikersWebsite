@@ -184,8 +184,12 @@ Authorization: Bearer rch_live_…
   `#8b5e34` without a glow.
 - `title_locked_until` is set while a title of shame keeps the player from
   changing their title (ISO 8601, UTC), `null` otherwise.
-- `msc_1v1` is `null` when the player hides their statistics (`stats_hidden`)
-  and between two seasons.
+- `msc_1v1` is `null` between two seasons.
+- `stats_hidden` is `true` when the player hides their statistics. `msc_1v1`
+  still has their rating then, for your server alone, so that matchmaking and
+  averages (the opponents' ELO of a Ranked Rush) count them like everyone.
+  Never show it or send it to a game or launcher. Mind averages too: over a
+  single opponent, the average is that player's ELO.
 - A player without a rated MSC 1v1 match this season has rank 0 (`Unranked`),
   the starting ELO and `placement.played` 0.
 - During placement the rank stays 0; afterwards it is the highest rank whose
@@ -469,15 +473,17 @@ The report is rated in the same request, and the answer carries the result:
   read the report again with `GET /matches` a little later.
 - `standings` is set only for a `rated` report, and is `null` there too in the
   rare case it could not be read: then read `GET /matches` again. Each side's
-  `player` is
-  exactly what `GET /players/{discord_id}` answers now, so it can replace the
-  player data you keep (the new ELO, rank, placement, season reward level and
-  title).
+  `player` is what `GET /players/{discord_id}` answers now, so it can replace
+  the player data you keep (the new ELO, rank, placement, season reward level
+  and title).
   `elo_before` and `elo_change` are the match's: the ELO before it and the
   change, as the whole numbers shown (right after the match,
   `elo_before + elo_change` is the player's `elo`; later matches move `elo`
-  on). Both are `null` while the player hides their statistics, as
-  `msc_1v1` is, and once staff took the match back.
+  on). Both are `null` once staff took the match back.
+- A player who hides their statistics has `msc_1v1`, `elo_before` and
+  `elo_change` `null` in `standings`, which both players may see. Keep the
+  rating you have of them and read the new one with
+  `GET /players/{discord_id}`.
 - `xp` sits beside `standings`, never inside them: `standings` is public and
   may be shown to both players, while `xp.player1` is only player 1's to see
   and `xp.player2` only player 2's (see [XP](#xp)). `xp` is `null` whenever
