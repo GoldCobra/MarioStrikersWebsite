@@ -1,5 +1,5 @@
-// Players by their name on the Discord server (docs/adr/0015): who is listed, by which name, and how players who
-// share a name are told apart.
+// Players by their name on the Discord server (docs/adr/0015): who is listed, by which name, how players who share a
+// name are told apart, and that every page goes by the list's name.
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -7,9 +7,9 @@ import type { PlayerProfile } from "./mappers.ts";
 import {
   buildPlayerList,
   clubTagList,
-  listedName,
+  createSiteName,
   serverName,
-  withListedName,
+  withSiteName,
   withoutClubTags,
   type ListProfile,
   type MemberNames,
@@ -103,19 +103,25 @@ test("players who share a server name (in any case) are all listed, each with th
   );
 });
 
-test("the popup finds a listed player's name in the list payload; nobody else has one", () => {
-  const payload = { count: 1, rows: [{ player_id: 2496, name: "Spiky (@spiky123)" }] };
-  assert.equal(listedName(payload, 2496), "Spiky (@spiky123)");
-  assert.equal(listedName(payload, 225), null);
-  assert.equal(listedName(null, 2496), null);
-  assert.equal(listedName({ rows: "broken" }, 2496), null);
+test("the site calls a listed player by the list's name and anyone else by the stored one", () => {
+  let list: unknown = null;
+  const siteName = createSiteName(() => list);
+  assert.equal(siteName(2496, "spiky_old"), "spiky_old", "before the list's first read");
+
+  list = { count: 1, rows: [{ player_id: 2496, name: "Spiky (@spiky123)" }] };
+  assert.equal(siteName(2496, "spiky_old"), "Spiky (@spiky123)");
+  assert.equal(siteName(225, "Left the server"), "Left the server");
+  assert.equal(siteName(null, "Unlinked"), "Unlinked");
+
+  list = { count: 1, rows: [{ player_id: 2496, name: "Spiky" }] };
+  assert.equal(siteName(2496, "spiky_old"), "Spiky", "a new list counts at once");
+  list = { rows: "broken" };
+  assert.equal(siteName(2496, "spiky_old"), "spiky_old");
 });
 
-test("the popup goes by the list's name for a listed player; anyone else keeps the stored name", () => {
+test("a profile shows its player's name on the site", () => {
   const profile = { player: { id: 2527, name: "hydron_8_65732" } } as unknown as PlayerProfile;
-  const list = { count: 1, rows: [{ player_id: 2527, name: "Hydron_8" }] };
-  assert.equal(withListedName(profile, list).player.name, "Hydron_8");
+  const siteName = createSiteName(() => ({ rows: [{ player_id: 2527, name: "Hydron_8" }] }));
+  assert.equal(withSiteName(profile, siteName).player.name, "Hydron_8");
   assert.equal(profile.player.name, "hydron_8_65732", "the profile itself stays as it was");
-  assert.equal(withListedName(profile, { count: 0, rows: [] }), profile);
-  assert.equal(withListedName(profile, null), profile);
 });

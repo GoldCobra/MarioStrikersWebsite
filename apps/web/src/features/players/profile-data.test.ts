@@ -2,7 +2,26 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
-import { GAME_BALL_TAG, gameBallIconUrl, isWorldChampion, titleGameBall, titleLookClass } from "./profile-data.ts";
+import {
+  GAME_BALL_TAG,
+  gameBallIconUrl,
+  isWorldChampion,
+  listedPlayerNames,
+  titleGameBall,
+  titleLookClass,
+} from "./profile-data.ts";
+
+test("the player list gives each player's name by id; a broken or missing list gives none", () => {
+  const rows = [{ player_id: 2110, name: "Kyle" }, { player_id: 3, name: " BKXO " }, { player_id: 4 }, { name: "Mo" }];
+  assert.deepEqual(
+    [...listedPlayerNames({ count: 4, rows })],
+    [
+      [2110, "Kyle"],
+      [3, "BKXO"],
+    ],
+  );
+  for (const broken of [null, {}, { rows: "none" }]) assert.equal(listedPlayerNames(broken).size, 0);
+});
 
 test("a profile is a world champion's once any accolade is an MSL World Championship win", () => {
   assert.equal(isWorldChampion([{ is_winner: true }, { is_world_champion: true }]), true);

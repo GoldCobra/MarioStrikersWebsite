@@ -4,8 +4,8 @@
 /**
  * A player's final place, shared by those who went out in the same round or stand level ("FF" without a place, for who
  * forfeited, at the end), with the name this site has for them, whatever they were called in the event, and their id
- * (dbo.Player), which opens their profile; null for a player without one. In a Ranked Rush their wins and losses follow,
- * shown at the row's right end.
+ * (dbo.Player), which opens their profile; null for a player without one. The page goes on with the name of today
+ * (hot-series.ts). In a Ranked Rush their wins and losses follow, shown at the row's right end.
  */
 export type Placement = readonly [
   place: number | "FF",

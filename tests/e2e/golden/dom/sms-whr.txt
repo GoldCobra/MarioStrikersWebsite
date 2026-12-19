@@ -327,9 +327,9 @@
             <span class="lb-rank">
               #text "12"
             </span>
-            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="18" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Rocket Toad"/>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="18" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Rocket Toad (@rocket_toad)"/>
             <span class="lb-player" aria-hidden="true">
-              #text "Rocket Toad"
+              #text "Rocket Toad (@rocket_toad)"
             </span>
             <span class="lb-points">
               #text "1700"
@@ -395,9 +395,9 @@
             <span class="lb-rank">
               #text "16"
             </span>
-            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="24" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Sand Tomb Sam"/>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="24" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Rocket Toad (@sand_tomb_sam)"/>
             <span class="lb-player" aria-hidden="true">
-              #text "Sand Tomb Sam"
+              #text "Rocket Toad (@sand_tomb_sam)"
             </span>
             <span class="lb-points">
               #text "1564"

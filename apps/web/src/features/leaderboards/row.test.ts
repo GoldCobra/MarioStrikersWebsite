@@ -1,8 +1,9 @@
-// The own row: the signed-in visitor's row (the one whose button opens their profile) gets the own-rank look.
+// The own row: the signed-in visitor's row (the one whose button opens their profile) gets the own-rank look. And the
+// rows of a built page take the players' names of today.
 
 import assert from "node:assert/strict";
 import test from "node:test";
-import { markOwnRow } from "./row.ts";
+import { markOwnRow, namePlayers } from "./row.ts";
 
 /** A list that knows only which rows' buttons open which player and records the classes added to each row. */
 function fakeList(playerIds: readonly number[]): { list: ParentNode; marked: number[] } {
@@ -35,4 +36,29 @@ test("the signed-in visitor's own row is marked, and no row without a sign-in or
   const notListed = fakeList([1, 7]);
   markOwnRow(notListed.list, 223);
   assert.deepEqual(notListed.marked, []);
+});
+
+test("a built row takes the player's name of today, in its text and its button; one without keeps its own", () => {
+  const rows = [
+    { playerId: 2110, label: "Open profile for Batman", shown: { textContent: "Batman" } },
+    { playerId: 2863, label: "Open profile for Mo", shown: { textContent: "Mo" } },
+  ];
+  const list = {
+    querySelectorAll: () =>
+      rows.map((row) => ({
+        dataset: { playerId: String(row.playerId) },
+        closest: () => ({ querySelector: () => row.shown }),
+        setAttribute: (name: string, value: string) => {
+          if (name === "aria-label") row.label = value;
+        },
+      })),
+  } as unknown as ParentNode;
+  namePlayers(list, new Map([[2110, "Kyle"]]));
+  assert.deepEqual(
+    rows.map((row) => [row.label, row.shown.textContent]),
+    [
+      ["Open profile for Kyle", "Kyle"],
+      ["Open profile for Mo", "Mo"],
+    ],
+  );
 });

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createFakeDatabase } from "../../test-support/fake-database.ts";
 import { TITAN_TIER_ORDER, getSeasonRewards } from "./repository.ts";
-import { buildSeasonRewards, findSeason, seasonList } from "./service.ts";
+import { buildSeasonRewards, findSeason, seasonList, withSiteNames } from "./service.ts";
 
 const season = (id: number, seasonNumber: number, displayName: string, end: string) => ({
   Id: id,
@@ -167,6 +167,39 @@ test("each game lists its top 10 by place, its awards in the profile's order and
     { player_id: 5, name: "Zed", hidden: false },
     { player_id: null, name: "", hidden: true },
   ]);
+});
+
+test("winners go by their names on the site, the Titans in the order of those; a hidden one stays without", () => {
+  const entry = { SeasonId: 2, GameId: 1 };
+  const data = buildSeasonRewards({
+    seasons: [season(2, 1, "Burst Season 2026", "2026-09-02T08:00:00.000Z")],
+    awards: [
+      { ...entry, AwardCode: "TOP_10", RankPosition: 1, MetricValue: 1900, ...winner(1, "stored_one") },
+      { ...entry, AwardCode: "TOP_10", RankPosition: 2, MetricValue: 1800, ...winner(2, "Two", true) },
+      { ...entry, AwardCode: "MOST_WINS", AwardName: "MOST WINS", MetricLabel: "9 wins", ...winner(1, "stored_one") },
+    ],
+    titans: [
+      { ...entry, ...winner(1, "stored_one") },
+      { ...entry, ...winner(3, "Three") },
+    ],
+  });
+  const found = findSeason(data, 1);
+  assert.ok(found);
+  const msc = withSiteNames(found, (playerId, storedName) => (playerId === 1 ? "Zoe" : storedName)).games.find(
+    ({ game }) => game === "msc",
+  );
+  assert.deepEqual(
+    msc?.top_ten.map(({ player }) => player.name),
+    ["Zoe", ""],
+  );
+  assert.deepEqual(
+    msc.awards.find(({ code }) => code === "MOST_WINS")?.winners.map((player) => player.name),
+    ["Zoe"],
+  );
+  assert.deepEqual(
+    msc.titans.map((player) => player.name),
+    ["Three", "Zoe"],
+  );
 });
 
 test("a season is found by its number only when it is completed", () => {

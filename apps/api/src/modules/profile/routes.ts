@@ -7,6 +7,7 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import { HttpError } from "../../http/errors.ts";
 import { isCrossSiteRequest, rateLimit, sendNoStore, type RouteContext } from "../../http/route-context.ts";
 import { SessionManager } from "../auth/session.ts";
+import { withSiteName } from "../players/server-names.ts";
 import { identityFromSession, toEditableResponse } from "./mappers.ts";
 import { toXpResponse } from "../xp/service.ts";
 import { toProfileStatsResponse } from "./stats.ts";
@@ -28,7 +29,7 @@ export function registerProfileRoutes(app: FastifyInstance, { config, data }: Ro
     const account = me.authenticated ? me.user : null;
     const profile = await data.getPlayerProfileByDiscordId(session.discord_user_id);
     if (!profile) return sendNoStore(reply, { ...NOT_LINKED, account }, 404);
-    return sendNoStore(reply, { account, profile });
+    return sendNoStore(reply, { account, profile: withSiteName(profile, data.siteName) });
   });
 
   // The login creates the profile of every account; when that failed (database unavailable), the profile page asks

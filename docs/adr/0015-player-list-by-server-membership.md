@@ -1,6 +1,6 @@
 # 0015: The player list shows the server's members by server name
 
-Status: accepted (2026-11-24)
+Status: accepted (2026-11-24), amended 2026-12-19 (one name per player on the whole site)
 
 ## Context
 
@@ -33,11 +33,23 @@ whole member list of the server in the background
   themselves, never by its shape, like the bot does (old tags such as `]IB[`).
 - **Players who share a name are all listed, each with the username**:
   `Spiky (@spiky123)`. Usernames are unique on Discord.
-- **The popup opened from the list goes by the same name**, taken from the
-  list in memory; it never waits for the list, so Discord never holds up a
-  profile (right after a start it shows the stored name until the first read).
-  Leaderboards, rosters and the bots keep `dbo.Player.Name`; the database is
-  not changed.
+- **Every page goes by the list's name** (owner, 2026-12-19: a player never has
+  two names on the site; until then only the popup did, and leaderboards and
+  rosters showed `dbo.Player.Name`). `SiteName` (`server-names.ts`) is the one
+  place that says what a player is called: the name in the player list, else,
+  for a player who is not on the server, the stored one. It reads the list in
+  memory and never waits for it, so Discord never holds a page up (right after
+  a start the stored names show until the list's first read).
+  - Ladders, season rewards, the popup and My Profile take it as their answer
+    leaves, so all of them change together with the list.
+  - Clubs take it as their rows are read (`clubs/service.ts`,
+    `management-repository.ts`), because a club's order, and with it who
+    succeeds a captain, goes by the members' names.
+  - `/hot-series` is built with the names of its release and puts today's in
+    (`GET /api/players`).
+  - The Admin Panel finds and renames the stored name, which shows for players
+    who are not on the server. The bots and the Recharged API keep the stored
+    name; the database is not changed.
 - **No member list, no player list**: without a complete member list the list
   answers 503 instead of showing players who may have left. Once a list
   exists, a failed refresh keeps the last one (public data cache and member
@@ -56,5 +68,7 @@ trip) with the member list.
 - The list depends on Discord: after a restart it waits for the first read of
   the member list (a few seconds), and it cannot be built while Discord's
   member list cannot be read at all.
-- The stored name and the server name can differ (the list and the popup show
-  the server's, other views the stored one) until a later decision syncs them.
+- The stored name and the server name can differ. On the site only the Admin
+  Panel shows the stored one of a player who is on the server; a test reads
+  every answer of the API and fails when a player has two names
+  (`modules/players/site-names.test.ts`).

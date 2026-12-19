@@ -1,11 +1,13 @@
 // The Hot Series page in the browser: the dropdown of the events (newest first), which shows one of the events in the page
-// (render.ts) with its time in the visitor's time zone, and the popup with its rules or its bracket. The newest event shows
-// first; a chosen one stands in the address (?event=<key>, history entries for back and forward), so the address bar holds
-// its link.
+// (render.ts) with its time in the visitor's time zone and its players by their names of today, and the popup with its
+// rules or its bracket. The newest event shows first; a chosen one stands in the address (?event=<key>, history entries
+// for back and forward), so the address bar holds its link.
 
+import { fetchJson } from "../../lib/api.ts";
 import { createDropdown } from "../../lib/dropdown.ts";
 import { TemplatePopup } from "../../lib/popup.ts";
-import { markOwnRowWhenKnown } from "../leaderboards/row.ts";
+import { markOwnRowWhenKnown, namePlayers } from "../leaderboards/row.ts";
+import { listedPlayerNames } from "../players/profile-data.ts";
 import { eventTime } from "./event-time.ts";
 import popupTemplate from "./popup.html?raw";
 
@@ -37,6 +39,12 @@ function showLocalTime(event: HTMLElement): void {
   const [date, time] = eventTime(line.dataset.start, line.dataset.end || null);
   dateText.textContent = `${date},`;
   timeText.textContent = time;
+}
+
+/** The players' names of today, as on every other page; the page was built with those of its release and keeps them. */
+async function showCurrentNames(root: HTMLElement): Promise<void> {
+  const list = await fetchJson("/api/players").catch(() => null);
+  namePlayers(root, listedPlayerNames(list));
 }
 
 export function initHotSeries(): void {
@@ -85,6 +93,7 @@ export function initHotSeries(): void {
     showLocalTime(event);
     markOwnRowWhenKnown(event);
   }
+  void showCurrentNames(root);
 
   root.addEventListener("click", (click) => {
     const link = click.target instanceof Element ? click.target.closest<HTMLElement>(".hot-series-link") : null;

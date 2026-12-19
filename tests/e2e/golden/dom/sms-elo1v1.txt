@@ -339,9 +339,9 @@
             <span class="lb-rank">
               #text "12"
             </span>
-            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="18" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Rocket Toad"/>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="18" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Rocket Toad (@rocket_toad)"/>
             <span class="lb-player" aria-hidden="true">
-              #text "Rocket Toad"
+              #text "Rocket Toad (@rocket_toad)"
             </span>
             <img class="lb-rank-icon is-rank-tier-5" src="/assets/leaderboards/rankicons/5-diamond-I.png" alt="" aria-hidden="true" loading="lazy"/>
             <span class="lb-points">
@@ -411,9 +411,9 @@
             <span class="lb-rank">
               #text "16"
             </span>
-            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="24" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Sand Tomb Sam"/>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="24" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Rocket Toad (@sand_tomb_sam)"/>
             <span class="lb-player" aria-hidden="true">
-              #text "Sand Tomb Sam"
+              #text "Rocket Toad (@sand_tomb_sam)"
             </span>
             <img class="lb-rank-icon is-rank-tier-4" src="/assets/leaderboards/rankicons/4-platinum-II.png" alt="" aria-hidden="true" loading="lazy"/>
             <span class="lb-points">

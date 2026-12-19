@@ -5,16 +5,19 @@ import { cookiePair, createTestApp, setCookies } from "../../test-support/app.ts
 import { DISCORD_TEST_ENV } from "../../test-support/fake-discord.ts";
 import { SessionManager } from "../auth/session.ts";
 import type { PlayerProfile } from "../players/mappers.ts";
+import type { SiteName } from "../players/server-names.ts";
 import type { DiscordIdentity } from "./mappers.ts";
 import type { ProfileService } from "./service.ts";
 import { buildProfileStats, type ProfileStats } from "./stats.ts";
 
 async function createProfileApp({
   profile,
+  siteName,
   stats,
   ensure = () => Promise.resolve({ playerId: 42, created: false }),
 }: {
   profile?: (discordId: string) => Promise<PlayerProfile | null>;
+  siteName?: SiteName;
   stats?: (discordId: string) => Promise<ProfileStats | null>;
   ensure?: ProfileService["ensurePlayer"];
 } = {}) {
@@ -41,6 +44,7 @@ async function createProfileApp({
           ensureDiscordUser: () => Promise.reject(new Error("unused")),
         },
         ...(profile ? { getPlayerProfileByDiscordId: profile } : {}),
+        ...(siteName ? { siteName } : {}),
         ...(stats ? { getProfileStatsByDiscordId: stats } : {}),
       };
     },
@@ -69,9 +73,9 @@ test("/api/profile/me reports an account without a player", async () => {
   assert.equal(body.account.id, "123");
 });
 
-test("/api/profile/me returns profile data for the authenticated Discord account", async () => {
+test("/api/profile/me returns profile data for the authenticated Discord account, by the name on the site", async () => {
   const profile = {
-    player: { id: 42, name: "GoldCobra", country: "us", club_id: 8, club_name: "Chaos Edge", club_tag: "CE" },
+    player: { id: 42, name: "goldcobra_1", country: "us", club_id: 8, club_name: "Chaos Edge", club_tag: "CE" },
     friend_codes: {},
     accolades: [],
     ratings: {},
@@ -81,6 +85,7 @@ test("/api/profile/me returns profile data for the authenticated Discord account
       assert.equal(discordId, "123");
       return Promise.resolve(profile);
     },
+    siteName: (playerId, storedName) => (playerId === 42 ? "GoldCobra" : storedName),
   });
   const response = await app.inject({ url: "/api/profile/me", headers: { cookie } });
   assert.equal(response.statusCode, 200);

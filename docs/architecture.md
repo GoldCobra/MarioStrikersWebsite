@@ -306,7 +306,7 @@ asked and how it ended (`features/admin/admin-clubs.ts` draws it, only in the pr
 renames players ([ADR 0017](adr/0017-everyone-who-logs-in-gets-a-profile.md), `modules/players/admin.ts`):
 it finds up to 20 by name, Discord id or player id and saves a name of 3–24 characters
 (`packages/shared/src/player-names.ts`; anything else is refused, never cut); only `dbo.Player.Name`
-changes, logged as a `player.rename` audit line and a `WebsiteAdminPlayerRename` `CommandLog` row
+changes (the site shows it for players who are not on the server), logged as a `player.rename` audit line and a `WebsiteAdminPlayerRename` `CommandLog` row
 (`features/admin/admin-players.ts` draws it). Its XP card ([ADR 0022](adr/0022-xp-for-ranked-matches.md),
 `/api/admin/xp`, `modules/xp/admin.ts`) switches XP off, on for the testers it lists, or on for everyone after the
 one go-live (typed confirmation), shows today's numbers and the counted matches still without XP, and one player's XP
@@ -386,8 +386,9 @@ a minute and after every change), and `Club.Logo` gets its public URL. The serve
 member list (`integrations/discord/guild-members.ts`, read with the bot token at start
 and every five minutes in the background, so no request waits for Discord) answers who
 is on the server for the invite list, succession, the absence rule and the player list
-([ADR 0015](adr/0015-player-list-by-server-membership.md): members only, by server name), and
-gives club rosters and the profile editor the members' current names. `/internal/clubs/invitations/:id/answer` takes the bot's Accept/Decline buttons
+([ADR 0015](adr/0015-player-list-by-server-membership.md): members only, by server name, which every page
+calls a player by: `SiteName` in `modules/players/server-names.ts`), and
+gives club rosters and the profile editor the members' current Discord names. `/internal/clubs/invitations/:id/answer` takes the bot's Accept/Decline buttons
 with the shared `CLUB_INTERNAL_SECRET` (404 otherwise; nginx never proxies `/internal/`).
 `lifecycle.ts` runs every `CLUB_LIFECYCLE_INTERVAL_MS` (default 5 minutes; `dev:live`
 sets 0): invitations expire, the new-club counter marks clubs alone 30 days after

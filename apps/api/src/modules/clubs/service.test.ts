@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { SnapshotMember } from "../../integrations/discord/guild-members.ts";
 import { createFakeDatabase } from "../../test-support/fake-database.ts";
+import type { SiteName } from "../players/server-names.ts";
 import { attachClubLogos, getMsblClubProfile, type LogoResolver } from "./service.ts";
 
 const noMembers = { get: () => Promise.resolve(null) };
+const storedNames: SiteName = (_playerId, storedName) => storedName;
 const emptyLogos: LogoResolver = { ensureClubLogo: () => Promise.resolve("") };
 
 function clubRow(overrides: Record<string, unknown>): Record<string, unknown> {
@@ -48,7 +50,11 @@ test("club profile does not synthesize stale owner rows outside ClubRoster", asy
     throw new Error(`Unexpected query: ${sql}`);
   });
 
-  const profile = await getMsblClubProfile(database, { logoCache: emptyLogos, memberList: noMembers }, 32);
+  const profile = await getMsblClubProfile(
+    database,
+    { logoCache: emptyLogos, memberList: noMembers, siteName: storedNames },
+    32,
+  );
 
   assert.equal(profile?.roster.length, 1);
   assert.equal(profile.roster[0]?.name, "DelphinusVyse");
@@ -80,7 +86,11 @@ test("invite-only club profiles keep stored club codes hidden", async () => {
       : { rows: [] },
   );
 
-  const profile = await getMsblClubProfile(database, { logoCache: emptyLogos, memberList: noMembers }, 12);
+  const profile = await getMsblClubProfile(
+    database,
+    { logoCache: emptyLogos, memberList: noMembers, siteName: storedNames },
+    12,
+  );
 
   assert.equal(profile?.club.club_code, "");
   assert.deepEqual(profile.club.club_codes, []);
@@ -99,7 +109,11 @@ test("the owner is the roster member whose Discord id matches Club.Owner", async
           ],
         },
   );
-  const profile = await getMsblClubProfile(database, { logoCache: emptyLogos, memberList: noMembers }, 32);
+  const profile = await getMsblClubProfile(
+    database,
+    { logoCache: emptyLogos, memberList: noMembers, siteName: storedNames },
+    32,
+  );
   assert.equal(profile?.club.owner_name, "Owner");
   assert.equal(profile.club.owner_discord_id, "111111111111111111");
   assert.deepEqual(
@@ -129,7 +143,7 @@ test("Discord names the database lacks come from the server's member list, witho
   ];
   const members = new Map([listed("222222222222222222", "member_user"), listed("111111111111111111", "owner_user")]);
   const memberList = { get: () => Promise.resolve({ members, takenAt: 0 }) };
-  const profile = await getMsblClubProfile(database, { logoCache: emptyLogos, memberList }, 32);
+  const profile = await getMsblClubProfile(database, { logoCache: emptyLogos, memberList, siteName: storedNames }, 32);
   assert.deepEqual(
     profile?.roster.map((row) => [row.name, row.discord_name]),
     [
@@ -141,9 +155,37 @@ test("Discord names the database lacks come from the server's member list, witho
   );
 });
 
+test("the roster and the captain go by their names on the site, in the order of those names", async () => {
+  const database = createFakeDatabase(({ text: sql }) =>
+    sql.includes("FROM dbo.Club c")
+      ? { rows: [clubRow({ owner_raw: "111111111111111111" })] }
+      : {
+          rows: [
+            { player_id: 1, name: "anton_99", discord_id: "222222222222222222", is_officer: 0 },
+            { player_id: 2, name: "Berta", discord_id: "333333333333333333", is_officer: 0 },
+            { player_id: 3, name: "captain_old", discord_id: "111111111111111111", is_officer: 1 },
+          ],
+        },
+  );
+  const names = new Map([
+    [1, "Zora"],
+    [3, "Captain"],
+  ]);
+  const siteName: SiteName = (playerId, storedName) => names.get(playerId ?? 0) ?? storedName;
+  const profile = await getMsblClubProfile(database, { logoCache: emptyLogos, memberList: noMembers, siteName }, 32);
+  assert.deepEqual(
+    profile?.roster.map((row) => row.name),
+    ["Captain", "Berta", "Zora"],
+  );
+  assert.equal(profile.club.owner_name, "Captain");
+});
+
 test("a missing club is null", async () => {
   const database = createFakeDatabase();
-  assert.equal(await getMsblClubProfile(database, { logoCache: emptyLogos, memberList: noMembers }, 999), null);
+  assert.equal(
+    await getMsblClubProfile(database, { logoCache: emptyLogos, memberList: noMembers, siteName: storedNames }, 999),
+    null,
+  );
 });
 
 test("attachClubLogos leaves empty SQL logos empty and removes internal source values", async () => {
