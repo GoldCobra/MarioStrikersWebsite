@@ -3,8 +3,9 @@
 
 /**
  * A player's final place, shared by those who went out in the same round or stand level ("FF" without a place, for who
- * forfeited, at the end), with their id (dbo.Player), which opens their profile; null for a player without one. In a
- * Ranked Rush their wins and losses follow, shown at the row's right end.
+ * forfeited, at the end), with the name this site has for them, whatever they were called in the event, and their id
+ * (dbo.Player), which opens their profile; null for a player without one. In a Ranked Rush their wins and losses follow,
+ * shown at the row's right end.
  */
 export type Placement = readonly [
   place: number | "FF",
@@ -61,19 +62,19 @@ export const HOT_SERIES: readonly HotSeriesEvent[] = [
       [1, "motchete14", 2099, "23-1"],
       [2, "BKXO", 3, "16-2"],
       [3, "einBirnenbaum", 9, "16-5"],
-      [4, "Batman", 2110, "16-8"],
+      [4, "Kyle", 2110, "16-8"],
       [5, "Zagler", 32, "14-7"],
-      [6, "Glubsch", 2639, "10-8"],
-      [7, "nana_6161", 2508, "8-7"],
-      [8, "🧊Virt", 1632, "1-0"],
+      [6, "NCG Glubsch", 2639, "10-8"],
+      [7, "Nana", 2508, "8-7"],
+      [8, "Virt", 1632, "1-0"],
       [9, "GoldenPalazzo", 2441, "1-2"],
       [10, "xhilgerz", 2739, "1-11"],
-      [11, "Hydrocity Zone", 2221, "1-20"],
-      [12, "skoffy7", 2592, "0-4"],
+      [11, "hydrocityzone", 2221, "1-20"],
+      [12, "skoffy#2759", 2592, "0-4"],
       [12, "Rocci", 11, "0-4"],
-      [14, "Heights", 2863, "0-5"],
-      [15, "BeWise_61", 2403, "0-11"],
-      [16, "GutiJose14", 2485, "0-12"],
+      [14, "Mo", 2863, "0-5"],
+      [15, "bewise61_72378", 2403, "0-11"],
+      [16, "José Gutierrez", 2485, "0-12"],
     ],
   },
   {
