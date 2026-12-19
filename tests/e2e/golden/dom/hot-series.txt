@@ -126,7 +126,7 @@
           <img class="hot-series-logo" src="/assets/events/hot-saturday-ranked-rush.webp" width="480" height="387" alt="Hot Saturday Ranked Rush"/>
           <p class="hot-series-time" data-start="2026-12-19T19:30:00Z" data-end="2026-12-19T21:00:00Z">
             <span>
-              #text "December 19, 2026,"
+              #text "Dec 19, 2026,"
             </span>
             #text " "
             <span>
@@ -162,7 +162,7 @@
           <img class="hot-series-logo" src="/assets/events/hot-friday.webp" width="407" height="400" alt="Hot Friday"/>
           <p class="hot-series-time" data-start="2026-11-13T19:00:00Z" data-end="">
             <span>
-              #text "November 13, 2026,"
+              #text "Nov 13, 2026,"
             </span>
             #text " "
             <span>
