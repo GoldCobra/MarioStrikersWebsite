@@ -53,6 +53,8 @@ export const GIANT = { player_id: 17, discord_id: "110442894686453760" } as cons
 export const GOLDENPALAZZO = { player_id: 2441, discord_id: "330705166703525888" } as const;
 /** HOT FRIDAY #1 CHAMPION goes to him and to the owner (owner, 2026-11-14). */
 export const EINBIRNENBAUM = { player_id: 9, discord_id: "415217672104574977" } as const;
+/** HOT SATURDAY #2 CHAMPION, the Recharged Ranked Rush of 2026-12-19 (owner). */
+export const MOTCHETE14 = { player_id: 2099, discord_id: "689970307963944964" } as const;
 
 export interface TitleCategoryDefinition {
   readonly code: string;
@@ -310,9 +312,11 @@ export const TITLE_CATALOG: readonly TitleDefinition[] = [
     ],
     24,
   ),
-  // HOT FRIDAY #1 CHAMPION (owner, 2026-11-14): the first Hot Friday, an MSC tournament on the owner's stream;
-  // only these two players. Its look "hot-friday" is the orange the MSL SPRING/SUMMER/FALL CHAMPION titles had,
-  // a little darker and more orange (availability.ts titleLook).
+  // The champions of the Hot Series, MSC events on the owner's stream, each title only for its players: HOT FRIDAY #1
+  // CHAMPION (owner, 2026-11-14), the first one, and HOT SATURDAY #2 CHAMPION (owner, 2026-12-19), the Recharged
+  // Ranked Rush. Their look "hot-friday" is the orange the MSL SPRING/SUMMER/FALL CHAMPION titles had, a little
+  // darker and more orange (availability.ts titleLook). A new event's title goes at the end; the list shows the
+  // newest first.
   ...inCategory(
     TITLE_CATEGORY.tournament,
     [
@@ -320,6 +324,11 @@ export const TITLE_CATALOG: readonly TitleDefinition[] = [
         "hot-friday-1-champion",
         "HOT FRIDAY #1 CHAMPION",
         { ...fixedTo(GOLDCOBRA, EINBIRNENBAUM), styleKey: "hot-friday", gameCode: "MSC" },
+      ],
+      [
+        "hot-saturday-2-champion",
+        "HOT SATURDAY #2 CHAMPION",
+        { ...fixedTo(MOTCHETE14), styleKey: "hot-friday", gameCode: "MSC" },
       ],
     ],
     9,

@@ -68,8 +68,9 @@ export function normalizeTitleCode(code: unknown): string {
 //                       year, newest first, within a year FALL, SUMMER, SPRING (owner 2026-11-14; MSL SEASON 1 is
 //                       2021)
 //   competitive-season  by year, newest first; within a year the later season (SortOrder = season number)
-//   tournament          first the titles of one event in list order (HOT FRIDAY #1 CHAMPION, right after the
-//                       season titles: owner 2026-11-14), then the green TOURNAMENT WINNER before the plain one
+//   tournament          first the titles of one event, newest first (HOT SATURDAY #2 CHAMPION before HOT FRIDAY
+//                       #1 CHAMPION, right after the season titles: owner 2026-11-14), then the green TOURNAMENT
+//                       WINNER before the plain one
 //   legacy-rank         MEGASTRIKER down to ROOKIE
 //   free                A-Z
 //   any other           its place in the list (SortOrder)
@@ -109,7 +110,8 @@ function titleKey(title: CatalogTitle): SortKey {
       return [-titleYear(name), -title.sortOrder, game];
     case TITLE_CATEGORY.tournament: {
       const winner = title.ruleKind === "side-tournament-count";
-      return [winner ? (title.styleKey === "green" ? 1 : 2) : 0, game, title.sortOrder];
+      if (winner) return [title.styleKey === "green" ? 1 : 2, game, title.sortOrder];
+      return [0, game, -title.sortOrder];
     }
     case TITLE_CATEGORY.legacy:
       return [-title.exclusiveLevel, -title.sortOrder];
@@ -226,8 +228,8 @@ export function selectedTitle(
  *   msl                       #e8bc00 (the SPRING, SUMMER and FALL CHAMPION titles; #e09e00 until 2026-11-14,
  *                             a little yellower since then so they differ clearly from hot-friday, owner)
  *   tournament-x5             #77c300 (the green TOURNAMENT WINNER, style key "green")
- *   hot-friday                #da9000 (HOT FRIDAY #1 CHAMPION, style key "hot-friday", owner 2026-11-14: the old
- *                             msl orange, a little darker and more orange)
+ *   hot-friday                #da9000 (the Hot Series champions, HOT FRIDAY #1 and HOT SATURDAY #2, style key
+ *                             "hot-friday", owner 2026-11-14: the old msl orange, a little darker and more orange)
  *   shame                     #8b5e34 without glow (the titles of shame, owner 2026-12-06: "Kotbraun")
  *   plain                     a category without a look of its own, like the Free Titles
  */

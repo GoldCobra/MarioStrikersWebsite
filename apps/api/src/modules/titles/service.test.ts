@@ -84,9 +84,9 @@ test("without apply the run only reports; with apply it writes and logs", async 
     granted: 1,
     titles: { "msl-2023-world-champion-msc": 1 },
     new_titles: ["MSL 2023 WORLD CHAMPION"],
-    // The fixed WFC titles, RECHARGED DEV and HOT FRIDAY #1 CHAMPION (their players are not in this data or have
+    // The fixed WFC titles, RECHARGED DEV and the Hot Series champions (their players are not in this data or have
     // no Discord account in it), MSL 2025 SPRING CHAMPION.
-    open_points: 9,
+    open_points: 10,
   });
 });
 

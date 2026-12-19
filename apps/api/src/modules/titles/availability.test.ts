@@ -14,7 +14,7 @@ import {
   toTitleOption,
   type CatalogTitle,
 } from "./availability.ts";
-import { EINBIRNENBAUM, GIANT, GOLDCOBRA, GOLDENPALAZZO, TITLE_CATALOG, seededCatalog } from "./catalog.ts";
+import { EINBIRNENBAUM, GIANT, GOLDCOBRA, GOLDENPALAZZO, MOTCHETE14, TITLE_CATALOG, seededCatalog } from "./catalog.ts";
 import { TITLE_GAMES, type TitleGameCode } from "./games.ts";
 
 const CATALOG = seededCatalog();
@@ -124,6 +124,17 @@ test("HOT FRIDAY #1 CHAMPION is offered only to its two players, with their unlo
   assert.equal(of(EINBIRNENBAUM.player_id), true);
   assert.equal(of(GOLDENPALAZZO.player_id), false);
   assert.equal(of(EINBIRNENBAUM.player_id, []), false);
+});
+
+test("HOT SATURDAY #2 CHAMPION is offered only to its winner, with his unlock; a test unlock adds it for another player", () => {
+  const champion = id("hot-saturday-2-champion");
+  const of = (playerId: number, unlocked: number[], testUnlockedIds: number[] = []): boolean =>
+    availableTitles(CATALOG, unlocked, { playerId, testUnlockedIds }).some((title) => title.id === champion);
+  assert.deepEqual([...(fixedTitleOwners(catalogTitle("hot-saturday-2-champion")) ?? [])], [MOTCHETE14.player_id]);
+  assert.equal(of(MOTCHETE14.player_id, [champion]), true);
+  assert.equal(of(MOTCHETE14.player_id, []), false);
+  assert.equal(of(GOLDCOBRA.player_id, [champion]), false);
+  assert.equal(of(GOLDCOBRA.player_id, [], [champion]), true);
 });
 
 test("test unlocks add every title on top, every level, but never a template or a retired title", () => {
@@ -261,11 +272,15 @@ test("the list follows the owner's order of categories and titles", () => {
   ]);
   // Category blocks in order: special, developer, MSL, season, tournament, legacy, free.
   const block = (code: string): string => catalog.find((title) => title.code === code)?.category ?? "";
-  // The title of one event opens the tournament block: between the season titles and the green TOURNAMENT
-  // WINNER (owner, 2026-11-14).
-  const hotFriday = order.indexOf("hot-friday-1-champion");
-  assert.equal(block(order[hotFriday - 1] ?? ""), "competitive-season");
-  assert.equal(order[hotFriday + 1], "tournament-winner-green-msbl");
+  // The titles of one event open the tournament block, newest first: between the season titles and the green
+  // TOURNAMENT WINNER (owner, 2026-11-14).
+  const events = order.indexOf("hot-saturday-2-champion");
+  assert.equal(block(order[events - 1] ?? ""), "competitive-season");
+  assert.deepEqual(order.slice(events, events + 3), [
+    "hot-saturday-2-champion",
+    "hot-friday-1-champion",
+    "tournament-winner-green-msbl",
+  ]);
   assert.deepEqual(
     [...new Set(order.map(block))],
     ["special-pre-2014", "developer", "msl", "competitive-season", "tournament", "legacy-rank", "free"],
@@ -375,6 +390,7 @@ test("every title has the look of its group: colour and glow are set once per lo
   assert.equal(looks["tournament-winner-msbl"], "tournament");
   assert.equal(looks["tournament-winner-green-sms"], "tournament-x5");
   assert.equal(looks["hot-friday-1-champion"], "hot-friday");
+  assert.equal(looks["hot-saturday-2-champion"], "hot-friday");
   assert.equal(looks["first-ever-strikers-titan-msc"], "season");
   assert.equal(looks["legacy-megastriker"], "legacy");
   assert.equal(looks["respect-level-0"], "shame");
