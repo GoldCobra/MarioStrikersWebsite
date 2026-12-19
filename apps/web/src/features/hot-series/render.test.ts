@@ -57,7 +57,7 @@ test("logo, date and time stand in one line, the time in UTC until the browser k
   const html = hotSeriesHtml([sample]);
   assert.match(html, /<header class="hot-series-head"><img class="hot-series-logo" [^>]*><p class="hot-series-time" /);
   assert.match(html, /data-start="2027-01-01T19:00:00Z" data-end="2027-01-01T20:30:00Z"/);
-  assert.match(html, /<span>January 1, 2027,<\/span> <span>19:00 – 20:30 UTC<\/span>/);
+  assert.match(html, /<span>Jan 1, 2027,<\/span> <span>19:00 – 20:30 UTC<\/span>/);
 });
 
 test("the texts Rules and Bracket open what the event has, and nothing is shown for what it lacks", () => {
