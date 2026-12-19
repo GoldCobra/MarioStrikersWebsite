@@ -5,6 +5,7 @@ import {
   GIANT,
   GOLDCOBRA,
   GOLDENPALAZZO,
+  MOTCHETE14,
   TITLE_CATALOG,
   TITLE_CATEGORIES,
   seededCatalog,
@@ -16,7 +17,7 @@ test("the catalog holds the 63 titles of the title list, the 18 game variants of
   for (const title of TITLE_CATALOG) counts[title.category] = (counts[title.category] ?? 0) + 1;
   assert.deepEqual(counts, {
     msl: 40,
-    tournament: 9,
+    tournament: 10,
     "special-pre-2014": 5,
     "legacy-rank": 5,
     free: 25,
@@ -37,7 +38,8 @@ test("the catalog holds the 63 titles of the title list, the 18 game variants of
       ["msc-is-so-back", "MSC IS SO BACK!", "everyone", 25],
     ],
   );
-  // HOT FRIDAY #1 CHAMPION of 2026-11-14: an MSC title after the tournament titles of the list and their variants.
+  // The champions of the Hot Series, HOT FRIDAY #1 of 2026-11-14 and HOT SATURDAY #2 of 2026-12-19: MSC titles after
+  // the tournament titles of the list and their variants.
   assert.deepEqual(
     TITLE_CATALOG.filter((title) => title.category === "tournament" && title.sortOrder > 8).map((title) => [
       title.code,
@@ -47,7 +49,10 @@ test("the catalog holds the 63 titles of the title list, the 18 game variants of
       title.gameCode,
       title.sortOrder,
     ]),
-    [["hot-friday-1-champion", "HOT FRIDAY #1 CHAMPION", "fixed-players", "hot-friday", "MSC", 9]],
+    [
+      ["hot-friday-1-champion", "HOT FRIDAY #1 CHAMPION", "fixed-players", "hot-friday", "MSC", 9],
+      ["hot-saturday-2-champion", "HOT SATURDAY #2 CHAMPION", "fixed-players", "hot-friday", "MSC", 10],
+    ],
   );
   // FIRST EVER STRIKERS TITAN of 2026-12-06: one Competitive Season title per game, one SortOrder for all three.
   assert.deepEqual(
@@ -84,8 +89,8 @@ test("the catalog holds the 63 titles of the title list, the 18 game variants of
       ["allergic-to-fair-play", "ALLERGIC TO FAIR PLAY", "shame", 6, undefined],
     ],
   );
-  // The 18 game variants of 2026-10-02, HOT FRIDAY #1 CHAMPION and the three FIRST EVER STRIKERS TITAN.
-  assert.equal(TITLE_CATALOG.filter((title) => title.gameCode).length, 22);
+  // The 18 game variants of 2026-10-02, the two Hot Series champions and the three FIRST EVER STRIKERS TITAN.
+  assert.equal(TITLE_CATALOG.filter((title) => title.gameCode).length, 23);
   assert.deepEqual(
     TITLE_CATEGORIES.map((category) => category.code),
     ["special-pre-2014", "developer", "msl", "competitive-season", "tournament", "legacy-rank", "free", "shame"],
@@ -215,7 +220,7 @@ test("the titles without a game that counted wins are retired; their variants co
   }
 });
 
-test("four WFC titles belong to their record holders for good, RECHARGED DEV to its developers, HOT FRIDAY #1 CHAMPION to its two", () => {
+test("four WFC titles belong to their record holders for good, RECHARGED DEV to its developers, the Hot Series champions to theirs", () => {
   const owners = Object.fromEntries(
     TITLE_CATALOG.filter((title) => title.ruleKind === "fixed-players").map((title) => [
       title.code,
@@ -229,9 +234,11 @@ test("four WFC titles belong to their record holders for good, RECHARGED DEV to 
     "wfc-final-daily-leader": [GOLDCOBRA],
     "recharged-dev": [GOLDCOBRA, GOLDENPALAZZO],
     "hot-friday-1-champion": [GOLDCOBRA, EINBIRNENBAUM],
+    "hot-saturday-2-champion": [MOTCHETE14],
   });
   assert.deepEqual(GOLDCOBRA, { player_id: 223, discord_id: "195905866527014912" });
   assert.deepEqual(EINBIRNENBAUM, { player_id: 9, discord_id: "415217672104574977" });
+  assert.deepEqual(MOTCHETE14, { player_id: 2099, discord_id: "689970307963944964" });
   assert.deepEqual(GIANT, { player_id: 17, discord_id: "110442894686453760" });
   assert.deepEqual(GOLDENPALAZZO, { player_id: 2441, discord_id: "330705166703525888" });
   const dev = TITLE_CATALOG.find((title) => title.code === "recharged-dev");
