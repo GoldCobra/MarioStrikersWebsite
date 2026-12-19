@@ -2,10 +2,10 @@
 // bracket and placements. A new event goes on top with `placements: null`; they follow once it is over.
 
 /**
- * A player's final place, shared by those who went out in the same round, with their id (dbo.Player), which opens their
- * profile; null for a player without one.
+ * A player's final place, shared by those who went out in the same round ("FF" without a place, for who forfeited, at
+ * the end), with their id (dbo.Player), which opens their profile; null for a player without one.
  */
-export type Placement = readonly [place: number, player: string, playerId: number | null];
+export type Placement = readonly [place: number | "FF", player: string, playerId: number | null];
 
 export interface HotSeriesPicture {
   readonly src: string;
@@ -59,7 +59,16 @@ export const HOT_SERIES: readonly HotSeriesEvent[] = [
     start: "2026-11-13T19:00:00Z",
     end: null,
     logo: { src: "/assets/events/hot-friday.webp", width: 407, height: 400, alt: "Hot Friday" },
-    rules: null,
+    rules: [
+      "Player cap: 16",
+      "Win condition: Single Elimination",
+      "Round of 16 & Quarterfinals: Best of 3 (Bo3)",
+      "Semifinals & Grand Final: Best of 5 (Bo5)",
+      "Goals: First to 10",
+      "Stadiums: Bowser Stadium, The Lava Pit, The Classroom, Crystal Canyon",
+      "Secure Stadia",
+      "Defense priority",
+    ],
     bracket: {
       src: "/assets/events/hot-friday-1-bracket.webp",
       width: 1920,
@@ -75,14 +84,14 @@ export const HOT_SERIES: readonly HotSeriesEvent[] = [
       [5, "BKXO", 3],
       [5, "neglectednarwhal", 2482],
       [5, "Feder", 64],
-      [9, "Shan U", 317],
       [9, "Xshadow", 721],
-      [9, "José Gutierrez", 2485],
       [9, "Mwario", 116],
       [9, "GoldenPalazzo", 2441],
       [9, "byoscarwtf", 2517],
       [9, "hydrocityzone", 2221],
       [9, "Eaglex", 1855],
+      ["FF", "Shan U", 317],
+      ["FF", "José Gutierrez", 2485],
     ],
   },
 ];

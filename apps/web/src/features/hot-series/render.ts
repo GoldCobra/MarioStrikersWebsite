@@ -5,7 +5,7 @@
 import { escapeHtml } from "@ms/shared/html";
 import type { HotSeriesEvent, HotSeriesPicture, Placement } from "../../content/hot-series.ts";
 import { profileButtonMarkup, rankedRowClass, rankMarkup, rowMarkup } from "../leaderboards/row.ts";
-import { UTC_CLOCK, eventTime } from "./event-time.ts";
+import { eventTime } from "./event-time.ts";
 
 function pictureHtml(className: string, { src, width, height, alt }: HotSeriesPicture, lazy = false): string {
   return `<img class="${className}" src="${escapeHtml(src)}" width="${String(width)}" height="${String(height)}" alt="${escapeHtml(alt)}"${lazy ? ' loading="lazy"' : ""}>`;
@@ -19,9 +19,9 @@ function popupButtonHtml(part: "rules" | "bracket", text: string): string {
 function placementHtml([place, player, playerId]: Placement): string {
   const name = escapeHtml(player);
   return rowMarkup(
-    rankedRowClass(place),
+    place === "FF" ? "lb-row" : rankedRowClass(place),
     [
-      rankMarkup(place),
+      place === "FF" ? `<span class="lb-rank">${place}</span>` : rankMarkup(place),
       playerId ? profileButtonMarkup(playerId, name) : "",
       `<span class="lb-player"${playerId ? ' aria-hidden="true"' : ""}>${name}</span>`,
     ].join(""),
@@ -31,7 +31,7 @@ function placementHtml([place, player, playerId]: Placement): string {
 function eventHtml(event: HotSeriesEvent, index: number): string {
   const { rules, bracket, placements } = event;
   const name = escapeHtml(event.name);
-  const [date, time] = eventTime(event.start, event.end, UTC_CLOCK);
+  const [date, time] = eventTime(event.start, event.end, "UTC");
   const links = [rules ? popupButtonHtml("rules", "Rules") : "", bracket ? popupButtonHtml("bracket", "Bracket") : ""];
   return [
     `<article class="hot-series-event" data-event="${escapeHtml(event.key)}" data-name="${name}" aria-label="${name}"${index === 0 ? "" : " hidden"}>`,
