@@ -136,7 +136,7 @@
             #text "Win condition: Most wins"
           </li>
           <li>
-            #text "Goals: Best of 7"
+            #text "Goals: First to 7"
           </li>
           <li>
             #text "Stadiums: The Lava Pit"

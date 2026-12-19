@@ -32,7 +32,7 @@ export const HOT_SERIES: readonly HotSeriesEvent[] = [
     },
     rules: [
       "Win condition: Most wins",
-      "Goals: Best of 7",
+      "Goals: First to 7",
       "Stadiums: The Lava Pit",
       "Secure Stadia",
       "Original Home advantage",
