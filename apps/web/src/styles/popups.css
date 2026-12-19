@@ -88,7 +88,7 @@ body.popup-open {
 #player-profile-page .popup-header,
 #club-profile-popup .popup-header,
 #club-profile-page .popup-header,
-#hot-series-rules-popup .popup-header {
+#hot-series-popup .popup-header {
   background-color: #993c00;
   background-image: url("../assets/players/title.png");
   background-position: left top;

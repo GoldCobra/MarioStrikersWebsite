@@ -332,16 +332,16 @@ const STATES: VisualState[] = [
   // A season's rewards load only once it is chosen; an address with the season opens them at once.
   { name: "season-rewards-season", path: "/season-rewards?season=1", fullPage: true },
   { name: "hot-series-placements", path: "/hot-series?event=hot-friday-1", fullPage: true },
-  {
-    name: "hot-series-rules",
-    path: "/hot-series?event=hot-saturday-2",
+  // A reference commit from before the page shows its 404 page instead, without the texts that open the popup.
+  ...(["rules", "bracket"] as const).map((part): VisualState => ({
+    name: `hot-series-${part}`,
+    path: `/hot-series?event=${part === "rules" ? "hot-saturday-2" : "hot-friday-1"}`,
     act: async (page) => {
-      // A reference commit from before the page shows its 404 page instead, without the text.
-      const rules = page.locator(".hot-series-event:not([hidden]) .hot-series-rules-button");
-      if (await rules.count()) await rules.click();
-      await settle(page);
+      const link = page.locator(`.hot-series-event:not([hidden]) .hot-series-link[data-opens="${part}"]`);
+      if (await link.count()) await link.click();
+      await settle(page, { eagerImages: true });
     },
-  },
+  })),
   {
     name: "nav-hover",
     path: "/competitive-rules",

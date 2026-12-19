@@ -516,11 +516,12 @@
         "pages/hot-series-*",
         "states/hot-series-placements-*",
         "states/hot-series-rules-*",
+        "states/hot-series-bracket-*",
         "pages/community-tournaments-*",
         "pages/competitive-tournaments-*",
         "states/error-events-*"
       ],
-      "reason": "Owner 2026-12-19: Events gains the tab HOT SERIES to the right of TOURNAMENTS, so the tab strip of /community-tournaments (also in the state error-events) and of the hub /competitive-tournaments shows two tabs. /hot-series itself is new: the reference commit does not have it; since the same evening it lists each event's placements in the leaderboards' rows and opens the rules from the text Rules. Compared with the release before (462500a), exactly these screenshots differ, the Events pages only inside the tab strip; msbl-striker-clubs @320 and clubs-own-club @390 differ by 128 px inside the small raster icons at the end of a few club rows, which this change does not touch."
+      "reason": "Owner 2026-12-19: Events gains the tab HOT SERIES to the right of TOURNAMENTS, so the tab strip of /community-tournaments (also in the state error-events) and of the hub /competitive-tournaments shows two tabs. /hot-series itself is new: the reference commit does not have it; since the same evening it lists each event's placements in the leaderboards' rows and opens its rules and the picture of its bracket from the texts Rules and Bracket. Compared with the release before (462500a), exactly these screenshots differ, the Events pages only inside the tab strip; msbl-striker-clubs @320 and clubs-own-club @390 differ by 128 px inside the small raster icons at the end of a few club rows, which this change does not touch."
     }
   ]
 }

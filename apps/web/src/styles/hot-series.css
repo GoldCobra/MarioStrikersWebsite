@@ -28,51 +28,88 @@
   text-transform: uppercase;
 }
 
-/* The event: its logo, small, over its date, as a season's banner on /season-rewards. */
+/* The event's line: its logo, small, beside its date and time; on phones the time stands below the date. */
 .hot-series-head {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  margin: 0 auto 1rem;
+  justify-content: center;
+  gap: 0.9rem;
 }
 
 .hot-series-logo {
-  display: block;
+  flex: 0 0 auto;
   width: auto;
-  height: 132px;
+  height: 64px;
 }
 
-.hot-series-date {
-  margin: 0.4rem 0 0;
+.hot-series-time {
+  display: flex;
+  column-gap: 0.45em;
+  margin: 0;
   color: var(--color-text-light);
   font-family: "ITC Grizzly", sans-serif;
-  font-size: clamp(0.85rem, 1.1vw, 1rem);
+  font-size: clamp(0.95rem, 1.2vw, 1.1rem);
   letter-spacing: 0.05em;
+  line-height: 1.3;
   text-transform: uppercase;
 }
 
-/* The text that opens the event's rules, in the site's link look (.cr-link). */
-.hot-series-rules-button {
-  margin: 0.55rem 0 0;
-  padding: 0.1rem 0.3rem;
-  border: 0;
-  background: none;
+.hot-series-time > span {
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .hot-series-head {
+    gap: 0.6rem;
+  }
+
+  .hot-series-logo {
+    height: 54px;
+  }
+
+  .hot-series-time {
+    flex-direction: column;
+    font-size: 0.88rem;
+    letter-spacing: 0.03em;
+  }
+
+  /* A long zone (GMT+5:30) may wrap on the narrowest phones. */
+  .hot-series-time > span {
+    white-space: normal;
+  }
+}
+
+/* The texts below it that open a popup, in the site's link look (.cr-link). */
+.hot-series-links {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0.6rem 0 1rem;
+  color: rgba(255, 255, 255, 0.5);
   font-family: "ITC Grizzly", sans-serif;
   font-size: 1.15rem;
+  line-height: 1.3;
+}
+
+.hot-series-link {
+  margin: 0;
+  padding: 0 0.25rem;
+  border: 0;
+  background: none;
+  font: inherit;
   letter-spacing: 0.04em;
   cursor: pointer;
 }
 
-.hot-series-rules-button:is(:hover, :focus-visible) {
+.hot-series-link:is(:hover, :focus-visible) {
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
 
-/* The rules in their popup, in the text pages' type. */
-.hot-series-rules-body {
+/* The popup's content: the rules in the text pages' type, or the bracket's picture. */
+.hot-series-popup-body {
   min-height: 0;
-  padding: 0.85rem 1.1rem 1.1rem;
-  overflow-y: auto;
+  overflow: auto;
   overscroll-behavior: contain;
 }
 
@@ -80,7 +117,7 @@
   display: grid;
   gap: 0.55rem;
   margin: 0;
-  padding: 0 0 0 1.1rem;
+  padding: 0.85rem 1.1rem 1.1rem 2.2rem;
   color: #fff;
   font-family: var(--reporter-font-stack);
   font-size: var(--reporter-font-size-xs);
@@ -95,4 +132,32 @@
 
 .hot-series-rules li::marker {
   color: var(--color-gold);
+}
+
+/* A bracket (16:9) takes the window's width, or its height where that is less. On phones its names stay readable: the
+   picture is wider than the popup and is swiped sideways. */
+#hot-series-popup.is-bracket .popup-card {
+  width: min(1280px, 100vw - 1.8rem, (92vh - 3.2rem) * 16 / 9);
+}
+
+/* The title bar's texture is as wide as a usual popup; here it fills the bar. */
+#hot-series-popup.is-bracket .popup-header {
+  background-size: cover;
+}
+
+.hot-series-bracket-picture {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media (max-width: 760px) {
+  #hot-series-popup.is-bracket .popup-card {
+    width: calc(100vw - 1.2rem);
+  }
+
+  .hot-series-bracket-picture {
+    width: max(100%, 900px);
+    max-width: none;
+  }
 }
