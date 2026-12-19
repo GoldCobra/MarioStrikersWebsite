@@ -7,7 +7,7 @@ import { escapeHtml } from "@ms/shared/html";
 import { COMPETITIVE_RANK_ICON_BY_NUMBER, RANK_ICON_ASSET_VERSION } from "@ms/shared/ranks";
 import { fetchJson } from "../../lib/api.ts";
 import { initTabStrip } from "../tabs/tab-strip.ts";
-import { markOwnRowWhenKnown, rowMarkup } from "./row.ts";
+import { markOwnRowWhenKnown, profileButtonMarkup, rankedRowClass, rankMarkup, rowMarkup } from "./row.ts";
 import { ASSET_PREFIX, LEADERBOARD_TABS } from "./tabs.ts";
 
 const SESSION_CACHE_PREFIX = "leaderboardRows:v5::";
@@ -161,14 +161,6 @@ function formatRating(value: number): string {
   return value.toFixed(2).replace(/\.?0+$/, "");
 }
 
-function rowClass(rank: number): string {
-  let className = "lb-row";
-  if (rank === 1) className += " lb-row-rank-1";
-  else if (rank === 2) className += " lb-row-rank-2";
-  else if (rank === 3) className += " lb-row-rank-3";
-  return className;
-}
-
 function rankIconFile(row: Row): string {
   const byNumber = COMPETITIVE_RANK_ICON_BY_NUMBER[Math.floor(row.rank_number)];
   if (byNumber) return byNumber;
@@ -184,22 +176,14 @@ function rankIcon(row: Row): string {
   return `<img class="lb-rank-icon is-rank-tier-${file.charAt(0)}" src="${escapeHtml(src)}" alt="" aria-hidden="true" loading="lazy">`;
 }
 
-/** Places 1-3 show the game's badge, its digit included; their rank stays there for screen readers. */
-function rankMarkup(rank: number): string {
-  if (rank > 3) return `<span class="lb-rank">${escapeHtml(rank)}</span>`;
-  return `<span class="lb-badge" aria-hidden="true"></span><span class="lb-rank visually-hidden">${escapeHtml(rank)}</span>`;
-}
-
 /** The rows of a tab. A row with a profile is one button that opens it; its name is then read from the button. */
 export function rowsHtml(rows: readonly Row[]): string {
   return rows
     .map((row) => {
       const name = escapeHtml(row.display_name);
-      const action = row.player_id
-        ? `<button type="button" class="lb-row-action lb-player-trigger" data-player-id="${row.player_id}" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for ${name}"></button>`
-        : "";
+      const action = row.player_id ? profileButtonMarkup(row.player_id, name) : "";
       return rowMarkup(
-        rowClass(row.rank),
+        rankedRowClass(row.rank),
         [
           rankMarkup(row.rank),
           action,

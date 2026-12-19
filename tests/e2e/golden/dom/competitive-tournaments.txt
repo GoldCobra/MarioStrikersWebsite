@@ -83,6 +83,11 @@
               #text "TOURNAMENTS"
             </span>
           </a>
+          <a class="global-tab" href="/hot-series" aria-label="Hot Series">
+            <span class="global-tab-label">
+              #text "HOT SERIES"
+            </span>
+          </a>
         </div>
       </section>
     </div>

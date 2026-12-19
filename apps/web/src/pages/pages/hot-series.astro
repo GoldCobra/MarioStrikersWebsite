@@ -1,0 +1,14 @@
+---
+// The Hot Series page: the dropdown of the events (built in the browser, newest first) and every event of
+// content/hot-series.ts, of which the dropdown shows one.
+import { HOT_SERIES } from "../../content/hot-series.ts";
+import { hotSeriesHtml } from "../../features/hot-series/render.ts";
+import SiteLayout from "../../layouts/SiteLayout.astro";
+---
+<SiteLayout slug="hot-series" mainClass="hot-series-page" mainLabel="Hot Series">
+    <section id="hot-series-root" class="hot-series" aria-label="Hot Series events">
+      <span id="hot-series-label" class="visually-hidden">Event</span>
+      <div class="hot-series-picker"></div>
+      <Fragment set:html={hotSeriesHtml(HOT_SERIES)} />
+    </section>
+  <Fragment slot="scripts"><script src="../../entries/hot-series-page.ts"></script></Fragment></SiteLayout>

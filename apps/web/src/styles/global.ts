@@ -15,6 +15,7 @@ import contentBox from "./content-box.css?raw";
 import dropdown from "./dropdown.css?raw";
 import events from "./events.css?raw";
 import footer from "./footer.css?raw";
+import hotSeries from "./hot-series.css?raw";
 import landing from "./landing.css?raw";
 import leaderboards from "./leaderboards.css?raw";
 import mobile from "./mobile.css?raw";
@@ -61,6 +62,7 @@ export const GLOBAL_CSS = [
   clubPopup,
   myClub,
   seasonRewards,
+  hotSeries,
   tabPlaceholder,
   tablet,
   typography,

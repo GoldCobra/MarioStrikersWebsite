@@ -128,6 +128,13 @@ export const PAGES: readonly PageDefinition[] = [
     robots: "noindex, follow",
   },
   {
+    slug: "hot-series",
+    title: "Hot Series | Mario Strikers Community",
+    description:
+      "Rules and results of every Hot Series event in Mario Strikers Charged: Hot Friday, Hot Saturday and the Ranked Rush, from the first event to the latest.",
+    hiddenHeading: "Hot Series",
+  },
+  {
     slug: "msbl",
     title: "MSBL | Mario Strikers Community",
     description: "Find MSBL resources, Striker Clubs, the Gear Builder, and local save editor tools.",

@@ -231,6 +231,11 @@ export const SECTION_MODELS: Readonly<Record<"games" | "competitive" | "players"
             label: "Tournaments",
             slug: "community-tournaments",
           },
+          {
+            key: "hot-series",
+            label: "Hot Series",
+            slug: "hot-series",
+          },
         ],
       },
       {
@@ -451,5 +456,10 @@ export const PAGE_CONTEXT_MAP: Readonly<Record<string, PageContext>> = {
     topKey: "competitive",
     secondKey: "tournaments",
     leafKey: "community",
+  },
+  "hot-series": {
+    topKey: "competitive",
+    secondKey: "tournaments",
+    leafKey: "hot-series",
   },
 };
