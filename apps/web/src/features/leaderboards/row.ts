@@ -1,7 +1,8 @@
 // Markup of a leaderboard row (styles/leaderboards.css): the game's box and rank field, the row's own parts
 // (rank or image, a button or link over the whole row, name, points) and the selection brackets. The
-// leaderboards, the players list and the events list draw their rows with it.
+// leaderboards, the players list, the events list and the Hot Series tables draw their rows with it.
 
+import { escapeHtml } from "@ms/shared/html";
 import { ownPlayerId } from "../../lib/auth.ts";
 
 /** One row: an <article> with the given classes, its parts between the box and the selection brackets. */
@@ -14,6 +15,22 @@ export function rowMarkup(className: string, parts: string): string {
     '<span class="lb-select" aria-hidden="true"><span></span></span>',
     "</article>",
   ].join("");
+}
+
+/** The classes of a row at this place: places 1-3 get the game's badge. */
+export function rankedRowClass(rank: number): string {
+  return rank >= 1 && rank <= 3 ? `lb-row lb-row-rank-${String(rank)}` : "lb-row";
+}
+
+/** Places 1-3 show the game's badge, its digit included; their rank stays there for screen readers. */
+export function rankMarkup(rank: number): string {
+  if (rank > 3) return `<span class="lb-rank">${escapeHtml(rank)}</span>`;
+  return `<span class="lb-badge" aria-hidden="true"></span><span class="lb-rank visually-hidden">${escapeHtml(rank)}</span>`;
+}
+
+/** The button over a whole row that opens the player's profile. */
+export function profileButtonMarkup(playerId: number, escapedName: string): string {
+  return `<button type="button" class="lb-row-action lb-player-trigger" data-player-id="${String(playerId)}" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for ${escapedName}"></button>`;
 }
 
 /** Gives the row of this player (the one whose button opens their profile) the game's own-rank look. */

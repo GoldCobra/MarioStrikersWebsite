@@ -510,6 +510,17 @@
     {
       "screenshots": ["pages/msc-setup-guide-*", "pages/msc-competitiverules-*"],
       "reason": "Owner 2026-12-12: \"Wiimmfi reste entfernen, komplett\" (for the guide: only the Wiimmfi parts). The MSC Setup Guide loses the WIIMMFI and DNS terms, the Wii DNS method (Connection Quality for Wii becomes 2.2), the Dolphin NAND requirement and 3.4.1 Use Wiimmfi with Dolphin (3.4 is Online Setup: Netplay, Netplay becomes 3.4.1), the Wiimmfi line in 4.1.2 and two troubleshooting lines; the MSC rules lose the Wiimmfi sentence and the Dolphin-Wiimmfi paragraph. Compared with the release before (1027625), exactly these two pages differ at all six widths; player-card-title @390/@1024 and msbl-striker-clubs @320 differ only inside small raster icons (the SILVER reward icons, the club rows' end icons) this change does not touch."
+    },
+    {
+      "screenshots": [
+        "pages/hot-series-*",
+        "states/hot-series-bracket-*",
+        "states/hot-series-rules-*",
+        "pages/community-tournaments-*",
+        "pages/competitive-tournaments-*",
+        "states/error-events-*"
+      ],
+      "reason": "Owner 2026-12-19: Events gains the tab HOT SERIES to the right of TOURNAMENTS, so the tab strip of /community-tournaments (also in the state error-events) and of the hub /competitive-tournaments shows two tabs. /hot-series itself is new: the reference commit does not have it. Compared with the release before (462500a), exactly these screenshots differ, the Events pages only inside the tab strip; msbl-striker-clubs @320 and clubs-own-club @390 differ by 128 px inside the small raster icons at the end of a few club rows, which this change does not touch."
     }
   ]
 }

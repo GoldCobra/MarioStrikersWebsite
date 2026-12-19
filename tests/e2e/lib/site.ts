@@ -17,6 +17,7 @@ export const PAGE_SLUGS = [
   "competitive-tier-lists",
   "competitive-tournaments",
   "games",
+  "hot-series",
   "msbl",
   "msbl-competitiverules",
   "msbl-elo1v1",

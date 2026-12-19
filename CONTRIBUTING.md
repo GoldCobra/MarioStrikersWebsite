@@ -69,6 +69,8 @@ Renaming or removing a page keeps its old URL working: add it to
 **Page text**
 
 - Competitive rules: `apps/web/src/content/competitive-rules/rules.ts`.
+- Hot Series events, their rules and results: `apps/web/src/content/hot-series.ts`,
+  the newest first.
 - Tier lists: `apps/web/src/content/tier-lists.ts` holds the tiers as text next
   to the image; update both, and bump the image's cache tag as described above.
 - Other pages: their file in `apps/web/src/pages/pages/`.

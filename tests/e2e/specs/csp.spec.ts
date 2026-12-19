@@ -73,6 +73,19 @@ const FLOWS: Record<string, (page: Page) => Promise<void>> = {
     await page.locator(".lb-player-trigger[data-player-id]").first().click();
     await settle(page, { eagerImages: true });
   },
+  "Hot Series: the dropdown shows an event, its address opens it, RULES opens the popup": async (page) => {
+    await open(page, pagePath("hot-series"));
+    const shown = page.locator(".hot-series-event:not([hidden])");
+    await page.locator("#hot-series-event").click();
+    await page.getByRole("option", { name: "Hot Friday #1" }).click();
+    await expect(shown).toHaveAttribute("data-event", "hot-friday-1");
+    await expect(page).toHaveURL(/\/hot-series\?event=hot-friday-1$/);
+    await page.goto("/hot-series?event=hot-saturday-2");
+    await expect(shown).toHaveAttribute("data-event", "hot-saturday-2");
+    await shown.locator(".hot-series-rules-button").click();
+    await expect(page.locator("#hot-series-rules-popup .popup-title")).toHaveText("Hot Saturday #2 Rules");
+    await expect(page.locator("#hot-series-rules-popup li").first()).toBeVisible();
+  },
   "signed-in profile": async (page) => {
     await watchViolations(page);
     await preparePage(page);

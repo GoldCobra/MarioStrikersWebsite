@@ -345,6 +345,46 @@
     "location": null
   },
   {
+    "path": "/hot-series",
+    "status": 200,
+    "location": null
+  },
+  {
+    "path": "/hot-series/",
+    "status": 301,
+    "location": "/hot-series"
+  },
+  {
+    "path": "/pages/hot-series.html",
+    "status": 301,
+    "location": "/hot-series"
+  },
+  {
+    "path": "/pages/hot-series",
+    "status": 404,
+    "location": null
+  },
+  {
+    "path": "/pages/hot-series/",
+    "status": 404,
+    "location": null
+  },
+  {
+    "path": "/hot-series.html",
+    "status": 404,
+    "location": null
+  },
+  {
+    "path": "/HOT-SERIES",
+    "status": 404,
+    "location": null
+  },
+  {
+    "path": "/hot-series?ref=probe",
+    "status": 200,
+    "location": null
+  },
+  {
     "path": "/msbl",
     "status": 200,
     "location": null

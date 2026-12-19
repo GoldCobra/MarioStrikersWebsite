@@ -169,7 +169,8 @@ function layoutProblems(): string[] {
   return [...new Set(problems)];
 }
 
-for (const slug of PAGE_SLUGS) {
+// The pages, and what a page shows only on an address of its own.
+for (const slug of [...PAGE_SLUGS, "hot-series?event=hot-friday-1"]) {
   test(`fits phones: ${slug}`, async ({ page }) => {
     await preparePage(page);
     for (const phone of PHONES) {
