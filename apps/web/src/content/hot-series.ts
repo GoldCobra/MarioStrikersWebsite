@@ -2,10 +2,16 @@
 // bracket and placements. A new event goes on top with `placements: null`; they follow once it is over.
 
 /**
- * A player's final place, shared by those who went out in the same round ("FF" without a place, for who forfeited, at
- * the end), with their id (dbo.Player), which opens their profile; null for a player without one.
+ * A player's final place, shared by those who went out in the same round or stand level ("FF" without a place, for who
+ * forfeited, at the end), with their id (dbo.Player), which opens their profile; null for a player without one. In a
+ * Ranked Rush their wins and losses follow, shown at the row's right end.
  */
-export type Placement = readonly [place: number | "FF", player: string, playerId: number | null];
+export type Placement = readonly [
+  place: number | "FF",
+  player: string,
+  playerId: number | null,
+  record?: `${number}-${number}`,
+];
 
 export interface HotSeriesPicture {
   readonly src: string;
@@ -51,7 +57,24 @@ export const HOT_SERIES: readonly HotSeriesEvent[] = [
       "Original Home advantage",
     ],
     bracket: null,
-    placements: null,
+    placements: [
+      [1, "motchete14", 2099, "23-1"],
+      [2, "BKXO", 3, "16-2"],
+      [3, "einBirnenbaum", 9, "16-5"],
+      [4, "Batman", 2110, "16-8"],
+      [5, "Zagler", 32, "14-7"],
+      [6, "Glubsch", 2639, "10-8"],
+      [7, "nana_6161", 2508, "8-7"],
+      [8, "🧊Virt", 1632, "1-0"],
+      [9, "GoldenPalazzo", 2441, "1-2"],
+      [10, "xhilgerz", 2739, "1-11"],
+      [11, "Hydrocity Zone", 2221, "1-20"],
+      [12, "skoffy7", 2592, "0-4"],
+      [12, "Rocci", 11, "0-4"],
+      [14, "Heights", 2863, "0-5"],
+      [15, "BeWise_61", 2403, "0-11"],
+      [16, "GutiJose14", 2485, "0-12"],
+    ],
   },
   {
     key: "hot-friday-1",
