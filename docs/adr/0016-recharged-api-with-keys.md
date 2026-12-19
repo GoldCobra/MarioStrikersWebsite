@@ -3,7 +3,8 @@
 Status: accepted (2026-11-27), amended 2026-11-28 (the Recharged login,
 [ADR 0017](0017-everyone-who-logs-in-gets-a-profile.md); live keys only),
 2026-11-29 (the player's title; the title pick in Recharged), 2026-12-03
-(futbot rates the reports) and 2026-12-04 (the result in the report's answer); its rating part is
+(futbot rates the reports), 2026-12-04 (the result in the report's answer) and
+2026-12-19 (hidden statistics reach the server); its rating part is
 superseded by [ADR 0019](0019-website-rates-recharged-reports.md) (2026-12-04: the website rates the reports)
 
 ## Context
@@ -21,10 +22,9 @@ by Discord id, and the rank ladder is not served at all.
 
 - **Routes under `/api/recharged/v1/`** (`modules/recharged/`), versioned for a
   client outside the project: a player's MSC 1v1 rating of the active season by
-  Discord id (hidden statistics stay hidden, as on the website), the rank ladder
-  from `CompetitiveRankThreshold`, match reports and their status. The
-  leaderboards stay the public routes. The contract for the Recharged team is
-  [docs/recharged-api.md](../recharged-api.md).
+  Discord id, the rank ladder from `CompetitiveRankThreshold`, match reports and
+  their status. The leaderboards stay the public routes. The contract for the
+  Recharged team is [docs/recharged-api.md](../recharged-api.md).
 - **Keys**: 256 random bits (`rch_live_…`), written by
   `npm run ops:recharged-key` into a file of their own and never printed. The
   server keeps only their SHA-256 (`RECHARGED_API_KEYS`), compares in constant
@@ -55,6 +55,14 @@ by Discord id, and the rank ladder is not served at all.
   and its look (`title`, `title_style`, as the profile sends a title). Only
   titles that apply to MSC go out, those without a game and the MSC ones; SMS
   and MSBL titles never do (owner, 2026-11-10 and 2026-11-29).
+- **Hidden statistics** (asked for by the Recharged team, 2026-12-15): `GET
+  /players` and the answers shaped like it carry the rating of a player who hides
+  their statistics too, marked by `stats_hidden`. Without it the server could not
+  count them: in a Ranked Rush, whose ties go by the opponents' average ELO, they
+  were missing from every average. The rating is for the server alone, which
+  shows it to nobody. `standings` stay public, so hidden statistics stay out of
+  them. This needs recharged-wfc-srv 1.3.37 or later on the Recharged server:
+  earlier versions show every `msc_1v1` they get.
 - **The season reward level** (owner, 2026-12-07): `msc_1v1` carries
   `season_reward_level`, the MSC level the website's rating card shows, by the
   same rule (`shownRewardLevel` in `competitive/rewards.ts`). It is part of the
