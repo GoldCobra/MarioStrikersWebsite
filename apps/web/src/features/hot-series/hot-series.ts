@@ -6,7 +6,7 @@
 import { createDropdown } from "../../lib/dropdown.ts";
 import { TemplatePopup } from "../../lib/popup.ts";
 import { markOwnRowWhenKnown } from "../leaderboards/row.ts";
-import { eventTime, visitorClock } from "./event-time.ts";
+import { eventTime } from "./event-time.ts";
 import popupTemplate from "./popup.html?raw";
 
 const EVENT_PARAM = "event";
@@ -29,12 +29,12 @@ function openPopup(event: HTMLElement, link: HTMLElement): void {
   popup.open(link);
 }
 
-/** The event's date and time as this visitor's clock shows them; the page was built with UTC. */
+/** The event's date and time in this visitor's time zone; the page was built with UTC. */
 function showLocalTime(event: HTMLElement): void {
   const line = event.querySelector<HTMLElement>(".hot-series-time");
   const [dateText, timeText] = line?.querySelectorAll("span") ?? [];
   if (!line?.dataset.start || !dateText || !timeText) return;
-  const [date, time] = eventTime(line.dataset.start, line.dataset.end || null, visitorClock());
+  const [date, time] = eventTime(line.dataset.start, line.dataset.end || null);
   dateText.textContent = `${date},`;
   timeText.textContent = time;
 }

@@ -28,11 +28,12 @@ test("the events: newest first, each with its own key and times in UTC", () => {
   for (const { key } of HOT_SERIES) assert.match(key, /^[a-z0-9-]+$/);
 });
 
-test("placements count on after a shared place (3, 3, 5), and nobody is listed twice", () => {
+test("placements count on after a shared place (3, 3, 5), forfeits stand at the end, nobody is listed twice", () => {
   for (const { key, placements } of HOT_SERIES) {
-    let before = 0;
+    let before: number | "FF" = 0;
     for (const [index, [place, player]] of (placements ?? []).entries()) {
-      assert.ok(place === index + 1 || (index > 0 && place === before), `${key}: ${player} at ${String(place)}`);
+      const counts = place === index + 1 || (index > 0 && place === before);
+      assert.ok(place === "FF" || (before !== "FF" && counts), `${key}: ${player} at ${String(place)}`);
       before = place;
     }
     const names = (placements ?? []).map(([, player]) => player);
@@ -88,15 +89,24 @@ test("placements show in the leaderboards' rows: place and name, the name openin
         [3, "Cid", 3],
         [3, "Dee", null],
         [5, "Eve", 5],
+        ["FF", "Fay", 6],
       ],
     },
   ]);
   assert.deepEqual(
     [...html.matchAll(/<article class="(lb-row[^"]*)"/g)].map((match) => match[1]),
-    ["lb-row lb-row-rank-1", "lb-row lb-row-rank-2", "lb-row lb-row-rank-3", "lb-row lb-row-rank-3", "lb-row"],
+    [
+      "lb-row lb-row-rank-1",
+      "lb-row lb-row-rank-2",
+      "lb-row lb-row-rank-3",
+      "lb-row lb-row-rank-3",
+      "lb-row",
+      "lb-row",
+    ],
   );
   assert.match(html, /data-player-id="1"[^>]*aria-label="Open profile for &lt;b&gt;Ann&lt;\/b&gt;"/);
   assert.match(html, /<span class="lb-rank">5<\/span>/);
+  assert.match(html, /<span class="lb-rank">FF<\/span><button [^>]*data-player-id="6"/);
   assert.match(html, /<span class="lb-player">Dee<\/span>/);
   assert.doesNotMatch(html, /lb-points/);
 });

@@ -130,7 +130,7 @@
             </span>
             #text " "
             <span>
-              #text "7:30 PM – 9:00 PM UTC"
+              #text "19:30 – 21:00 UTC"
             </span>
           </p>
         </header>
@@ -166,15 +166,47 @@
             </span>
             #text " "
             <span>
-              #text "7:00 PM UTC"
+              #text "19:00 UTC"
             </span>
           </p>
         </header>
         <p class="hot-series-links">
+          <button type="button" class="hot-series-link cr-link" data-opens="rules" aria-haspopup="dialog">
+            #text "Rules"
+          </button>
+          <span aria-hidden="true">
+            #text "|"
+          </span>
           <button type="button" class="hot-series-link cr-link" data-opens="bracket" aria-haspopup="dialog">
             #text "Bracket"
           </button>
         </p>
+        <ul class="hot-series-rules" hidden="">
+          <li>
+            #text "Player cap: 16"
+          </li>
+          <li>
+            #text "Win condition: Single Elimination"
+          </li>
+          <li>
+            #text "Round of 16 & Quarterfinals: Best of 3 (Bo3)"
+          </li>
+          <li>
+            #text "Semifinals & Grand Final: Best of 5 (Bo5)"
+          </li>
+          <li>
+            #text "Goals: First to 10"
+          </li>
+          <li>
+            #text "Stadiums: Bowser Stadium, The Lava Pit, The Classroom, Crystal Canyon"
+          </li>
+          <li>
+            #text "Secure Stadia"
+          </li>
+          <li>
+            #text "Defense priority"
+          </li>
+        </ul>
         <div class="hot-series-bracket" hidden="">
           <img class="hot-series-bracket-picture" src="/assets/events/hot-friday-1-bracket.webp" width="1920" height="1080" alt="Hot Friday #1 bracket: einBirnenbaum beats motchete14 3-0 in the grand final" loading="lazy"/>
         </div>
@@ -301,37 +333,9 @@
             <span class="lb-rank">
               #text "9"
             </span>
-            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="317" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Shan U"/>
-            <span class="lb-player" aria-hidden="true">
-              #text "Shan U"
-            </span>
-            <span class="lb-select" aria-hidden="true">
-              <span/>
-            </span>
-          </article>
-          <article class="lb-row" role="listitem">
-            <span class="lb-row-box" aria-hidden="true"/>
-            <span class="lb-rank-field" aria-hidden="true"/>
-            <span class="lb-rank">
-              #text "9"
-            </span>
             <button type="button" class="lb-row-action lb-player-trigger" data-player-id="721" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Xshadow"/>
             <span class="lb-player" aria-hidden="true">
               #text "Xshadow"
-            </span>
-            <span class="lb-select" aria-hidden="true">
-              <span/>
-            </span>
-          </article>
-          <article class="lb-row" role="listitem">
-            <span class="lb-row-box" aria-hidden="true"/>
-            <span class="lb-rank-field" aria-hidden="true"/>
-            <span class="lb-rank">
-              #text "9"
-            </span>
-            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="2485" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for José Gutierrez"/>
-            <span class="lb-player" aria-hidden="true">
-              #text "José Gutierrez"
             </span>
             <span class="lb-select" aria-hidden="true">
               <span/>
@@ -402,6 +406,34 @@
             <button type="button" class="lb-row-action lb-player-trigger" data-player-id="1855" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Eaglex"/>
             <span class="lb-player" aria-hidden="true">
               #text "Eaglex"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
+          </article>
+          <article class="lb-row" role="listitem">
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "FF"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="317" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Shan U"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "Shan U"
+            </span>
+            <span class="lb-select" aria-hidden="true">
+              <span/>
+            </span>
+          </article>
+          <article class="lb-row" role="listitem">
+            <span class="lb-row-box" aria-hidden="true"/>
+            <span class="lb-rank-field" aria-hidden="true"/>
+            <span class="lb-rank">
+              #text "FF"
+            </span>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="2485" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for José Gutierrez"/>
+            <span class="lb-player" aria-hidden="true">
+              #text "José Gutierrez"
             </span>
             <span class="lb-select" aria-hidden="true">
               <span/>
