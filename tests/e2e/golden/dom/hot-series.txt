@@ -217,9 +217,9 @@
             <span class="lb-rank">
               #text "4"
             </span>
-            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="2110" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Batman"/>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="2110" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Kyle"/>
             <span class="lb-player" aria-hidden="true">
-              #text "Batman"
+              #text "Kyle"
             </span>
             <span class="lb-points">
               #text "16-8"
@@ -251,9 +251,9 @@
             <span class="lb-rank">
               #text "6"
             </span>
-            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="2639" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Glubsch"/>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="2639" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for NCG Glubsch"/>
             <span class="lb-player" aria-hidden="true">
-              #text "Glubsch"
+              #text "NCG Glubsch"
             </span>
             <span class="lb-points">
               #text "10-8"
@@ -268,9 +268,9 @@
             <span class="lb-rank">
               #text "7"
             </span>
-            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="2508" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for nana_6161"/>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="2508" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Nana"/>
             <span class="lb-player" aria-hidden="true">
-              #text "nana_6161"
+              #text "Nana"
             </span>
             <span class="lb-points">
               #text "8-7"
@@ -285,9 +285,9 @@
             <span class="lb-rank">
               #text "8"
             </span>
-            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="1632" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for 🧊Virt"/>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="1632" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Virt"/>
             <span class="lb-player" aria-hidden="true">
-              #text "🧊Virt"
+              #text "Virt"
             </span>
             <span class="lb-points">
               #text "1-0"
@@ -336,9 +336,9 @@
             <span class="lb-rank">
               #text "11"
             </span>
-            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="2221" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Hydrocity Zone"/>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="2221" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for hydrocityzone"/>
             <span class="lb-player" aria-hidden="true">
-              #text "Hydrocity Zone"
+              #text "hydrocityzone"
             </span>
             <span class="lb-points">
               #text "1-20"
@@ -353,9 +353,9 @@
             <span class="lb-rank">
               #text "12"
             </span>
-            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="2592" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for skoffy7"/>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="2592" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for skoffy#2759"/>
             <span class="lb-player" aria-hidden="true">
-              #text "skoffy7"
+              #text "skoffy#2759"
             </span>
             <span class="lb-points">
               #text "0-4"
@@ -387,9 +387,9 @@
             <span class="lb-rank">
               #text "14"
             </span>
-            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="2863" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Heights"/>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="2863" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for Mo"/>
             <span class="lb-player" aria-hidden="true">
-              #text "Heights"
+              #text "Mo"
             </span>
             <span class="lb-points">
               #text "0-5"
@@ -404,9 +404,9 @@
             <span class="lb-rank">
               #text "15"
             </span>
-            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="2403" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for BeWise_61"/>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="2403" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for bewise61_72378"/>
             <span class="lb-player" aria-hidden="true">
-              #text "BeWise_61"
+              #text "bewise61_72378"
             </span>
             <span class="lb-points">
               #text "0-11"
@@ -421,9 +421,9 @@
             <span class="lb-rank">
               #text "16"
             </span>
-            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="2485" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for GutiJose14"/>
+            <button type="button" class="lb-row-action lb-player-trigger" data-player-id="2485" aria-haspopup="dialog" aria-controls="player-profile-popup" aria-label="Open profile for José Gutierrez"/>
             <span class="lb-player" aria-hidden="true">
-              #text "GutiJose14"
+              #text "José Gutierrez"
             </span>
             <span class="lb-points">
               #text "0-12"
