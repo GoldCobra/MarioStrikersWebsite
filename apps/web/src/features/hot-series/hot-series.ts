@@ -1,29 +1,42 @@
 // The Hot Series page in the browser: the dropdown of the events (newest first), which shows one of the events in the page
-// (render.ts), and the popup with its rules. The newest event shows first; a chosen one stands in the address
-// (?event=<key>, history entries for back and forward), so the address bar holds its link.
+// (render.ts) with its time in the visitor's time zone, and the popup with its rules or its bracket. The newest event shows
+// first; a chosen one stands in the address (?event=<key>, history entries for back and forward), so the address bar holds
+// its link.
 
 import { createDropdown } from "../../lib/dropdown.ts";
 import { TemplatePopup } from "../../lib/popup.ts";
 import { markOwnRowWhenKnown } from "../leaderboards/row.ts";
-import rulesPopupTemplate from "./rules-popup.html?raw";
+import { eventTime, visitorClock } from "./event-time.ts";
+import popupTemplate from "./popup.html?raw";
 
 const EVENT_PARAM = "event";
 
-const rulesPopup = new TemplatePopup({
-  template: rulesPopupTemplate,
+const popup = new TemplatePopup({
+  template: popupTemplate,
   openClass: "popup-open",
   closeButtonSelector: ".popup-close",
 });
 
-/** Opens the popup with the rules the page holds for the event. */
-function openRules(event: HTMLElement, opener: HTMLElement): void {
-  const rules = event.querySelector<HTMLElement>(".hot-series-rules")?.cloneNode(true) as HTMLElement | undefined;
-  if (!rules) return;
-  rules.hidden = false;
-  rulesPopup.ensure();
-  rulesPopup.setText("title", `${event.dataset.name ?? ""} Rules`);
-  rulesPopup.slots.rules?.replaceChildren(rules);
-  rulesPopup.open(opener);
+/** Opens the popup with what the page holds for the event: its rules or its bracket (the link's data-opens). */
+function openPopup(event: HTMLElement, link: HTMLElement): void {
+  const part = link.dataset.opens ?? "";
+  const content = event.querySelector<HTMLElement>(`.hot-series-${part}`)?.cloneNode(true) as HTMLElement | undefined;
+  if (!content) return;
+  content.hidden = false;
+  popup.ensure().classList.toggle("is-bracket", part === "bracket");
+  popup.setText("title", `${event.dataset.name ?? ""} ${link.textContent.trim()}`);
+  popup.slots.content?.replaceChildren(content);
+  popup.open(link);
+}
+
+/** The event's date and time as this visitor's clock shows them; the page was built with UTC. */
+function showLocalTime(event: HTMLElement): void {
+  const line = event.querySelector<HTMLElement>(".hot-series-time");
+  const [dateText, timeText] = line?.querySelectorAll("span") ?? [];
+  if (!line?.dataset.start || !dateText || !timeText) return;
+  const [date, time] = eventTime(line.dataset.start, line.dataset.end || null, visitorClock());
+  dateText.textContent = `${date},`;
+  timeText.textContent = time;
 }
 
 export function initHotSeries(): void {
@@ -68,12 +81,14 @@ export function initHotSeries(): void {
     showAsked(eventOf(askedKey()) ?? newest);
   });
 
-  for (const event of events) markOwnRowWhenKnown(event);
+  for (const event of events) {
+    showLocalTime(event);
+    markOwnRowWhenKnown(event);
+  }
 
   root.addEventListener("click", (click) => {
-    const button =
-      click.target instanceof Element ? click.target.closest<HTMLElement>(".hot-series-rules-button") : null;
-    const event = button?.closest<HTMLElement>("[data-event]");
-    if (button && event) openRules(event, button);
+    const link = click.target instanceof Element ? click.target.closest<HTMLElement>(".hot-series-link") : null;
+    const event = link?.closest<HTMLElement>("[data-event]");
+    if (link && event) openPopup(event, link);
   });
 }

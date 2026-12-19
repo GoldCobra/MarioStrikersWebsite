@@ -73,18 +73,23 @@ const FLOWS: Record<string, (page: Page) => Promise<void>> = {
     await page.locator(".lb-player-trigger[data-player-id]").first().click();
     await settle(page, { eagerImages: true });
   },
-  "Hot Series: the dropdown shows an event, its address opens it, Rules opens the popup": async (page) => {
+  "Hot Series: the dropdown shows an event, its address opens it, Rules and Bracket open the popup": async (page) => {
     await open(page, pagePath("hot-series"));
     const shown = page.locator(".hot-series-event:not([hidden])");
     await page.locator("#hot-series-event").click();
     await page.getByRole("option", { name: "Hot Friday #1" }).click();
     await expect(shown).toHaveAttribute("data-event", "hot-friday-1");
     await expect(page).toHaveURL(/\/hot-series\?event=hot-friday-1$/);
+    const popup = page.locator("#hot-series-popup");
+    await shown.getByRole("button", { name: "Bracket" }).click();
+    await expect(popup.locator(".popup-title")).toHaveText("Hot Friday #1 Bracket");
+    await expect(popup.locator("img")).toBeVisible();
+    await settle(page, { eagerImages: true });
     await page.goto("/hot-series?event=hot-saturday-2");
     await expect(shown).toHaveAttribute("data-event", "hot-saturday-2");
-    await shown.locator(".hot-series-rules-button").click();
-    await expect(page.locator("#hot-series-rules-popup .popup-title")).toHaveText("Hot Saturday #2 Rules");
-    await expect(page.locator("#hot-series-rules-popup li").first()).toBeVisible();
+    await shown.getByRole("button", { name: "Rules" }).click();
+    await expect(popup.locator(".popup-title")).toHaveText("Hot Saturday #2 Rules");
+    await expect(popup.locator("li").first()).toBeVisible();
   },
   "signed-in profile": async (page) => {
     await watchViolations(page);

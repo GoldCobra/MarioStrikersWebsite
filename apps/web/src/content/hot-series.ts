@@ -1,5 +1,5 @@
-// The Hot Series events (Hot Friday, Hot Saturday) with their rules and placements, newest first: what /hot-series shows.
-// A new event goes on top with `placements: null`; they follow once it is over.
+// The Hot Series events (Hot Friday, Hot Saturday), newest first: what /hot-series shows of each, its time, rules,
+// bracket and placements. A new event goes on top with `placements: null`; they follow once it is over.
 
 /**
  * A player's final place, shared by those who went out in the same round, with their id (dbo.Player), which opens their
@@ -7,14 +7,26 @@
  */
 export type Placement = readonly [place: number, player: string, playerId: number | null];
 
+export interface HotSeriesPicture {
+  readonly src: string;
+  readonly width: number;
+  readonly height: number;
+  readonly alt: string;
+}
+
 export interface HotSeriesEvent {
   /** The event in the page's address (?event=<key>). */
   readonly key: string;
   readonly name: string;
-  readonly date: string;
-  readonly logo: { readonly src: string; readonly width: number; readonly height: number; readonly alt: string };
+  /** Its first kickoff, in UTC; each visitor reads it in their own time zone. */
+  readonly start: string;
+  /** Its end, in UTC; null when it is not known. */
+  readonly end: string | null;
+  readonly logo: HotSeriesPicture;
   /** One line each; null until they are known. */
   readonly rules: readonly string[] | null;
+  /** Null without a picture of the bracket; a Ranked Rush has none. */
+  readonly bracket: HotSeriesPicture | null;
   /** The best first; null until the event is over. */
   readonly placements: readonly Placement[] | null;
 }
@@ -23,7 +35,8 @@ export const HOT_SERIES: readonly HotSeriesEvent[] = [
   {
     key: "hot-saturday-2",
     name: "Hot Saturday #2",
-    date: "December 19, 2026",
+    start: "2026-12-19T19:30:00Z",
+    end: "2026-12-19T21:00:00Z",
     logo: {
       src: "/assets/events/hot-saturday-ranked-rush.webp",
       width: 480,
@@ -37,14 +50,22 @@ export const HOT_SERIES: readonly HotSeriesEvent[] = [
       "Secure Stadia",
       "Original Home advantage",
     ],
+    bracket: null,
     placements: null,
   },
   {
     key: "hot-friday-1",
     name: "Hot Friday #1",
-    date: "November 13, 2026",
+    start: "2026-11-13T19:00:00Z",
+    end: null,
     logo: { src: "/assets/events/hot-friday.webp", width: 407, height: 400, alt: "Hot Friday" },
     rules: null,
+    bracket: {
+      src: "/assets/events/hot-friday-1-bracket.webp",
+      width: 1920,
+      height: 1080,
+      alt: "Hot Friday #1 bracket: einBirnenbaum beats motchete14 3-0 in the grand final",
+    },
     placements: [
       [1, "einBirnenbaum", 9],
       [2, "motchete14", 2099],

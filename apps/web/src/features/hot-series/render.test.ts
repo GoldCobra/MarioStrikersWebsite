@@ -6,19 +6,24 @@ import { hotSeriesHtml } from "./render.ts";
 const sample: HotSeriesEvent = {
   key: "sample-1",
   name: "Sample #1",
-  date: "January 1, 2027",
+  start: "2027-01-01T19:00:00Z",
+  end: "2027-01-01T20:30:00Z",
   logo: { src: "/assets/events/hot-friday.webp", width: 407, height: 400, alt: "Sample" },
   rules: null,
+  bracket: null,
   placements: null,
 };
 
-test("the events: newest first, each with its own key", () => {
-  const dates = HOT_SERIES.map((event) => Date.parse(event.date));
-  assert.ok(dates.every(Number.isFinite));
+test("the events: newest first, each with its own key and times in UTC", () => {
+  const starts = HOT_SERIES.map((event) => Date.parse(event.start));
   assert.deepEqual(
-    dates,
-    [...dates].sort((a, b) => b - a),
+    starts,
+    [...starts].sort((a, b) => b - a),
   );
+  for (const { key, start, end } of HOT_SERIES) {
+    for (const time of [start, end ?? start]) assert.match(time, /^\d{4}-\d\d-\d\dT\d\d:\d\d:00Z$/, key);
+    if (end) assert.ok(Date.parse(end) > Date.parse(start), key);
+  }
   assert.equal(new Set(HOT_SERIES.map((event) => event.key)).size, HOT_SERIES.length);
   for (const { key } of HOT_SERIES) assert.match(key, /^[a-z0-9-]+$/);
 });
@@ -47,15 +52,30 @@ test("only the newest event shows at first", () => {
   );
 });
 
-test("the text Rules opens an event's rules; without rules or placements there is neither text nor list", () => {
-  const bare = hotSeriesHtml([sample]);
-  assert.doesNotMatch(bare, /Rules|hot-series-rules|leaderboard-list/);
-  const ruled = hotSeriesHtml([{ ...sample, rules: ["Goals: <7>"] }]);
-  assert.match(
-    ruled,
-    /<button type="button" class="hot-series-rules-button cr-link" aria-haspopup="dialog">Rules<\/button>/,
-  );
-  assert.match(ruled, /<ul class="hot-series-rules" hidden><li>Goals: &lt;7&gt;<\/li><\/ul>/);
+test("logo, date and time stand in one line, the time in UTC until the browser knows the visitor's zone", () => {
+  const html = hotSeriesHtml([sample]);
+  assert.match(html, /<header class="hot-series-head"><img class="hot-series-logo" [^>]*><p class="hot-series-time" /);
+  assert.match(html, /data-start="2027-01-01T19:00:00Z" data-end="2027-01-01T20:30:00Z"/);
+  assert.match(html, /<span>January 1, 2027,<\/span> <span>19:00 – 20:30 UTC<\/span>/);
+});
+
+test("the texts Rules and Bracket open what the event has, and nothing is shown for what it lacks", () => {
+  const bracket = { src: "/assets/events/b.webp", width: 1920, height: 1080, alt: "Sample bracket" };
+  const links = (event: Partial<HotSeriesEvent>): string[] =>
+    [
+      ...hotSeriesHtml([{ ...sample, ...event }]).matchAll(
+        /data-opens="(\w+)"[^>]*>([^<]+)<|aria-hidden="true">(\|)</g,
+      ),
+    ].map((match) => match[3] ?? `${match[1] ?? ""}: ${match[2] ?? ""}`);
+  assert.deepEqual(links({}), []);
+  assert.deepEqual(links({ rules: ["Goals"] }), ["rules: Rules"]);
+  assert.deepEqual(links({ bracket }), ["bracket: Bracket"]);
+  assert.deepEqual(links({ rules: ["Goals"], bracket }), ["rules: Rules", "|", "bracket: Bracket"]);
+
+  assert.doesNotMatch(hotSeriesHtml([sample]), /hot-series-links|hot-series-rules|hot-series-bracket|leaderboard-list/);
+  const full = hotSeriesHtml([{ ...sample, rules: ["Goals: <7>"], bracket }]);
+  assert.match(full, /<ul class="hot-series-rules" hidden><li>Goals: &lt;7&gt;<\/li><\/ul>/);
+  assert.match(full, /<div class="hot-series-bracket" hidden><img [^>]*alt="Sample bracket" loading="lazy"><\/div>/);
 });
 
 test("placements show in the leaderboards' rows: place and name, the name opening the player's profile", () => {

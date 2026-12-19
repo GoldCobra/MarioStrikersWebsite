@@ -124,13 +124,21 @@
       <article class="hot-series-event" data-event="hot-saturday-2" data-name="Hot Saturday #2" aria-label="Hot Saturday #2">
         <header class="hot-series-head">
           <img class="hot-series-logo" src="/assets/events/hot-saturday-ranked-rush.webp" width="480" height="387" alt="Hot Saturday Ranked Rush"/>
-          <p class="hot-series-date">
-            #text "December 19, 2026"
+          <p class="hot-series-time" data-start="2026-12-19T19:30:00Z" data-end="2026-12-19T21:00:00Z">
+            <span>
+              #text "December 19, 2026,"
+            </span>
+            #text " "
+            <span>
+              #text "7:30 PM – 9:00 PM UTC"
+            </span>
           </p>
-          <button type="button" class="hot-series-rules-button cr-link" aria-haspopup="dialog">
+        </header>
+        <p class="hot-series-links">
+          <button type="button" class="hot-series-link cr-link" data-opens="rules" aria-haspopup="dialog">
             #text "Rules"
           </button>
-        </header>
+        </p>
         <ul class="hot-series-rules" hidden="">
           <li>
             #text "Win condition: Most wins"
@@ -152,10 +160,24 @@
       <article class="hot-series-event" data-event="hot-friday-1" data-name="Hot Friday #1" aria-label="Hot Friday #1" hidden="">
         <header class="hot-series-head">
           <img class="hot-series-logo" src="/assets/events/hot-friday.webp" width="407" height="400" alt="Hot Friday"/>
-          <p class="hot-series-date">
-            #text "November 13, 2026"
+          <p class="hot-series-time" data-start="2026-11-13T19:00:00Z" data-end="">
+            <span>
+              #text "November 13, 2026,"
+            </span>
+            #text " "
+            <span>
+              #text "7:00 PM UTC"
+            </span>
           </p>
         </header>
+        <p class="hot-series-links">
+          <button type="button" class="hot-series-link cr-link" data-opens="bracket" aria-haspopup="dialog">
+            #text "Bracket"
+          </button>
+        </p>
+        <div class="hot-series-bracket" hidden="">
+          <img class="hot-series-bracket-picture" src="/assets/events/hot-friday-1-bracket.webp" width="1920" height="1080" alt="Hot Friday #1 bracket: einBirnenbaum beats motchete14 3-0 in the grand final" loading="lazy"/>
+        </div>
         <div class="leaderboard-list" role="list" aria-label="Hot Friday #1 placements">
           <article class="lb-row lb-row-rank-1" role="listitem">
             <span class="lb-row-box" aria-hidden="true"/>
