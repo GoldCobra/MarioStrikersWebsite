@@ -171,17 +171,19 @@ Authorization: Bearer rch_live_…
   shows it: the last one they picked, in Recharged (`PUT /players/title`) or on
   mariostrikers.gg. Only titles that apply to MSC count: every title without a
   game (Free Titles, the WFC titles from before 2014, Developer Titles, Legacy
-  Ranks) and the MSC ones (MSL, N-TIME WORLD CHAMPION, Competitive Season,
-  Tournament, HOT FRIDAY). A player who then picks an SMS or MSBL title on the
-  website keeps this one here. Without a title, `title` and `title_style` are
-  `""`. A title of shame a moderator forced on the player shows in place of
-  their title, see [Titles of shame](#titles-of-shame-moderation).
+  Ranks, XP titles) and the MSC ones (MSL, N-TIME WORLD CHAMPION, Competitive
+  Season, Tournament, HOT FRIDAY). An XP title moves up with the player's level
+  on its own, see [XP titles](#xp-titles). A player who then picks an SMS or MSBL
+  title on the website keeps this one here. Without a title, `title` and
+  `title_style` are `""`. A title of shame a moderator forced on the player shows
+  in place of their title, see [Titles of shame](#titles-of-shame-moderation).
 - `title_style` is the title's look on the website: `free`, `special`,
   `developer`, `legacy`, `msl-world`, `msl`, `season`, `tournament`,
   `tournament-x5`, `hot-friday`, `shame` (`plain` for a category without a look
-  of its own). Colours and glows: `.player-title.is-look-<style>` in
+  of its own, such as the XP titles). Colours and glows:
+  `.player-title.is-look-<style>` in
   [player-popup.css](../apps/web/src/styles/player-popup.css); `shame` is
-  `#8b5e34` without a glow.
+  `#8b5e34` without a glow, `plain` the Free Titles' grey.
 - `title_locked_until` is set while a title of shame keeps the player from
   changing their title (ISO 8601, UTC), `null` otherwise.
 - `msc_1v1` is `null` between two seasons.
@@ -228,7 +230,8 @@ Authorization: Bearer rch_live_…
 
 - `titles` are the player's titles that apply to MSC (as for `title` above), in
   the order of the website's title list. Everyone has the Free Titles; the
-  others come from what the player has won. The example is shortened.
+  others come from what the player has won, and the XP title from their XP
+  level. The example is shortened.
 - `selected` is the `code` of the title `GET /players` sends; `""` for none.
   While a title of shame shows, it is that title's code, which is in no list.
 - `locked_until` is `title_locked_until` of `GET /players`: while it is set,
@@ -257,7 +260,8 @@ Content-Type: application/json
   new title. The same pick again changes nothing and gets the same answer.
 - A title the player cannot pick in Recharged (an SMS or MSBL title, one they
   have not won, an unknown code) gets `422 TITLE_NOT_AVAILABLE`; nothing
-  changes.
+  changes. An XP title their level has passed, from a list read before the
+  level-up, picks the one they have now.
 - While a title of shame's deadline is ahead (`title_locked_until`), every
   pick gets `409 TITLE_LOCKED`; nothing changes. After the deadline the next
   pick ends the title of shame, whatever it picks (even the title the player
@@ -535,13 +539,15 @@ What you build:
    - For `pending`, read `GET /matches/{match_id}` once after about a minute.
    - Refresh with `GET /players/{discord_id}/xp` when the profile opens or after
      `xp_day_ends_at`.
-5. Test in test mode with your tester accounts (tell GoldCobra which). After
+5. After a LEVEL UP, read `GET /players/{discord_id}/titles` again: it may hold a
+   new [XP title](#xp-titles).
+6. Test in test mode with your tester accounts (tell GoldCobra which). After
    the go-live, everyone restarts at level 1.
 
 The details follow.
 
 Each player earns XP for every RANKED match and climbs their own XP level, from
-1 to 9999 ([ADR 0022](adr/0022-xp-for-ranked-matches.md)). The level is
+1 to 999 ([ADR 0022](adr/0022-xp-for-ranked-matches.md)). The level is
 **private**: show each player only their own, never to opponents, in lobbies or
 on leaderboards. A switch on our side keeps XP off, on for testers only (for
 matches rated after a tester was added), or on for everyone. While XP is off
@@ -567,9 +573,11 @@ do not ask again.
 - XP is decided in the order reports are rated: a report that arrives late
   (for example after waiting for a player's first login) does not change the
   XP of matches written before it.
-- XP to the next level: 350 for levels 1-24, 650 for 25-99, 1,000 for 100-999,
-  1,300 for 1,000-4,999 and 1,950 for 5,000-9,998. Level 9999 is the top
-  (15,905,200 XP); XP keeps counting there.
+- XP to the next level: 350 for levels 1-24, 1,000 for 25-99, 1,950 for
+  100-249, 2,600 for 250-499 and 3,250 for 500-998. Level 999 is the top
+  (2,647,650 XP); XP keeps counting there. Take the numbers from the answers
+  (`max_level`, `xp_for_level`) and keep none of them in the game: they can
+  change.
 
 **The XP object** (`POST /players`' `xp`, `GET /players/{discord_id}/xp`, and
 each side of a rated report's `xp`):
@@ -577,7 +585,7 @@ each side of a rated report's `xp`):
 ```json
 {
   "level": 13,
-  "max_level": 9999,
+  "max_level": 999,
   "xp_in_level": 40,
   "xp_for_level": 350,
   "total_xp": 4240,
@@ -608,7 +616,7 @@ plus what this match gave that player; give each player only their own side.
   "level_before": 13,
   "level_after": 14,
   "level": 14,
-  "max_level": 9999,
+  "max_level": 999,
   "xp_in_level": 150,
   "xp_for_level": 350,
   "total_xp": 4700,
@@ -632,6 +640,26 @@ For `awarded`, and for `none` with `forfeit` or `too_short`, the match's fields
 player's XP now, which later matches move on. After the go-live, matches from
 the test phase read as `none` / `not_counted`. Hidden statistics do not hide
 XP: it is the player's own.
+
+### XP titles
+
+The XP level gives the player a title ([ADR 0024](adr/0024-xp-titles.md)): one
+every 50 levels, from AMATEUR with their first XP to RECHARGED LEGEND at level 999.
+
+- From their first XP on, a player has exactly one XP title: the highest their
+  level has reached. It is in `GET /players/{discord_id}/titles`, after the
+  legacy ranks and before the Free Titles, and looks like those (`title_style`
+  `plain`, grey). Its `code` starts with `xp-level-` (`xp-level-50`) and never
+  changes; take the name from the answer.
+- It is there as soon as the match's XP is (`status` `awarded`). After a LEVEL UP,
+  read the titles again: another XP title than before is a newly unlocked one.
+- A player who has picked their XP title keeps it up to date without a new pick:
+  once the level gives the next one, `title` is that one everywhere, also in the
+  `standings` of the same match.
+- The title list is for the player it belongs to, like their XP. Others see an XP
+  title only once the player has picked it.
+- In test mode, testers get XP titles too; they end with the go-live, like the
+  test phase's XP.
 
 ### GET /players/{discord_id}/xp
 

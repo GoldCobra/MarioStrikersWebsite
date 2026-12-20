@@ -376,7 +376,7 @@ test("MY PROFILE's statistics carry the player's own XP (docs/adr/0022); null fo
   const { xp } = response.json<{ xp: Record<string, unknown> | null }>();
   assert.deepEqual(
     xp && [xp.level, xp.xp_in_level, xp.xp_for_level, xp.total_xp, xp.max_level],
-    [13, 40, 350, 4_240, 9_999],
+    [13, 40, 350, 4_240, 999],
   );
 
   const hidden = await createProfileApp({ stats: () => Promise.resolve(buildProfileStats([[], [], [], []])) });

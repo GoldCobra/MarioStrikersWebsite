@@ -21,6 +21,7 @@ export const TITLE_CATEGORY = {
   legacy: "legacy-rank",
   free: "free",
   shame: "shame",
+  xp: "xp",
 } as const;
 
 /** How a title is awarded; rules.ts describes each kind and its parameters. */
@@ -35,7 +36,8 @@ export type TitleRuleKind =
   | "tournament-name"
   | "world-championship-count"
   | "side-tournament-count"
-  | "legacy-rank";
+  | "legacy-rank"
+  | "xp-level";
 
 /** An MSL event title: a template that no player selects; the sync creates and awards its game variants. */
 export const TEMPLATE_RULE_KIND = "msl-event";
@@ -45,6 +47,15 @@ export const TEMPLATE_RULE_KIND = "msl-event";
  * (dbo.PlayerShameTitle, docs/adr/0021).
  */
 export const SHAME_RULE_KIND = "shame";
+
+/**
+ * An XP title (docs/adr/0024): nothing awards it. A player is offered the highest one their XP level in Recharged
+ * (modules/xp/) reaches; ExclusiveLevel is the level it starts at.
+ */
+export const XP_RULE_KIND = "xp-level";
+
+/** The code of an XP title: it names the level the title starts at. */
+export const xpTitleCode = (level: number): string => `xp-level-${String(level)}`;
 
 /** The owners of the fixed WFC titles (owner, 2026-10-02): the player and the Discord account it must have. */
 export const GOLDCOBRA = { player_id: 223, discord_id: "195905866527014912" } as const;
@@ -137,6 +148,14 @@ export const TITLE_CATEGORIES: readonly TitleCategoryDefinition[] = [
     isGlobal: false,
     sortOrder: 7,
   },
+  // XP titles (owner, 2026-12-20): in the list after the legacy ranks, before the Free Titles.
+  {
+    code: TITLE_CATEGORY.xp,
+    name: "XP Titles",
+    availability: "By XP level in Recharged",
+    isGlobal: false,
+    sortOrder: 8,
+  },
 ];
 
 const EVERYONE: TitleRule = { ruleKind: "everyone" };
@@ -184,6 +203,13 @@ const legacyRank = (tier: number): TitleRule => ({
   ruleParams: { tier },
   exclusiveGroup: "legacy-rank",
   exclusiveLevel: tier,
+});
+
+/** The XP title a level starts; without a game or a look of its own, so it reads like a Free Title. */
+const xpLevel = (level: number): TitleRule => ({
+  ruleKind: XP_RULE_KIND,
+  exclusiveGroup: "xp-level",
+  exclusiveLevel: level,
 });
 
 type Entry = readonly [code: string, name: string, rule: TitleRule];
@@ -353,6 +379,36 @@ export const TITLE_CATALOG: readonly TitleDefinition[] = [
     ["respect-level-0", "RESPECT LEVEL: 0", SHAME],
     ["allergic-to-fair-play", "ALLERGIC TO FAIR PLAY", SHAME],
   ]),
+  // The XP titles (owner, 2026-12-20): one every 50 levels, from the first XP to the max level (xp/curve.ts), grey like
+  // the Free Titles. Their codes name the level, so a name can change.
+  ...inCategory(
+    TITLE_CATEGORY.xp,
+    (
+      [
+        [1, "AMATEUR"],
+        [50, "WARMED UP"],
+        [100, "STARTING LINEUP"],
+        [150, "TEAM PLAYER"],
+        [200, "PLAYMAKER"],
+        [250, "FENCE CRASHER"],
+        [300, "CROWD FAVORITE"],
+        [350, "STADIUM REGULAR"],
+        [400, "KRITTER'S NIGHTMARE"],
+        [450, "TEAM CAPTAIN"],
+        [500, "HALF-TIME HERO"],
+        [550, "FULLY CHARGED"],
+        [600, "PITCH VETERAN"],
+        [650, "SUDDEN DEATH ADDICT"],
+        [700, "NEVER SUBBED OFF"],
+        [750, "UNSTOPPABLE"],
+        [800, "STADIUM ICON"],
+        [850, "BORN TO STRIKE"],
+        [900, "PITCH MENACE"],
+        [950, "THE FINAL BLOW"],
+        [999, "RECHARGED LEGEND"],
+      ] as const
+    ).map(([level, name]): Entry => [xpTitleCode(level), name, xpLevel(level)]),
+  ),
 ];
 
 /** The catalog as the database holds it after ops:player-titles (ids in list order), for fixtures and tests. */

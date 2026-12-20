@@ -481,15 +481,14 @@ const AVAILABLE = [MSBL_WORLD, MSC_SPRING, SMS_TITAN, FREE];
 
 test("Recharged offers the selectable titles it shows, in their order; a website pick reaches it the same way", () => {
   assert.deepEqual(rechargedTitles(AVAILABLE), [MSC_SPRING, FREE]);
-  assert.deepEqual(rechargedTitleChoice(223, AVAILABLE, MSC_SPRING.id), {
+  assert.deepEqual(rechargedTitleChoice(223, AVAILABLE, MSC_SPRING), {
     playerId: 223,
     titles: [MSC_SPRING, FREE],
     selected: MSC_SPRING,
     lockedUntil: null,
   });
-  // A Recharged title the player can no longer select, or one Recharged does not show, is none.
-  assert.equal(rechargedTitleChoice(223, AVAILABLE, 999).selected, null);
-  assert.equal(rechargedTitleChoice(223, AVAILABLE, MSBL_WORLD.id).selected, null);
+  // A title Recharged does not show is none there.
+  assert.equal(rechargedTitleChoice(223, AVAILABLE, MSBL_WORLD).selected, null);
   assert.equal(rechargedTitleChoice(223, AVAILABLE, null).selected, null);
 
   // On the website: a title Recharged shows, or none, is Recharged's too; an SMS or MSBL title, or no change, is not.
@@ -538,7 +537,7 @@ test("a pick's title is a title code or empty; the titles answer as GET /players
     assert.equal(titleCodeOf(body), null, JSON.stringify(body));
   }
 
-  assert.deepEqual(toTitlesResponse(rechargedTitleChoice(223, AVAILABLE, FREE.id)), {
+  assert.deepEqual(toTitlesResponse(rechargedTitleChoice(223, AVAILABLE, FREE)), {
     selected: "msc-is-so-back",
     locked_until: null,
     titles: [
@@ -728,7 +727,7 @@ test("XP rides beside the standings, never inside them: each side only that play
   };
   const view = {
     level: 2,
-    maxLevel: 9999,
+    maxLevel: 999,
     xpInLevel: 110,
     xpForLevel: 350,
     totalXp: 460,
@@ -755,7 +754,7 @@ test("XP rides beside the standings, never inside them: each side only that play
       level_before: 1,
       level_after: 2,
       level: 2,
-      max_level: 9999,
+      max_level: 999,
       xp_in_level: 110,
       xp_for_level: 350,
       total_xp: 460,

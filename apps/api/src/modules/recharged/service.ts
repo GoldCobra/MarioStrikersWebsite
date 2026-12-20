@@ -22,7 +22,7 @@ import {
 } from "../competitive/rating.ts";
 import type { RatingAttempt } from "../competitive/repository.ts";
 import { shownRewardLevel, type RewardCounts } from "../competitive/rewards.ts";
-import { titleLook, titleText, type CatalogTitle } from "../titles/availability.ts";
+import { pickedTitleCode, titleLook, titleText, type CatalogTitle } from "../titles/availability.ts";
 import { shameTitles as shameTitlesOf, type ShameTitle } from "../titles/shame.ts";
 import { toMatchXpResponse, type MatchXpView } from "../xp/service.ts";
 /** 1 to 64 characters, compared exactly (the column's collation is binary). */
@@ -480,18 +480,18 @@ export function rechargedTitles(available: readonly CatalogTitle[]): CatalogTitl
 }
 
 /**
- * A player's Recharged titles and the title they show there (`pickedId`: the Recharged slot's title, null for none):
- * a title of shame shows in place of the pick and keeps them from picking until its deadline.
+ * A player's Recharged titles and the title they show there (`selected`: the Recharged slot's, as selectedTitle gives
+ * it, null for none): a title of shame shows in place of it and keeps them from picking until its deadline.
  */
 export function rechargedTitleChoice(
   playerId: number,
   available: readonly CatalogTitle[],
-  pickedId: number | null,
+  selected: CatalogTitle | null,
   shame: ShameTitle | null = null,
 ): RechargedTitleChoice {
   const titles = rechargedTitles(available);
   if (shame) return { playerId, titles, selected: shame.title, lockedUntil: shame.locked ? shame.lockedUntil : null };
-  return { playerId, titles, selected: titles.find((title) => title.id === pickedId) ?? null, lockedUntil: null };
+  return { playerId, titles, selected: rechargedTitle(selected), lockedUntil: null };
 }
 
 /**
@@ -519,7 +519,8 @@ export function decideTitlePick(
   },
 ): TitlePick {
   if (held.shame?.locked) return { kind: "locked" };
-  const title = code === "" ? null : titles.find((entry) => entry.code === code);
+  const picked = pickedTitleCode(titles, code);
+  const title = picked === "" ? null : titles.find((entry) => entry.code === picked);
   if (title === undefined) return { kind: "unavailable" };
   const id = title?.id ?? null;
   if (held.shame) return { kind: "write", title };
@@ -846,12 +847,7 @@ export function createMemoryRechargedStore(options: {
     return { ...record, title: shame.title, titleLockedUntil: shame.locked ? shame.lockedUntil : null };
   };
   const choiceOf = (discordId: string, record: RechargedPlayerRecord): RechargedTitleChoice =>
-    rechargedTitleChoice(
-      record.playerId,
-      options.titles?.(discordId) ?? [],
-      record.title?.id ?? null,
-      shameOf(discordId),
-    );
+    rechargedTitleChoice(record.playerId, options.titles?.(discordId) ?? [], record.title, shameOf(discordId));
   const thresholds: RankThreshold[] = options.ranks.map((rank) => ({
     rankNumber: rank.rankNumber,
     minElo: rank.minElo,

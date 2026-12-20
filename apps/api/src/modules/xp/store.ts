@@ -182,6 +182,15 @@ export function isVisible(state: XpState, isTester: boolean): boolean {
 }
 
 /**
+ * Whether a player's XP gives them XP titles (docs/adr/0024): from the go-live on always, also while XP is switched
+ * off, as a title stays earned; before it only while they are shown XP (a tester in test mode), so the titles of the
+ * test phase end with it.
+ */
+export function givesTitles(state: XpState, isTester: boolean): boolean {
+  return state.epoch > 0 || isVisible(state, isTester);
+}
+
+/**
  * A rated match earns a player XP when it is shown to them, it was rated after the last mode change (off means off)
  * and it was played after the epoch started (no retroactive XP). In test mode a tester earns only for matches rated
  * after they were added (`testerSince`, XpTester.AddedAtUtc, whole seconds), so adding one pays nothing retroactively.
@@ -213,6 +222,8 @@ export interface MemoryXpStoreOptions {
 export function createMemoryXpStore(options: MemoryXpStoreOptions = {}): XpStore & {
   readonly entries: XpEntry[];
   readonly testers: Map<number, XpTester>;
+  /** The level behind a player's XP titles, as repository.ts TITLE_XP and titleXpLevel give it. */
+  readonly titleXpLevel: (playerId: number) => number | null;
 } {
   const now = options.now ?? Date.now;
   let state: XpState = {
@@ -258,6 +269,10 @@ export function createMemoryXpStore(options: MemoryXpStoreOptions = {}): XpStore
   return {
     entries,
     testers,
+    titleXpLevel(playerId) {
+      const total = totals.get(key(state.epoch, playerId));
+      return total && total.totalXp > 0 && givesTitles(state, testers.has(playerId)) ? total.level : null;
+    },
     readState: () => Promise.resolve(state),
     readReportFacts: (reportId) => Promise.resolve(facts(reportId)),
     awardPlayer(request) {

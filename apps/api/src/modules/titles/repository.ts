@@ -9,6 +9,7 @@ import { sql, t, type SqlValue, type Statement } from "../../db/sql.ts";
 import { toIsoDateOnly } from "../../lib/dates.ts";
 import { toPositiveIntId, toSafeCount } from "../../lib/numbers.ts";
 import { REWARD_TIERS } from "../competitive/rewards.ts";
+import { TITLE_XP, titleXpLevel } from "../xp/repository.ts";
 import type { CatalogTitle } from "./availability.ts";
 import type { TitleCategoryDefinition, TitleDefinition } from "./catalog.ts";
 import { titleGameCode } from "./games.ts";
@@ -462,6 +463,8 @@ export interface TestUnlockState {
   readonly tests: readonly number[];
   readonly selected: number | null;
   readonly catalog: readonly CatalogTitle[];
+  /** The level behind the player's XP titles; null without one. */
+  readonly xpLevel: number | null;
 }
 
 /**
@@ -469,20 +472,22 @@ export interface TestUnlockState {
  * ends (UPDLOCK, HOLDLOCK), so they cannot change between this read and the run's writes.
  */
 export async function readTestUnlockState(tx: Queries, playerId: number): Promise<TestUnlockState> {
-  const player = t.int(playerId);
-  const [players, regular, tests, selected, catalog] = (await tx.sets(sql`
-    SELECT p.ID FROM dbo.Player p WHERE p.ID = ${player};
-    SELECT u.TitleId FROM dbo.PlayerTitleUnlock u WHERE u.PlayerId = ${player};
-    SELECT x.TitleId FROM dbo.PlayerTitleTestUnlock x WITH (UPDLOCK, HOLDLOCK) WHERE x.PlayerId = ${player};
-    SELECT a.TitleId FROM dbo.PlayerActiveTitle a WITH (UPDLOCK, HOLDLOCK) WHERE a.PlayerId = ${player};
+  const [players, regular, tests, selected, catalog, titleXp] = (await tx.sets(sql`
+    DECLARE @playerId INT = ${t.int(playerId)};
+    SELECT p.ID FROM dbo.Player p WHERE p.ID = @playerId;
+    SELECT u.TitleId FROM dbo.PlayerTitleUnlock u WHERE u.PlayerId = @playerId;
+    SELECT x.TitleId FROM dbo.PlayerTitleTestUnlock x WITH (UPDLOCK, HOLDLOCK) WHERE x.PlayerId = @playerId;
+    SELECT a.TitleId FROM dbo.PlayerActiveTitle a WITH (UPDLOCK, HOLDLOCK) WHERE a.PlayerId = @playerId;
     ${CATALOG}
-  `)) as [Pick<PlayerRecord, "ID">[], TitleIdRecord[], TitleIdRecord[], TitleIdRecord[], CatalogRecord[]];
+    ${TITLE_XP}
+  `)) as [Pick<PlayerRecord, "ID">[], TitleIdRecord[], TitleIdRecord[], TitleIdRecord[], CatalogRecord[], Row[]];
   return {
     exists: players.length > 0,
     regular: regular.map((row) => row.TitleId),
     tests: tests.map((row) => row.TitleId),
     selected: selected[0]?.TitleId ?? null,
     catalog: catalog.map(toCatalogTitle),
+    xpLevel: titleXpLevel(titleXp),
   };
 }
 

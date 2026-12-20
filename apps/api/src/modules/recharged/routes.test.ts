@@ -321,7 +321,7 @@ test("a player's XP by Discord id (docs/adr/0022): null while XP is off for them
   assert.deepEqual(shown.json(), {
     xp: {
       level: 13,
-      max_level: 9999,
+      max_level: 999,
       xp_in_level: 40,
       xp_for_level: 350,
       total_xp: 4_240,

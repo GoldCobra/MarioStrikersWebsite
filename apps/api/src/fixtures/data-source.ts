@@ -55,6 +55,7 @@ import {
   titleText,
   toTitleOption,
   type CatalogTitle,
+  type TitleHolder,
 } from "../modules/titles/availability.ts";
 import { buildProfileStats, type ProfileStats } from "../modules/profile/stats.ts";
 import { PLACEMENT_MATCHES } from "../modules/competitive/rating.ts";
@@ -260,8 +261,8 @@ const GAMES: readonly GameCode[] = ["msbl", "msc", "sms"];
 // Player titles: the real catalog plus one season title and two MSL event variants (as the sync creates them
 // when a season ends with a Strikers Titan or an MSL event has a winner), with invented unlocks. Player 1 (the
 // signed-in sample, a world champion like its accolades say) has a title of every look but the developer one
-// (RECHARGED DEV is fixed to two real players), of every game, but none selected; player 2 (a world champion too) shows the longest free title, player 5 (no champion) an
-// unlocked one.
+// (RECHARGED DEV is fixed to two real players), of every game, and the XP title of their level (AMATEUR, below), but
+// none selected; player 2 (a world champion too) shows the longest free title, player 5 (no champion) an unlocked one.
 const FIXTURE_SEASON_TITLE = {
   code: "season-titan-1-msbl",
   name: "BURST 2026 STRIKERS TITAN",
@@ -735,19 +736,21 @@ export function createFixtureDataSource(options: FixtureOptions = {}): DataSourc
   const titleIds = new Map(titleCatalog.map((title) => [title.code, title.id]));
   const unlockedTitleIds = (playerId: number): number[] =>
     (FIXTURE_TITLE_UNLOCKS[playerId] ?? []).map((code) => titleIds.get(code) ?? 0);
-  const titleOptionsOf = (playerId: number) =>
-    availableTitles(titleCatalog, unlockedTitleIds(playerId), { playerId }).map(toTitleOption);
+  const titleHolderOf = (playerId: number): TitleHolder => ({ playerId, xpLevel: xpStore.titleXpLevel(playerId) });
+  const selectableTitlesOf = (playerId: number) =>
+    availableTitles(titleCatalog, unlockedTitleIds(playerId), titleHolderOf(playerId));
+  const titleOptionsOf = (playerId: number) => selectableTitlesOf(playerId).map(toTitleOption);
+  const titleOf = (playerId: number, code: string) =>
+    selectedTitle(titleCatalog, unlockedTitleIds(playerId), titleIds.get(code) ?? null, titleHolderOf(playerId));
   function selectedTitleOf(playerId: number) {
     const edited = editedProfiles.get(playerId);
-    const code = edited ? edited.title : (FIXTURE_SELECTED_TITLES[playerId] ?? "");
-    return selectedTitle(titleCatalog, unlockedTitleIds(playerId), titleIds.get(code) ?? null, { playerId });
+    return titleOf(playerId, edited ? edited.title : (FIXTURE_SELECTED_TITLES[playerId] ?? ""));
   }
   // The Recharged title as dbo.PlayerRechargedTitle would hold it: the invented selection when Recharged shows it (as
   // the switch copied them, 2026-11-29), then each pick on the website that reaches Recharged (changesRechargedTitle).
   const rechargedPicks = new Map<number, string>();
   function rechargedTitleOf(playerId: number) {
-    const code = rechargedPicks.get(playerId) ?? FIXTURE_SELECTED_TITLES[playerId] ?? "";
-    const title = selectedTitle(titleCatalog, unlockedTitleIds(playerId), titleIds.get(code) ?? null, { playerId });
+    const title = titleOf(playerId, rechargedPicks.get(playerId) ?? FIXTURE_SELECTED_TITLES[playerId] ?? "");
     return rechargedPicks.has(playerId) ? title : rechargedTitle(title);
   }
   // Titles of shame by player id, as dbo.PlayerShameTitle would hold them: none, until Recharged's moderation (the
@@ -811,6 +814,18 @@ export function createFixtureDataSource(options: FixtureOptions = {}): DataSourc
   const findPlayer = (id: number): RatingEntry["player"] | undefined =>
     players.find((row) => row.player_id === id) as RatingEntry["player"] | undefined;
   const findClub = (id: unknown): ClubListItem | undefined => clubs.find((row) => String(row.club_id) === String(id));
+
+  // The XP system (docs/adr/0022) in memory: in test mode with the sample player as its tester, so MY PROFILE shows
+  // their XP level (13, 40/350) and their titles include AMATEUR; every other account has none, as with the live switch on
+  // test.
+  const xpStore = createMemoryXpStore({
+    now: nowFn,
+    state: { mode: "test", epoch: 0 },
+    testers: [1],
+    seed: [{ playerId: 1, totalXp: 4_240 }],
+    playerIdOf: (discordId) => (discordId === linkedUser.id ? 1 : null),
+    playerName: (playerId) => findPlayer(playerId)?.display_name ?? null,
+  });
 
   // Discord login is simulated: "sample" logs in the linked player, "sample-unlinked" a Discord user
   // without a profile, who gets a new one like on the live site, and "sample-guest" an account that is not on the
@@ -1235,9 +1250,7 @@ export function createFixtureDataSource(options: FixtureOptions = {}): DataSourc
     },
     titles: (discordId) => {
       const player = playerOfDiscordId(discordId);
-      return player
-        ? availableTitles(titleCatalog, unlockedTitleIds(player.player_id), { playerId: player.player_id })
-        : [];
+      return player ? selectableTitlesOf(player.player_id) : [];
     },
     slots: {
       website: (discordId) => {
@@ -1349,20 +1362,7 @@ export function createFixtureDataSource(options: FixtureOptions = {}): DataSourc
     recharged,
     // futbot's internal routes need the live database; with the fixtures they do not exist.
     competitive: null,
-    // The XP system (docs/adr/0022) in memory: in test mode with the sample player as its tester, so MY PROFILE shows
-    // their XP level (13, 40/350) and every other account none, as with the live switch on test.
-    xp: createXpService({
-      store: createMemoryXpStore({
-        now: nowFn,
-        state: { mode: "test", epoch: 0 },
-        testers: [1],
-        seed: [{ playerId: 1, totalXp: 4_240 }],
-        playerIdOf: (discordId) => (discordId === linkedUser.id ? 1 : null),
-        playerName: (playerId) => findPlayer(playerId)?.display_name ?? null,
-      }),
-      log: silentLogger,
-      now: nowFn,
-    }),
+    xp: createXpService({ store: xpStore, log: silentLogger, now: nowFn }),
     // Discord is never asked with fixtures: every access token counts as refused.
     readDiscordAuthorization: () => Promise.resolve(null),
     start: () => undefined,

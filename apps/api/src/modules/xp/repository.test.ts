@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createFakeDatabase, type RecordedStatement } from "../../test-support/fake-database.ts";
 import { decideMatchXp, RULES_V1 } from "./rules.ts";
-import { createSqlXpStore } from "./repository.ts";
+import { sql } from "../../db/sql.ts";
+import { createSqlXpStore, TITLE_XP, titleXpLevel } from "./repository.ts";
 import type { AwardRequest } from "./store.ts";
 
 const NOW = Date.parse("2026-12-20T19:00:00.000Z");
@@ -175,6 +176,24 @@ test("a mode change moves the change time only when the mode changes, and never 
   const text = db.statements[0]?.text ?? "";
   assert.match(text, /WHERE Id = 1 AND Mode <> @p\d+ AND NOT \(@p\d+ = 'on' AND Epoch = 0\)/);
   assert.match(text, /ModeChangedAtUtc = SYSUTCDATETIME\(\)/);
+});
+
+test("the XP behind a player's titles: the current epoch's, before the go-live only a tester's in test mode", async () => {
+  const db = createFakeDatabase(() => []);
+  await db.sets(sql`DECLARE @playerId INT = ${11}; ${TITLE_XP}`);
+  const text = (db.statements[0]?.text ?? "").replace(/\s+/g, " ").trim();
+  assert.equal(
+    text,
+    "DECLARE @playerId INT = @p0; SELECT total.TotalXp AS total_xp FROM dbo.PlayerXp total " +
+      "INNER JOIN dbo.XpSystemState state ON state.Id = 1 AND state.Epoch = total.Epoch " +
+      "WHERE total.PlayerId = @playerId AND total.TotalXp > 0 " +
+      "AND (state.Epoch > 0 OR (state.Mode = 'test' " +
+      "AND EXISTS (SELECT 1 FROM dbo.XpTester tester WHERE tester.PlayerId = total.PlayerId)));",
+  );
+  // BIGINT totals arrive as strings; no row is no level.
+  assert.equal(titleXpLevel([{ total_xp: "4240" }]), 13);
+  assert.equal(titleXpLevel([{ total_xp: "2647650" }]), 999);
+  assert.equal(titleXpLevel([]), null);
 });
 
 test("the go-live happens once: epoch 1, on, both times now", async () => {

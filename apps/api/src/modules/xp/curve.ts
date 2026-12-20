@@ -1,8 +1,9 @@
 // The XP level curve (docs/adr/0022): what each level costs, in bands of whole numbers, and the level a total
-// reaches. Pure: no clock, no database. The owner set the bands in matches per level (2026-12-09: 1-25 about 2.7,
-// 25-100 5, 100-1,000 7.7, 1,000-5,000 10, 5,000-9,999 15 matches of 130 XP), so 9999 takes about five years at
-// eight hours a day. Levels never drop: a new curve ships as a new version only after a read-only check shows that no
-// player would lose a level, and its release recomputes the stored levels (npm run ops:xp-check).
+// reaches. Pure: no clock, no database. Version 2 is the owner's (2026-12-20): level 999 takes about two years at four
+// hours a day, in bands of about 2.7 matches per level (1-25), 7.7 (25-100), 15 (100-250), 20 (250-500) and 25
+// (500-999), of 130 XP each; version 1 (2026-12-09) went up to 9999. Levels never drop: a new curve ships as a new
+// version only after a read-only check shows that no player would lose a level, and its release recomputes the stored
+// levels (npm run ops:xp-check).
 
 export interface CurveBand {
   /** The band's first level. */
@@ -18,20 +19,20 @@ export interface Curve {
   readonly bands: readonly CurveBand[];
 }
 
-export const CURVE_V1: Curve = {
-  version: 1,
-  maxLevel: 9999,
+export const CURVE_V2: Curve = {
+  version: 2,
+  maxLevel: 999,
   bands: [
     { fromLevel: 1, xpPerLevel: 350 },
-    { fromLevel: 25, xpPerLevel: 650 },
-    { fromLevel: 100, xpPerLevel: 1_000 },
-    { fromLevel: 1_000, xpPerLevel: 1_300 },
-    { fromLevel: 5_000, xpPerLevel: 1_950 },
+    { fromLevel: 25, xpPerLevel: 1_000 },
+    { fromLevel: 100, xpPerLevel: 1_950 },
+    { fromLevel: 250, xpPerLevel: 2_600 },
+    { fromLevel: 500, xpPerLevel: 3_250 },
   ],
 };
 
 /** The curve in force. */
-export const CURVE: Curve = CURVE_V1;
+export const CURVE: Curve = CURVE_V2;
 
 export interface Progress {
   readonly level: number;

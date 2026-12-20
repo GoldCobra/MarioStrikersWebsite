@@ -23,7 +23,7 @@ import type { GuildMemberSnapshot } from "../../integrations/discord/guild-membe
 import type { GuildMember, GuildMemberLookup } from "../../integrations/discord/members.ts";
 import { normalizeDiscordId } from "../../lib/discord-id.ts";
 import { isUniqueViolation } from "../../lib/sql-errors.ts";
-import type { TitleOption } from "../titles/availability.ts";
+import { pickedTitleCode, type TitleOption } from "../titles/availability.ts";
 import { playerNameFromDiscord, type DiscordIdentity } from "./mappers.ts";
 
 export const SWITCH_GAME_TYPE = 3;
@@ -433,11 +433,15 @@ export function createProfileService({ store, memberList, members, onChange }: P
         const checked = validateEditableProfile(body, {
           isAllowedCountry: (code) => allowed.has(code),
           // The title shown stays valid as it is: a title of shame is in no list, but keeping it changes nothing.
-          isAvailableTitle: (code) => code === current.title || current.titles.some((title) => title.code === code),
+          isAvailableTitle: (code) =>
+            code === current.title ||
+            current.titles.some((title) => title.code === pickedTitleCode(current.titles, code)),
         });
         if (!checked.ok) return { plan: null, audit: "", result: { kind: "invalid", errors: checked.errors } };
         const desired = desiredCodes(checked.value);
-        const plan = planChanges(current, checked.value.country, desired, checked.value.title);
+        const title =
+          checked.value.title === undefined ? undefined : pickedTitleCode(current.titles, checked.value.title);
+        const plan = planChanges(current, checked.value.country, desired, title);
         // Asking for what is saved already succeeds, also with an old version (a double click).
         if (!plan) return { plan: null, audit: "", result: { kind: "saved", changed: false, current } };
         // Until a title of shame's deadline has passed, the title cannot change (the rest of the profile can).

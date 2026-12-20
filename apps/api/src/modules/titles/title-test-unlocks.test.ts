@@ -11,6 +11,8 @@ interface State {
   regular: number[];
   tests: number[];
   selected: number | null;
+  /** The player's total XP (xp/repository.ts TITLE_XP); none without it. */
+  totalXp?: number;
   /** The parameter values of every dbo.CommandLog row: command, then parameters. */
   log: unknown[][];
   touchedRegular: boolean;
@@ -50,6 +52,7 @@ function databaseFor(state: State, playerExists = true): FakeDatabase {
               IsGlobal: category?.isGlobal,
             };
           }),
+          state.totalXp === undefined ? [] : [{ total_xp: String(state.totalXp) }],
         ],
       };
     }
@@ -171,6 +174,20 @@ test("revoke removes only the test unlocks, and a selection only a test unlock a
   });
   assert.equal(kept.clearedSelection, "");
   assert.equal(keeps.selected, id("wfc-66-0-daily-world-record"));
+});
+
+test("revoke keeps a selected XP title for a player with XP of their own: it shows the one they have", async () => {
+  const revoke = (state: State) =>
+    runTestUnlocks(databaseFor(state), {
+      playerId: GOLDCOBRA.player_id,
+      mode: "revoke",
+      apply: true,
+      grantedBy: "ops:title-test-unlocks",
+    });
+  const withXp = { ...goldCobra(), tests: [id("xp-level-999")], selected: id("xp-level-999"), totalXp: 4_240 };
+  assert.equal((await revoke(withXp)).clearedSelection, "");
+  const without = { ...goldCobra(), tests: [id("xp-level-999")], selected: id("xp-level-999") };
+  assert.equal((await revoke(without)).clearedSelection, "xp-level-999");
 });
 
 test("an unknown player or no player id changes nothing", async () => {

@@ -1,13 +1,13 @@
 // Which titles a player can select, and in which order: every active title of a global category (the Free
 // Titles) and every active title unlocked for them, but of an exclusive group (legacy ranks, N-TIME WORLD
-// CHAMPION of a game) only the highest level they unlocked. An MSL event template is never offered (its
-// game variants are), nor is a title of shame (moderators force those, docs/adr/0021), and a fixed title only
-// to the players it belongs to. Test unlocks (dbo.PlayerTitleTestUnlock) add titles on top, every level of a
-// group included; they change nothing else. The profile, the editor and the fixtures all use this one
-// definition.
+// CHAMPION of a game) only the highest level they unlocked. Their XP level gives the XP title it has reached, without
+// an unlock (docs/adr/0024). An MSL event template is never offered (its game variants are), nor is a title of shame
+// (moderators force those, docs/adr/0021), and a fixed title only to the players it belongs to. Test unlocks
+// (dbo.PlayerTitleTestUnlock) add titles on top, every level of a group included; they change nothing else. The
+// profile, the editor and the fixtures all use this one definition.
 
 import { normalizeText, toText } from "@ms/shared/text";
-import { SHAME_RULE_KIND, TEMPLATE_RULE_KIND, TITLE_CATEGORY } from "./catalog.ts";
+import { SHAME_RULE_KIND, TEMPLATE_RULE_KIND, TITLE_CATEGORY, XP_RULE_KIND, xpTitleCode } from "./catalog.ts";
 import { gameRank, type TitleGameCode } from "./games.ts";
 
 /** A dbo.PlayerTitle row with its category, as the catalog query reads it. */
@@ -43,11 +43,13 @@ export interface TitleOption {
   readonly gameCode: TitleGameCode | "";
 }
 
-/** Whose titles to offer: the player (fixed titles) and their test unlocks. */
+/** Whose titles to offer: the player (fixed titles), their test unlocks and their XP level (XP titles). */
 export interface TitleHolder {
   readonly playerId?: number | null;
   /** dbo.PlayerTitleTestUnlock: temporary, kept apart from the regular unlocks. */
   readonly testUnlockedIds?: Iterable<number>;
+  /** The level behind their XP titles (xp/repository.ts TITLE_XP); null or absent without one. */
+  readonly xpLevel?: number | null;
 }
 
 /** A title as it is shown: trimmed and in FULL CAPS (the database allows nothing else; this is a second guard). */
@@ -72,6 +74,7 @@ export function normalizeTitleCode(code: unknown): string {
 //                       #1 CHAMPION, right after the season titles: owner 2026-11-14), then the green TOURNAMENT
 //                       WINNER before the plain one
 //   legacy-rank         MEGASTRIKER down to ROOKIE
+//   xp                  the highest level first, like the legacy ranks (only test unlocks show more than one)
 //   free                A-Z
 //   any other           its place in the list (SortOrder)
 // Titles that differ only in their game follow the site's game order (MSBL, MSC, SMS; games.ts). Equal
@@ -114,6 +117,7 @@ function titleKey(title: CatalogTitle): SortKey {
       return [0, game, -title.sortOrder];
     }
     case TITLE_CATEGORY.legacy:
+    case TITLE_CATEGORY.xp:
       return [-title.exclusiveLevel, -title.sortOrder];
     case TITLE_CATEGORY.free:
       return [name];
@@ -153,6 +157,11 @@ export function isShameTitle(title: Pick<CatalogTitle, "ruleKind">): boolean {
   return title.ruleKind === SHAME_RULE_KIND;
 }
 
+/** An XP title (RuleKind xp-level): the player's XP level gives it, without an unlock (docs/adr/0024). */
+export function isXpTitle(title: Pick<CatalogTitle, "ruleKind">): boolean {
+  return title.ruleKind === XP_RULE_KIND;
+}
+
 /** The players a fixed title belongs to (RuleKind fixed-players); null for any other title. */
 export function fixedTitleOwners(title: Pick<CatalogTitle, "ruleKind" | "ruleParams">): ReadonlySet<number> | null {
   if (title.ruleKind !== "fixed-players") return null;
@@ -174,39 +183,55 @@ function isOffered(title: CatalogTitle): boolean {
   return title.isActive && !isTemplateTitle(title) && !isShameTitle(title);
 }
 
-/** The titles the player can select, in the order of the list (compareTitles). */
-export function availableTitles(
+/** What the player can select without test unlocks: of an exclusive group only the highest level they have. */
+function regularTitles(
   catalog: readonly CatalogTitle[],
   unlockedIds: Iterable<number>,
-  holder: TitleHolder = {},
+  holder: TitleHolder,
 ): CatalogTitle[] {
   const unlocked = new Set(unlockedIds);
+  const xpLevel = holder.xpLevel ?? null;
   const ownedBy = (title: CatalogTitle): boolean => {
     const owners = fixedTitleOwners(title);
     return !owners || (holder.playerId !== null && holder.playerId !== undefined && owners.has(holder.playerId));
   };
+  const reached = (title: CatalogTitle): boolean =>
+    isXpTitle(title) && xpLevel !== null && title.exclusiveLevel <= xpLevel;
   const regular = catalog.filter(
-    (title) => isOffered(title) && (title.isGlobal || (unlocked.has(title.id) && ownedBy(title))),
+    (title) => isOffered(title) && (title.isGlobal || reached(title) || (unlocked.has(title.id) && ownedBy(title))),
   );
   const highest = new Map<string, number>();
   for (const title of regular) {
     if (!title.exclusiveGroup) continue;
     highest.set(title.exclusiveGroup, Math.max(highest.get(title.exclusiveGroup) ?? -Infinity, title.exclusiveLevel));
   }
-  const offered = new Map(
-    regular
-      .filter((title) => !title.exclusiveGroup || title.exclusiveLevel === highest.get(title.exclusiveGroup))
-      .map((title) => [title.id, title]),
-  );
-  // Test unlocks: every level, also of another player's fixed title (a temporary, explicit exception).
+  return regular.filter((title) => !title.exclusiveGroup || title.exclusiveLevel === highest.get(title.exclusiveGroup));
+}
+
+/** The titles the player can select, in the order of the list (compareTitles). */
+export function availableTitles(
+  catalog: readonly CatalogTitle[],
+  unlockedIds: Iterable<number>,
+  holder: TitleHolder = {},
+): CatalogTitle[] {
+  const regular = regularTitles(catalog, unlockedIds, holder);
+  const offered = new Map(regular.map((title) => [title.id, title]));
+  // Test unlocks: every level, also of another player's fixed title (a temporary, explicit exception). Only an XP title
+  // the player's level has passed stays out, so a tester's XP title moves up like everyone's.
+  const xpTitle = regular.find(isXpTitle);
+  const passed = (title: CatalogTitle): boolean =>
+    isXpTitle(title) && xpTitle !== undefined && title.exclusiveLevel < xpTitle.exclusiveLevel;
   const tested = new Set(holder.testUnlockedIds ?? []);
   for (const title of catalog) {
-    if (tested.has(title.id) && isOffered(title) && !offered.has(title.id)) offered.set(title.id, title);
+    if (tested.has(title.id) && isOffered(title) && !passed(title)) offered.set(title.id, title);
   }
   return [...offered.values()].sort(compareTitles);
 }
 
-/** The selected title while the player can still select it; null when none is selected or it is gone. */
+/**
+ * The selected title while the player can still select it; null when none is selected or it is gone. A selected XP title
+ * moves with the player's level (docs/adr/0024): when it is no longer theirs to select, the one they have now shows.
+ */
 export function selectedTitle(
   catalog: readonly CatalogTitle[],
   unlockedIds: Iterable<number>,
@@ -214,7 +239,28 @@ export function selectedTitle(
   holder: TitleHolder = {},
 ): CatalogTitle | null {
   if (selectedId === null) return null;
-  return availableTitles(catalog, unlockedIds, holder).find((title) => title.id === selectedId) ?? null;
+  const ids = [...unlockedIds];
+  const offered = availableTitles(catalog, ids, holder).find((title) => title.id === selectedId);
+  if (offered) return offered;
+  const wasXpTitle = catalog.some((title) => title.id === selectedId && isXpTitle(title));
+  return wasXpTitle ? (regularTitles(catalog, ids, holder).find(isXpTitle) ?? null) : null;
+}
+
+/** The level an XP title's code names (catalog.ts xpTitleCode); null for any other code. */
+function xpLevelOfCode(code: string): number | null {
+  const level = /^xp-level-(\d+)$/.exec(code)?.[1];
+  return level === undefined ? null : Number(level);
+}
+
+/**
+ * The code a pick from the player's titles means. An XP title their level has passed, picked from a list read before the
+ * level-up, is the one they have now (docs/adr/0024); any other code stays as it is, one they do not have included.
+ */
+export function pickedTitleCode(titles: readonly { readonly code: string }[], code: string): string {
+  const level = xpLevelOfCode(code);
+  if (level === null || titles.some((title) => title.code === code)) return code;
+  const higher = titles.flatMap((title) => xpLevelOfCode(title.code) ?? []).filter((other) => other > level);
+  return higher.length ? xpTitleCode(Math.min(...higher)) : code;
 }
 
 /**
@@ -231,7 +277,8 @@ export function selectedTitle(
  *   hot-friday                #da9000 (the Hot Series champions, HOT FRIDAY #1 and HOT SATURDAY #2, style key
  *                             "hot-friday", owner 2026-11-14: the old msl orange, a little darker and more orange)
  *   shame                     #8b5e34 without glow (the titles of shame, owner 2026-12-06: "Kotbraun")
- *   plain                     a category without a look of its own, like the Free Titles
+ *   plain                     a category without a look of its own, like the Free Titles (the XP titles, owner
+ *                             2026-12-20: grey like them)
  */
 export type TitleLook =
   | "free"

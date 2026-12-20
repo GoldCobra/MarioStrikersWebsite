@@ -2,10 +2,11 @@
 // is created by dbo.EnsurePlayer (player-identity.ts, docs/adr/0017), the one routine that creates profiles: it locks
 // the Discord id's key range, so parallel logins wait for each other and reuse the row the first one created, and it
 // logs every creation in dbo.CommandLog. A save reads the profile under update locks, decides and writes in one
-// transaction, and is logged too. The selected title, the player's unlocked titles, their temporary test unlocks and a
-// title of shame are read with the profile; the title catalog comes from its cache. A new title that Recharged shows,
-// or none, becomes the player's Recharged title as well (dbo.PlayerRechargedTitle, docs/adr/0016); a new title ends a
-// title of shame whose deadline has passed (titles/shame.ts, docs/adr/0021).
+// transaction, and is logged too. The selected title, the player's unlocked titles, their temporary test unlocks, a
+// title of shame and the XP behind their XP titles (docs/adr/0024) are read with the profile; the title catalog comes
+// from its cache. A new title that Recharged shows, or none, becomes the player's Recharged title as well
+// (dbo.PlayerRechargedTitle, docs/adr/0016); a new title ends a title of shame whose deadline has passed
+// (titles/shame.ts, docs/adr/0021).
 
 import { normalizeText } from "@ms/shared/text";
 import type { Database, Queries, Row } from "../../db/database.ts";
@@ -16,6 +17,7 @@ import { changesRechargedTitle } from "../recharged/service.ts";
 import { availableTitles, selectedTitle, toTitleOption, type CatalogTitle } from "../titles/availability.ts";
 import type { TitleCatalog } from "../titles/repository.ts";
 import { shameTitleOf, toShameTitleRow } from "../titles/shame.ts";
+import { TITLE_XP, titleXpLevel } from "../xp/repository.ts";
 import type {
   ChangePlan,
   CodeKey,
@@ -71,6 +73,7 @@ type ProfileSets = [
   unlocks: TitleIdRecord[],
   testUnlocks: TitleIdRecord[],
   shameTitles: Row[],
+  titleXp: Row[],
   taken?: TakenCodeRecord[],
 ];
 
@@ -126,6 +129,7 @@ function profileStatement(playerId: number, lock: boolean, taken: readonly CodeK
     SELECT s.TitleId AS title_id, s.LockedUntilUtc AS locked_until,
       CAST(CASE WHEN s.LockedUntilUtc > SYSUTCDATETIME() THEN 1 ELSE 0 END AS BIT) AS locked
     FROM dbo.PlayerShameTitle s${hint} WHERE s.PlayerId = @playerId;
+    ${TITLE_XP}
     ${takenCodes}
   `;
 }
@@ -136,13 +140,17 @@ async function fetchProfile(
   catalog: readonly CatalogTitle[],
   options: { readonly lock: boolean; readonly taken?: readonly CodeKey[] },
 ): Promise<{ profile: StoredProfile; taken: CodeKey[] }> {
-  const [players, codes, activeTitles, unlocks, testUnlocks, shameTitles, taken = []] = (await db.sets(
+  const [players, codes, activeTitles, unlocks, testUnlocks, shameTitles, titleXp, taken = []] = (await db.sets(
     profileStatement(playerId, options.lock, options.taken ?? []),
   )) as ProfileSets;
   const [player] = players;
   if (!player) throw new Error(`Player ${playerId} not found.`);
   const unlocked = unlocks.map((row) => row.TitleId);
-  const holder = { playerId, testUnlockedIds: testUnlocks.map((row) => row.TitleId) };
+  const holder = {
+    playerId,
+    testUnlockedIds: testUnlocks.map((row) => row.TitleId),
+    xpLevel: titleXpLevel(titleXp),
+  };
   const selected = selectedTitle(catalog, unlocked, activeTitles[0]?.TitleId ?? null, holder);
   // A title of shame shows in place of the selected one; the editor keeps the selection as it is underneath.
   const shame = shameTitleOf(catalog, toShameTitleRow(shameTitles));

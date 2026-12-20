@@ -427,6 +427,45 @@ test("a request without a title leaves it; a title the player cannot select is r
   assert.equal(h.store.writes, 1);
 });
 
+test("an editor opened before the XP title moved up: the old one picked there means the new one", async () => {
+  const xpTitle = (code: string, name: string): StoredProfile["titles"][number] => ({
+    code,
+    name,
+    category: "xp",
+    categoryName: "XP Titles",
+    style: "plain",
+    gameCode: "",
+  });
+  // Meanwhile a match brought level 50 (docs/adr/0024): WARMED UP has taken the place of AMATEUR.
+  const reached = { ...PROFILE, titles: [xpTitle("xp-level-50", "WARMED UP"), ...PROFILE.titles] };
+  const picked = harness({ profile: reached });
+  const outcome = await picked.service.saveEditableProfile(
+    IDENTITY,
+    request(await editable(picked), { title: "xp-level-1" }),
+  );
+  assert.ok(outcome.kind === "saved" && outcome.changed);
+  assert.equal(picked.store.saved.title, "xp-level-50");
+
+  // Selected before and after: the page is out of date, so it gets the profile as it is now, without an error.
+  const before = { ...PROFILE, title: "xp-level-1", titles: [xpTitle("xp-level-1", "AMATEUR"), ...PROFILE.titles] };
+  const opened = await editable(harness({ profile: before }));
+  const selected = harness({ profile: { ...reached, title: "xp-level-50" } });
+  const late = await selected.service.saveEditableProfile(
+    IDENTITY,
+    request(opened, { country: "us", title: opened.title }),
+  );
+  assert.ok(late.kind === "conflict");
+  assert.equal(late.current.title, "xp-level-50");
+  assert.equal(selected.store.writes, 0);
+
+  // One still ahead is not theirs.
+  const ahead = await selected.service.saveEditableProfile(
+    IDENTITY,
+    request(await editable(selected), { title: "xp-level-100" }),
+  );
+  assert.deepEqual(ahead.kind === "invalid" && ahead.errors.map((error) => error.code), ["UNKNOWN_TITLE"]);
+});
+
 test("while a title of shame is locked the title cannot change, but the rest of the profile can", async () => {
   const h = harness({ profile: shamed(true) });
   const profile = await editable(h);

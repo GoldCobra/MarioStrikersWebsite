@@ -88,7 +88,8 @@ export async function runTestUnlocks(
         report.titles = state.tests.map((id) => codeOf.get(id) ?? String(id));
         // The selection stays only if the player can still select it without the test unlocks.
         const keeps =
-          state.selected === null || selectedTitle(state.catalog, state.regular, state.selected, { playerId }) !== null;
+          state.selected === null ||
+          selectedTitle(state.catalog, state.regular, state.selected, { playerId, xpLevel: state.xpLevel }) !== null;
         report.clearedSelection = keeps ? "" : (codeOf.get(state.selected) ?? String(state.selected));
         if (!apply || (!state.tests.length && keeps)) return report;
         if ((await deleteTestUnlocks(tx, playerId)) !== state.tests.length) {

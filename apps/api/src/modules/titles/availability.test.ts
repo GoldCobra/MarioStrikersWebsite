@@ -6,7 +6,9 @@ import {
   fixedTitleOwners,
   isShameTitle,
   isTemplateTitle,
+  isXpTitle,
   normalizeTitleCode,
+  pickedTitleCode,
   selectedTitle,
   titleLook,
   titleText,
@@ -59,6 +61,76 @@ test("of an exclusive group only the highest unlocked level is offered, per game
     offered.filter((code) => code.startsWith("tournament-winner")),
     ["tournament-winner-green-msbl", "tournament-winner-msbl", "tournament-winner-sms"],
   );
+});
+
+/** The XP titles a player with this XP level can select; `tests` are test unlocks. */
+const xpCodes = (xpLevel: number | null, tests: readonly string[] = []): string[] =>
+  availableTitles(CATALOG, [], { xpLevel, testUnlockedIds: tests.map(id) })
+    .filter((title) => isXpTitle(title))
+    .map((title) => title.code);
+
+test("an XP level gives one XP title without an unlock: the highest it has reached (docs/adr/0024)", () => {
+  assert.deepEqual(xpCodes(null), [], "no XP yet, or none that counts for titles");
+  const cases: [number, string][] = [
+    [1, "xp-level-1"],
+    [49, "xp-level-1"],
+    [50, "xp-level-50"],
+    [499, "xp-level-450"],
+    [500, "xp-level-500"],
+    [998, "xp-level-950"],
+    [999, "xp-level-999"],
+  ];
+  for (const [level, code] of cases) assert.deepEqual(xpCodes(level), [code], `level ${String(level)}`);
+  // It comes after the legacy ranks and before the Free Titles.
+  const order = availableTitles(CATALOG, [id("legacy-rookie")], { xpLevel: 120 }).map((title) => title.code);
+  assert.deepEqual(order.slice(0, 3), ["legacy-rookie", "xp-level-100", "three-ghosts"]);
+  // A retired XP title gives way to the one below it.
+  const retired = CATALOG.map((title) => (title.code === "xp-level-100" ? { ...title, isActive: false } : title));
+  assert.deepEqual(
+    availableTitles(retired, [], { xpLevel: 120 })
+      .filter((title) => isXpTitle(title))
+      .map((title) => title.code),
+    ["xp-level-50"],
+  );
+});
+
+test("a selected XP title moves with the player's level", () => {
+  const shown = (code: string, xpLevel: number | null, tests: readonly string[] = []): string | undefined =>
+    selectedTitle(CATALOG, [], id(code), { xpLevel, testUnlockedIds: tests.map(id) })?.code;
+  assert.equal(shown("xp-level-1", 49), "xp-level-1");
+  assert.equal(shown("xp-level-1", 50), "xp-level-50");
+  assert.equal(shown("xp-level-1", 999), "xp-level-999");
+  // The test phase's level ends with the go-live: the title follows it down, or shows nothing without XP.
+  assert.equal(shown("xp-level-150", 3), "xp-level-1");
+  assert.equal(shown("xp-level-150", null), undefined);
+  // Another selected title never becomes the XP title.
+  assert.equal(selectedTitle(CATALOG, [], id("legacy-rookie"), { xpLevel: 120 }), null);
+  assert.equal(selectedTitle(CATALOG, [], id("og-player"), { xpLevel: 120 })?.code, "og-player");
+});
+
+test("a pick of an XP title the level has passed means the one the player has now", () => {
+  const offered = (xpLevel: number | null, tests: readonly string[] = []) =>
+    availableTitles(CATALOG, [], { xpLevel, testUnlockedIds: tests.map(id) });
+  assert.equal(pickedTitleCode(offered(120), "xp-level-1"), "xp-level-100");
+  assert.equal(pickedTitleCode(offered(120), "xp-level-100"), "xp-level-100");
+  // One still ahead, or any without XP, stays as it is, so it is refused like every title that is not theirs.
+  assert.equal(pickedTitleCode(offered(120), "xp-level-150"), "xp-level-150");
+  assert.equal(pickedTitleCode(offered(null), "xp-level-1"), "xp-level-1");
+  assert.equal(pickedTitleCode(offered(120), "legacy-rookie"), "legacy-rookie");
+  assert.equal(pickedTitleCode(offered(120), ""), "");
+  // A tester with later ones unlocked gets the one reached, not one ahead.
+  assert.equal(pickedTitleCode(offered(120, ["xp-level-500", "xp-level-999"]), "xp-level-50"), "xp-level-100");
+});
+
+test("test unlocks add the XP titles still ahead, highest first; a tester's title moves up like everyone's", () => {
+  const all = CATALOG.filter((title) => isXpTitle(title)).map((title) => title.code);
+  assert.equal(all.length, 21);
+  assert.deepEqual(xpCodes(null, all), [...all].reverse(), "without XP: every one to try");
+  assert.deepEqual(xpCodes(920, all), ["xp-level-999", "xp-level-950", "xp-level-900"]);
+  const shown = (code: string, xpLevel: number): string | undefined =>
+    selectedTitle(CATALOG, [], id(code), { xpLevel, testUnlockedIds: all.map(id) })?.code;
+  assert.equal(shown("xp-level-999", 60), "xp-level-999", "a test unlock shows as picked");
+  assert.equal(shown("xp-level-1", 60), "xp-level-50", "a passed one shows as the one reached");
 });
 
 test("templates and retired titles are offered to nobody, also with their old unlocks", () => {
@@ -283,7 +355,7 @@ test("the list follows the owner's order of categories and titles", () => {
   ]);
   assert.deepEqual(
     [...new Set(order.map(block))],
-    ["special-pre-2014", "developer", "msl", "competitive-season", "tournament", "legacy-rank", "free"],
+    ["special-pre-2014", "developer", "msl", "competitive-season", "tournament", "legacy-rank", "xp", "free"],
   );
 });
 
@@ -394,6 +466,11 @@ test("every title has the look of its group: colour and glow are set once per lo
   assert.equal(looks["first-ever-strikers-titan-msc"], "season");
   assert.equal(looks["legacy-megastriker"], "legacy");
   assert.equal(looks["respect-level-0"], "shame");
+  // Grey like the Free Titles, every one of them (owner, 2026-12-20).
+  assert.deepEqual(
+    [...new Set(CATALOG.filter((title) => isXpTitle(title)).map((title) => titleLook(title)))],
+    ["plain"],
+  );
   // Every game variant keeps the look of the title it replaces (FIRST EVER STRIKERS TITAN replaces none).
   for (const title of TITLE_CATALOG.filter((entry) => entry.gameCode && entry.ruleKind !== "first-titan")) {
     const base = title.code.replace(/-(?:msbl|msc|sms)$/, "");
