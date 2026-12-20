@@ -21,6 +21,8 @@
 //   world-championship-count  {"min": n}: at least n won MSL World Championships
 //   side-tournament-count     {"min": n}: at least n clear wins of completed non-MSL tournaments
 //   legacy-rank               {"tier": 1-5}: the highest legacy rank held when the competitive ranks began
+//   xp-level                  never awarded: a player's XP level in Recharged gives the title itself (availability.ts,
+//                             docs/adr/0024)
 //
 // Unclear data awards nothing and becomes an open point instead: team and doubles wins, side brackets, a
 // winner that is no player, a legacy rank that rests on matches played after the competitive start.
@@ -320,6 +322,7 @@ export function planTitleAwards(sources: TitleSources): TitleAwardPlan {
       case "manual":
       case "shame":
       case "season-titan":
+      case "xp-level":
         break;
       case "first-titan": {
         if (!game) {

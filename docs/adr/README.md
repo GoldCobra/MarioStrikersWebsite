@@ -29,3 +29,4 @@ change a record's status instead of deleting it when it is replaced.
 | [0021](0021-titles-of-shame.md) | Titles of shame, forced by Recharged's moderation until a deadline |
 | [0022](0022-xp-for-ranked-matches.md) | XP for RANKED matches, kept by the website in a ledger |
 | [0023](0023-msc-friend-codes-removed.md) | MSC friend codes are no longer kept; profiles hold the Switch code |
+| [0024](0024-xp-titles.md) | XP titles follow the XP level, without unlocks |

@@ -10,6 +10,7 @@ import {
   TITLE_CATEGORIES,
   seededCatalog,
 } from "./catalog.ts";
+import { CURVE } from "../xp/curve.ts";
 import { TITLE_GAMES } from "./games.ts";
 
 test("the catalog holds the 63 titles of the title list, the 18 game variants of 2026-10-02 and the later ones", () => {
@@ -24,6 +25,7 @@ test("the catalog holds the 63 titles of the title list, the 18 game variants of
     developer: 1,
     "competitive-season": 3,
     shame: 6,
+    xp: 21,
   });
   // The Free Titles of 2026-11-09: for everyone, after the 23 of the list.
   assert.deepEqual(
@@ -93,18 +95,49 @@ test("the catalog holds the 63 titles of the title list, the 18 game variants of
   assert.equal(TITLE_CATALOG.filter((title) => title.gameCode).length, 23);
   assert.deepEqual(
     TITLE_CATEGORIES.map((category) => category.code),
-    ["special-pre-2014", "developer", "msl", "competitive-season", "tournament", "legacy-rank", "free", "shame"],
+    ["special-pre-2014", "developer", "msl", "competitive-season", "tournament", "legacy-rank", "free", "shame", "xp"],
   );
   // The order of the list (owner, 2026-10-20: the developer titles right after the WFC titles); the titles of shame
   // are in no list.
   assert.deepEqual(
     TITLE_CATEGORIES.map((category) => category.sortOrder),
-    [0, 1, 2, 3, 4, 5, 6, 7],
+    [0, 1, 2, 3, 4, 5, 6, 7, 8],
   );
   assert.deepEqual(
     TITLE_CATEGORIES.filter((category) => category.isGlobal).map((category) => category.code),
     ["free"],
   );
+});
+
+test("the XP titles of 2026-12-20: level 1, then one every 50 levels, and the max level", () => {
+  const titles = TITLE_CATALOG.filter((title) => title.category === "xp");
+  assert.deepEqual(
+    titles.map((title) => [title.exclusiveLevel, title.name]),
+    [
+      [1, "AMATEUR"],
+      [50, "WARMED UP"],
+      [100, "STARTING LINEUP"],
+      [150, "TEAM PLAYER"],
+      [200, "PLAYMAKER"],
+      [250, "FENCE CRASHER"],
+      [300, "CROWD FAVORITE"],
+      [350, "STADIUM REGULAR"],
+      [400, "KRITTER'S NIGHTMARE"],
+      [450, "TEAM CAPTAIN"],
+      [500, "HALF-TIME HERO"],
+      [550, "FULLY CHARGED"],
+      [600, "PITCH VETERAN"],
+      [650, "SUDDEN DEATH ADDICT"],
+      [700, "NEVER SUBBED OFF"],
+      [750, "UNSTOPPABLE"],
+      [800, "STADIUM ICON"],
+      [850, "BORN TO STRIKE"],
+      [900, "PITCH MENACE"],
+      [950, "THE FINAL BLOW"],
+      [999, "RECHARGED LEGEND"],
+    ],
+  );
+  assert.equal(titles.at(-1)?.exclusiveLevel, CURVE.maxLevel, "the last title is the max level's");
 });
 
 test("every title is FULL CAPS with a unique code that fits the database", () => {
@@ -171,6 +204,14 @@ test("every rule has the parameters its kind needs", () => {
         assert.ok([1, 2, 3, 4, 5].includes(Number(params.tier)), title.code);
         assert.equal(title.exclusiveGroup, "legacy-rank", title.code);
         assert.equal(title.gameCode, undefined, "legacy ranks stay without a game (owner, 2026-10-02)");
+        break;
+      case "xp-level":
+        assert.equal(title.category, "xp", title.code);
+        assert.equal(title.code, `xp-level-${String(title.exclusiveLevel)}`);
+        assert.equal(title.exclusiveGroup, "xp-level", title.code);
+        assert.equal(title.ruleParams, undefined, title.code);
+        assert.equal(title.gameCode, undefined, title.code);
+        assert.equal(title.styleKey, undefined, "grey like the Free Titles (owner, 2026-12-20)");
         break;
       default:
         assert.fail(`${title.code}: ${title.ruleKind}`);

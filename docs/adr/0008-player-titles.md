@@ -1,7 +1,7 @@
 # 0008: Player titles live in the shared database
 
 Status: accepted (2026-10-02); extended by [0009](0009-per-game-titles-and-test-unlocks.md) (titles of one
-game, fixed owners, test unlocks)
+game, fixed owners, test unlocks) and [0024](0024-xp-titles.md) (XP titles, which need no unlock)
 
 ## Context
 

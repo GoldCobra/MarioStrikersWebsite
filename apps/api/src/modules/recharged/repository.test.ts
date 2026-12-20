@@ -166,7 +166,7 @@ test("a player is read in one batch: the player, the season, the MSC 1v1 rating,
   );
   assert.match(
     text,
-    /SELECT test\.TitleId AS title_id FROM dbo\.PlayerTitleTestUnlock test WHERE test\.PlayerId = @playerId; SELECT shame\.TitleId AS title_id, shame\.LockedUntilUtc AS locked_until, CAST\(CASE WHEN shame\.LockedUntilUtc > SYSUTCDATETIME\(\) THEN 1 ELSE 0 END AS BIT\) AS locked FROM dbo\.PlayerShameTitle shame WHERE shame\.PlayerId = @playerId;$/,
+    /SELECT test\.TitleId AS title_id FROM dbo\.PlayerTitleTestUnlock test WHERE test\.PlayerId = @playerId; SELECT shame\.TitleId AS title_id, shame\.LockedUntilUtc AS locked_until, CAST\(CASE WHEN shame\.LockedUntilUtc > SYSUTCDATETIME\(\) THEN 1 ELSE 0 END AS BIT\) AS locked FROM dbo\.PlayerShameTitle shame WHERE shame\.PlayerId = @playerId; SELECT total\.TotalXp AS total_xp FROM dbo\.PlayerXp total [^;]*;$/,
   );
 });
 
@@ -269,6 +269,65 @@ test("the title is the Recharged one, while an unlock or a test unlock offers it
   assert.equal(catalogReads, 3);
 });
 
+/** Two XP titles (docs/adr/0024): the player's XP gives them, without an unlock. */
+const XP_TITLES = [
+  [1, "AMATEUR"],
+  [50, "WARMED UP"],
+].map(([level, name]) =>
+  catalogTitle(500 + Number(level), String(name), {
+    code: `xp-level-${String(level)}`,
+    category: TITLE_CATEGORY.xp,
+    categoryName: "XP Titles",
+    categorySort: 8,
+    ruleKind: "xp-level",
+    exclusiveGroup: "xp-level",
+    exclusiveLevel: Number(level),
+  }),
+);
+
+test("a player's XP gives their XP title in Recharged; a picked one moves up with it", async () => {
+  const catalog = () => Promise.resolve([FREE_TITLE, ...XP_TITLES]);
+  const [amateur, warmedUp] = XP_TITLES;
+  const picked = [{ title_id: amateur?.id }];
+  const shown = async (titleXp: object[]) =>
+    (
+      await createSqlRechargedStore(
+        createFakeDatabase(() => ({
+          sets: [[{ player_id: 223, name: "GoldCobra", hide_stats: false }], [], [], [], picked, [], [], [], titleXp],
+        })),
+        catalog,
+        RATING,
+      ).findPlayer(ALICE)
+    )?.title;
+  assert.equal(await shown([{ total_xp: "460" }]), amateur);
+  assert.equal(await shown([{ total_xp: "33400" }]), warmedUp, "level 50");
+  assert.equal(await shown([]), null, "no XP, no XP title");
+
+  const choice = createFakeDatabase(() => ({
+    sets: [[{ player_id: 223 }], picked, [], [], [], [{ total_xp: "33400" }]],
+  }));
+  assert.deepEqual(await createSqlRechargedStore(choice, catalog, RATING).findTitles(ALICE), {
+    playerId: 223,
+    titles: [warmedUp, FREE_TITLE],
+    selected: warmedUp,
+    lockedUntil: null,
+  });
+
+  // The pick: the title reached, also when an older list still names the one before; one still ahead is refused.
+  const select = async (code: string) => {
+    const db = createFakeDatabase(({ text }) =>
+      text.includes("UPDLOCK")
+        ? { sets: [[{ player_id: 223 }], picked, picked, [], [], [], [{ total_xp: "33400" }]] }
+        : undefined,
+    );
+    const outcome = await createSqlRechargedStore(db, catalog, RATING).selectTitle(ALICE, code);
+    return [outcome, db.statements[1]?.values[1]];
+  };
+  assert.deepEqual(await select("xp-level-50"), ["selected", warmedUp?.id]);
+  assert.deepEqual(await select("xp-level-1"), ["selected", warmedUp?.id]);
+  assert.deepEqual(await select("xp-level-100"), ["unavailable", undefined]);
+});
+
 /** An MSC title (Recharged shows it) and an MSC season title only an unlock gives. */
 const MSC_TITLE = catalogTitle(281, "MSL 2026 SPRING CHAMPION", {
   code: "msl-2026-spring-champion-msc",
@@ -308,7 +367,10 @@ test("the Recharged titles are read in one batch: the selectable ones Recharged 
   assert.match(text, /FROM dbo\.PlayerRechargedTitle recharged WHERE recharged\.PlayerId = @playerId;/);
   assert.match(text, /FROM dbo\.PlayerTitleUnlock unlock WHERE unlock\.PlayerId = @playerId;/);
   assert.match(text, /FROM dbo\.PlayerTitleTestUnlock test WHERE test\.PlayerId = @playerId; SELECT shame\.TitleId/);
-  assert.match(text, /FROM dbo\.PlayerShameTitle shame WHERE shame\.PlayerId = @playerId;$/);
+  assert.match(
+    text,
+    /FROM dbo\.PlayerShameTitle shame WHERE shame\.PlayerId = @playerId; SELECT total\.TotalXp AS total_xp [^;]*;$/,
+  );
 
   const unknown = createFakeDatabase(() => ({ sets: [[], [], [], []] }));
   assert.equal(await createSqlRechargedStore(unknown, pickTitles, RATING).findTitles(BOB), null);
@@ -686,7 +748,7 @@ test("a pick waits for a locked title of shame; after its deadline any pick ends
   assert.equal(locked.statements.length, 1, "only the read");
   assert.match(
     flat(locked.statements[0]?.text),
-    /FROM dbo\.PlayerShameTitle shame WITH \(UPDLOCK, HOLDLOCK\) WHERE shame\.PlayerId = @playerId;$/,
+    /FROM dbo\.PlayerShameTitle shame WITH \(UPDLOCK, HOLDLOCK\) WHERE shame\.PlayerId = @playerId; SELECT total\.TotalXp AS total_xp [^;]*;$/,
   );
 
   // The pick both hold already ends a title of shame whose deadline has passed.

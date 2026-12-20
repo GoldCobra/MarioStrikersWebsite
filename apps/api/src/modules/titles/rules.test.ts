@@ -348,6 +348,12 @@ test("a title of shame is never awarded and is no open point: only moderators fo
   assert.ok(!plan.openPoints.some((point) => /skill-not-found|respect-level-0|shame/.test(point)));
 });
 
+test("an XP title is never awarded and is no open point: the player's XP level gives it (docs/adr/0024)", () => {
+  const plan = planTitleAwards(sources());
+  assert.ok(!plan.grants.some((grant) => grant.titleCode.startsWith("xp-level-")));
+  assert.ok(!plan.openPoints.some((point) => point.includes("xp-level")));
+});
+
 test("inactive titles, unknown rule kinds and broken parameters award nothing", () => {
   const catalog = CATALOG.map((title) => {
     if (title.code === "msl-2023-world-champion") return { ...title, isActive: false };

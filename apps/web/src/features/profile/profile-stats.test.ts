@@ -120,8 +120,8 @@ test("the MSC area ends with the XP level and the XP inside it while XP is shown
     { label: "XP Level", value: "37" },
     { label: "XP", value: "420/650" },
   ]);
-  assert.deepEqual(xpRows({ ...STATS, xp: { level: 9999, xp_in_level: 100, xp_for_level: null } }), [
-    { label: "XP Level", value: "9999" },
+  assert.deepEqual(xpRows({ ...STATS, xp: { level: 999, xp_in_level: 100, xp_for_level: null } }), [
+    { label: "XP Level", value: "999" },
     { label: "XP", value: "MAX" },
   ]);
   assert.deepEqual(xpRows({ ...STATS, xp: null }), []);

@@ -12,10 +12,11 @@ const NO_TITLES = { get: () => Promise.resolve([]) };
 const TITLES = seededCatalog();
 const titleId = (code: string): number => TITLES.find((title) => title.code === code)?.id ?? 0;
 
-/** The six result sets of the profile batch: a player from Germany with one Switch code. */
+/** The seven result sets of the profile batch: a player from Germany with one Switch code. */
 const PROFILE_SETS = [
   [{ country: "de" }],
   [{ GameType: 3, Region: "SW", LineSeq: 1, Code: "0012-0000-0340" }],
+  [],
   [],
   [],
   [],
@@ -170,12 +171,16 @@ test("the editor reads the profile, under update locks when it saves", async () 
     locked.text,
     /SELECT a\.TitleId FROM dbo\.PlayerActiveTitle a WITH \(UPDLOCK, HOLDLOCK\) WHERE a\.PlayerId = @playerId;/,
   );
-  // Without codes to check, the batch ends with the unlocks, read without locks, and a title of shame under locks.
+  // Without codes to check, the batch ends with the unlocks, read without locks, a title of shame under locks, and the
+  // XP behind the XP titles (xp/repository.ts TITLE_XP), read without locks.
   assert.match(
     locked.text,
-    /SELECT u\.TitleId FROM dbo\.PlayerTitleUnlock u WHERE u\.PlayerId = @playerId; SELECT x\.TitleId FROM dbo\.PlayerTitleTestUnlock x WHERE x\.PlayerId = @playerId; SELECT s\.TitleId AS title_id, s\.LockedUntilUtc AS locked_until, CAST\(CASE WHEN s\.LockedUntilUtc > SYSUTCDATETIME\(\) THEN 1 ELSE 0 END AS BIT\) AS locked FROM dbo\.PlayerShameTitle s WITH \(UPDLOCK, HOLDLOCK\) WHERE s\.PlayerId = @playerId;$/,
+    /SELECT u\.TitleId FROM dbo\.PlayerTitleUnlock u WHERE u\.PlayerId = @playerId; SELECT x\.TitleId FROM dbo\.PlayerTitleTestUnlock x WHERE x\.PlayerId = @playerId; SELECT s\.TitleId AS title_id, s\.LockedUntilUtc AS locked_until, CAST\(CASE WHEN s\.LockedUntilUtc > SYSUTCDATETIME\(\) THEN 1 ELSE 0 END AS BIT\) AS locked FROM dbo\.PlayerShameTitle s WITH \(UPDLOCK, HOLDLOCK\) WHERE s\.PlayerId = @playerId; SELECT total\.TotalXp AS total_xp FROM dbo\.PlayerXp total INNER JOIN [^;]*;$/,
   );
-  assert.match(read.text, /FROM dbo\.PlayerShameTitle s WHERE s\.PlayerId = @playerId;$/);
+  assert.match(
+    read.text,
+    /FROM dbo\.PlayerShameTitle s WHERE s\.PlayerId = @playerId; SELECT total\.TotalXp AS total_xp [^;]*;$/,
+  );
   assert.deepEqual(locked.values, [223]);
   assert.ok(
     withTaken.text.endsWith(
@@ -318,17 +323,23 @@ test("a title Recharged shows, or none, is the Recharged title too; an SMS or MS
 });
 
 test("the stored profile has the selected title only while the player can select it", async () => {
-  const sets = (selected: string, unlocked: readonly string[], tests: readonly string[] = []) => [
+  const sets = (selected: string, unlocked: readonly string[], tests: readonly string[], totalXp: string | null) => [
     [{ country: "" }],
     [],
     selected ? [{ TitleId: titleId(selected) }] : [],
     unlocked.map((code) => ({ TitleId: titleId(code) })),
     tests.map((code) => ({ TitleId: titleId(code) })),
     [],
+    totalXp === null ? [] : [{ total_xp: totalXp }],
   ];
-  const read = async (selected: string, unlocked: readonly string[], tests: readonly string[] = []) =>
+  const read = async (
+    selected: string,
+    unlocked: readonly string[],
+    tests: readonly string[] = [],
+    totalXp: string | null = null,
+  ) =>
     createSqlProfileStore(
-      createFakeDatabase(() => ({ sets: sets(selected, unlocked, tests) })),
+      createFakeDatabase(() => ({ sets: sets(selected, unlocked, tests, totalXp) })),
       {
         get: () => Promise.resolve(TITLES),
       },
@@ -369,11 +380,25 @@ test("the stored profile has the selected title only while the player can select
   );
   assert.equal((await read("tournament-winner-sms", [])).title, "", "a title no longer unlocked is not selected");
   assert.equal((await read("legacy-rookie", ["legacy-rookie", "legacy-legend"])).title, "");
+
+  // An XP title needs no unlock: the player's XP gives it, and a selected one moves up with it (docs/adr/0024).
+  const climber = await read("xp-level-1", [], [], "83400");
+  assert.equal(climber.title, "xp-level-100");
+  assert.deepEqual(climber.titles[0], {
+    code: "xp-level-100",
+    name: "STARTING LINEUP",
+    category: "xp",
+    categoryName: "XP Titles",
+    style: "plain",
+    gameCode: "",
+  });
+  assert.ok(!climber.titles.some((title) => title.code === "xp-level-1"), "only the one reached is offered");
+  assert.equal((await read("xp-level-1", [])).title, "", "no XP, no XP title");
 });
 
 test("a title of shame shows in place of the selected title; a new title ends it (docs/adr/0021)", async () => {
   const shame = { title_id: titleId("respect-level-0"), locked_until: new Date("2026-12-20T18:00:00Z"), locked: true };
-  const sets = [[{ country: "" }], [], [{ TitleId: titleId("og-player") }], [], [], [shame]];
+  const sets = [[{ country: "" }], [], [{ TitleId: titleId("og-player") }], [], [], [shame], []];
   const catalog = { get: () => Promise.resolve(TITLES) };
   const profile = await createSqlProfileStore(
     createFakeDatabase(() => ({ sets })),

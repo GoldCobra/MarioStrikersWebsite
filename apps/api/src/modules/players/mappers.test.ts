@@ -500,7 +500,7 @@ test("profile batch query reads all profile data in one multi-recordset batch", 
   assert.match(sql, /SUM\(rating\.MatchWins \+ rating\.MatchLosses\) AS TotalMatches/);
   assert.match(
     sql,
-    /GROUP BY rating\.GameId, rating\.ModeCode;\s+SELECT active\.TitleId AS title_id FROM dbo\.PlayerActiveTitle active WHERE active\.PlayerId = @playerId;\s+SELECT unlock\.TitleId AS title_id FROM dbo\.PlayerTitleUnlock unlock WHERE unlock\.PlayerId = @playerId;\s+SELECT test\.TitleId AS title_id FROM dbo\.PlayerTitleTestUnlock test WHERE test\.PlayerId = @playerId;\s+SELECT shame\.TitleId AS title_id, shame\.LockedUntilUtc AS locked_until,\s+CAST\(CASE WHEN shame\.LockedUntilUtc > SYSUTCDATETIME\(\) THEN 1 ELSE 0 END AS BIT\) AS locked\s+FROM dbo\.PlayerShameTitle shame WHERE shame\.PlayerId = @playerId;\s*$/,
+    /GROUP BY rating\.GameId, rating\.ModeCode;\s+SELECT active\.TitleId AS title_id FROM dbo\.PlayerActiveTitle active WHERE active\.PlayerId = @playerId;\s+SELECT unlock\.TitleId AS title_id FROM dbo\.PlayerTitleUnlock unlock WHERE unlock\.PlayerId = @playerId;\s+SELECT test\.TitleId AS title_id FROM dbo\.PlayerTitleTestUnlock test WHERE test\.PlayerId = @playerId;\s+SELECT shame\.TitleId AS title_id, shame\.LockedUntilUtc AS locked_until,\s+CAST\(CASE WHEN shame\.LockedUntilUtc > SYSUTCDATETIME\(\) THEN 1 ELSE 0 END AS BIT\) AS locked\s+FROM dbo\.PlayerShameTitle shame WHERE shame\.PlayerId = @playerId;\s+SELECT total\.TotalXp AS total_xp\s+FROM dbo\.PlayerXp total\s[^;]*;\s*$/,
   );
   assert.match(sql, /CompetitiveSeasonRewardProgress/);
   assert.match(sql, /progress\.GameId/);
@@ -976,6 +976,26 @@ test("the selected title shows in FULL CAPS with its game while the player can s
     "WFC 5012 DAILY POINTS WORLD RECORD",
   );
   assert.equal(buildPlayerProfileFromRecordsets(sets("og-player", []))?.player.title, "", "no catalog, no title");
+});
+
+test("a selected XP title is the one the player's XP has reached; the XP itself never leaves (docs/adr/0024)", () => {
+  const catalog = seededCatalog();
+  const shown = (totalXp: string | null) => {
+    const recordsets: unknown[][] = Array.from({ length: 14 }, () => []);
+    recordsets[0] = [{ player_id: 9, name: "Someone" }];
+    recordsets[9] = [{ title_id: catalog.find((title) => title.code === "xp-level-1")?.id }];
+    recordsets[13] = totalXp === null ? [] : [{ total_xp: totalXp }];
+    return buildPlayerProfileFromRecordsets(recordsets, catalog);
+  };
+  const titleOf = (totalXp: string | null) => {
+    const player = shown(totalXp)?.player;
+    return [player?.title, player?.title_style, player?.title_game_code];
+  };
+  assert.deepEqual(titleOf("460"), ["AMATEUR", "plain", ""]);
+  assert.deepEqual(titleOf("83400"), ["STARTING LINEUP", "plain", ""]);
+  assert.deepEqual(titleOf("2647650"), ["RECHARGED LEGEND", "plain", ""]);
+  assert.deepEqual(titleOf(null), ["", "", ""]);
+  assert.doesNotMatch(JSON.stringify(shown("83457")), /83457|level":100|xp_/i, "only the title shows");
 });
 
 test("a title of shame shows in place of the selected title, in its brown look (docs/adr/0021)", () => {

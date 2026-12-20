@@ -14,6 +14,7 @@ import { toPositiveIntId, toPositiveIntOrNull, toSafeCount } from "../../lib/num
 import { shownRewardLevel } from "../competitive/rewards.ts";
 import { selectedTitle, titleLook, titleText, type CatalogTitle } from "../titles/availability.ts";
 import { shameTitleOf, toShameTitleRow } from "../titles/shame.ts";
+import { titleXpLevel } from "../xp/repository.ts";
 import { PROFILE_RECORDSET } from "./repository.ts";
 import { formatSeasonAwardSeasonName } from "./season-awards.ts";
 
@@ -392,7 +393,7 @@ function getRecordset(recordsets: unknown, index: number): Row[] {
 }
 
 /**
- * The title the player shows (the batch's last four result sets): a title of shame a moderator forced on them, else the
+ * The title the player shows (the batch's last five result sets): a title of shame a moderator forced on them, else the
  * selected title while they can still select it.
  */
 export function buildPlayerTitle(
@@ -403,6 +404,7 @@ export function buildPlayerTitle(
     readonly playerId: number | null;
     readonly testRows?: readonly Row[];
     readonly shameRows?: readonly Row[];
+    readonly xpRows?: readonly Row[];
   } = { playerId: null },
 ): Pick<PlayerProfile["player"], "title" | "title_style" | "title_game_code"> {
   const ids = (rows: readonly Row[]): number[] => rows.map((row) => Number(row.title_id));
@@ -411,6 +413,7 @@ export function buildPlayerTitle(
     selectedTitle(catalog, ids(unlockedRows), toPositiveIntId(selectedRows[0]?.title_id), {
       playerId: holder.playerId,
       testUnlockedIds: ids(holder.testRows ?? []),
+      xpLevel: titleXpLevel(holder.xpRows ?? []),
     });
   return {
     title: title ? titleText(title.name) : "",
@@ -419,7 +422,7 @@ export function buildPlayerTitle(
   };
 }
 
-/** The profile DTO from the thirteen result sets of the profile batch; null when the player is missing. */
+/** The profile DTO from the fourteen result sets of the profile batch; null when the player is missing. */
 export function buildPlayerProfileFromRecordsets(
   recordsets: unknown,
   titleCatalog: readonly CatalogTitle[] = [],
@@ -450,6 +453,7 @@ export function buildPlayerProfileFromRecordsets(
           playerId: Number(playerRow.player_id) || null,
           testRows: getRecordset(recordsets, PROFILE_RECORDSET.testUnlockedTitles),
           shameRows: getRecordset(recordsets, PROFILE_RECORDSET.shameTitle),
+          xpRows: getRecordset(recordsets, PROFILE_RECORDSET.titleXp),
         },
       ),
     },

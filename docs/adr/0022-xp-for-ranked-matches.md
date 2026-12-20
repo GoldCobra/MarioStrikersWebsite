@@ -1,19 +1,21 @@
 # 0022: XP for RANKED matches, kept by the website in a ledger
 
-Status: accepted (2026-12-09)
+Status: accepted (2026-12-09); a max level of 999 with a new curve since 2026-12-20; extended by
+[0024](0024-xp-titles.md) (XP titles)
 
 ## Context
 
 The owner wants an XP level for Recharged. Its rules (2026-12-09):
 
 - The level is private: only the player sees their own.
-- It runs from 1 to 9999, and 9999 takes about five years at eight hours a day.
+- It runs from 1 to 999, and 999 takes about two years at four hours a day (2026-12-20; first 9999 in about five years
+  at eight hours a day).
 - XP comes only from RANKED matches. Winners and losers both earn.
 - There is no XP without a match: the daily bonus rides on the first match of the day.
 - XP is never taken back, so a level never drops.
 - A switch turns it off, on for testers, or on for everyone.
 - MY PROFILE shows the level and the XP inside it ("420/650").
-- Rewards come later, and every rule must stay changeable.
+- Its rewards are cosmetic (XP titles since 2026-12-20), and every rule must stay changeable.
 
 Recharged WFC already reports every RANKED match to the API, which rates it in the same request
 ([ADR 0019](0019-website-rates-recharged-reports.md)).
@@ -37,7 +39,9 @@ Recharged WFC already reports every RANKED match to the API, which rates it in t
   - the XP day changes at 00:00 UTC.
 
   A rule change is a new version from a start time (by `played_at`), never an edit of the version in force. A curve
-  change ships only when no player would lose a level, and it recomputes the stored levels.
+  change ships only when no player would lose a level, and it recomputes the stored levels. Curve version 2
+  (2026-12-20) costs 350 XP per level for 1-24, 1,000 for 25-99, 1,950 for 100-249, 2,600 for 250-499 and 3,250 for
+  500-998; level 999 is the top at 2,647,650 XP.
 - **A ledger:**
   - `dbo.PlayerXpEntry` holds one entry per epoch, player, kind and source (`recharged:<report id>`), never changed, with
     the parts, rules version and levels before and after.

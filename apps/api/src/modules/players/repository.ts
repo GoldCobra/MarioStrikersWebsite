@@ -1,10 +1,11 @@
 // SQL of the player list and profiles, and of the Admin Panel's players (admin.ts). A profile is read in one batch of
-// thirteen result sets; their order is the contract with mappers.ts (PROFILE_RECORDSET). The competitive tables live in
+// fourteen result sets; their order is the contract with mappers.ts (PROFILE_RECORDSET). The competitive tables live in
 // the rocci121_toby schema (futbot's), players, clubs, friend codes, tournaments and titles in dbo.
 
 import { normalizeText } from "@ms/shared/text";
 import type { Database, Queries, Row } from "../../db/database.ts";
 import { sql, t, type Statement } from "../../db/sql.ts";
+import { TITLE_XP } from "../xp/repository.ts";
 import type { AdminPlayer, PlayerAdminStore } from "./admin.ts";
 import { SEASON_AWARD_DISPLAY_ORDER, SEASON_AWARD_GAME_ORDER } from "./season-awards.ts";
 
@@ -23,6 +24,7 @@ export const PROFILE_RECORDSET = {
   unlockedTitles: 10,
   testUnlockedTitles: 11,
   shameTitle: 12,
+  titleXp: 13,
 } as const;
 
 /** A profile as the player list reads it; the name comes from the server's member list (server-names.ts). */
@@ -197,8 +199,9 @@ const PROFILE_COMPETITIVE_HISTORY = sql`
   GROUP BY rating.GameId, rating.ModeCode;
 `;
 
-// 9 to 12: the selected title, the unlocked ones, the temporary test unlocks (titles/availability.ts decides what
-// shows) and a title of shame, which shows in place of the selected title (titles/shame.ts).
+// 9 to 13: the selected title, the unlocked ones, the temporary test unlocks (titles/availability.ts decides what
+// shows), a title of shame, which shows in place of the selected title (titles/shame.ts), and the XP behind their XP
+// titles (only for the title: the profile never carries the XP, docs/adr/0022).
 const PROFILE_TITLES = sql`
   SELECT active.TitleId AS title_id FROM dbo.PlayerActiveTitle active WHERE active.PlayerId = @playerId;
   SELECT unlock.TitleId AS title_id FROM dbo.PlayerTitleUnlock unlock WHERE unlock.PlayerId = @playerId;
@@ -206,6 +209,7 @@ const PROFILE_TITLES = sql`
   SELECT shame.TitleId AS title_id, shame.LockedUntilUtc AS locked_until,
     CAST(CASE WHEN shame.LockedUntilUtc > SYSUTCDATETIME() THEN 1 ELSE 0 END AS BIT) AS locked
   FROM dbo.PlayerShameTitle shame WHERE shame.PlayerId = @playerId;
+  ${TITLE_XP}
 `;
 
 /** A player's profile in one round trip: the result sets of PROFILE_RECORDSET, in that order. */

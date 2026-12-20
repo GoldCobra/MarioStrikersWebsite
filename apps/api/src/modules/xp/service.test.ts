@@ -103,7 +103,7 @@ test("on: both players earn once; a repeat changes nothing", async () => {
     level_before: 1,
     level_after: 2,
     level: 2,
-    max_level: 9999,
+    max_level: 999,
     xp_in_level: 110,
     xp_for_level: 350,
     total_xp: 460,
@@ -121,7 +121,7 @@ test("the state shows today's bonus and boosted matches by the XP day of now", a
   const view = await xp.stateView(11);
   assert.deepEqual(view && toXpResponse(view), {
     level: 2,
-    max_level: 9999,
+    max_level: 999,
     xp_in_level: 110,
     xp_for_level: 350,
     total_xp: 460,
@@ -272,6 +272,38 @@ test("go-live starts everyone at level 1, testers too", async () => {
   await xp.awardReport(2, "rating");
   assert.equal(store.entries.length, 3);
   assert.equal((await xp.stateView(22))?.totalXp, 300);
+});
+
+test("XP gives titles from the go-live on, also while switched off; before it only a tester's in test mode", () => {
+  const store = (mode: "off" | "test" | "on", epoch: number) =>
+    createMemoryXpStore({
+      state: { mode, epoch },
+      testers: [11],
+      seed: [
+        { playerId: 11, totalXp: 4_240 },
+        { playerId: 22, totalXp: 350 },
+        { playerId: 33, totalXp: 0 },
+      ],
+    });
+  const levels = (mode: "off" | "test" | "on", epoch: number) =>
+    [11, 22, 33, 44].map((playerId) => store(mode, epoch).titleXpLevel(playerId));
+  assert.deepEqual(levels("off", 0), [null, null, null, null]);
+  assert.deepEqual(levels("test", 0), [13, null, null, null]);
+  // Without XP yet (a total of 0, or none) there is no title.
+  assert.deepEqual(levels("on", 1), [13, 2, null, null]);
+  assert.deepEqual(levels("off", 1), [13, 2, null, null]);
+  assert.deepEqual(levels("test", 1), [13, 2, null, null]);
+});
+
+test("the go-live ends the test phase's titles", async () => {
+  const store = createMemoryXpStore({
+    state: { mode: "test" },
+    testers: [11],
+    seed: [{ playerId: 11, totalXp: 4_240 }],
+  });
+  assert.equal(store.titleXpLevel(11), 13);
+  await store.goLive("900");
+  assert.equal(store.titleXpLevel(11), null);
 });
 
 test("the Admin Panel's player: XP, tester flag and the newest entries", async () => {

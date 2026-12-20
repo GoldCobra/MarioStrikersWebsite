@@ -95,7 +95,7 @@ test("a player's XP: level, progress or MAX, and the newest entries with their p
   assert.match(html, /<strong>460 XP<\/strong>/);
   assert.match(html, /match \+30, goals \+100, win \+50, boost \+180, daily_bonus \+100/);
   assert.match(html, /no XP: forfeit/);
-  const top = adminXpPlayerHtml({ ...player, xp: { ...player.xp, level: 9999, xp_for_level: null }, entries: [] });
-  assert.match(top, /XP level 9999, MAX/);
+  const top = adminXpPlayerHtml({ ...player, xp: { ...player.xp, level: 999, xp_for_level: null }, entries: [] });
+  assert.match(top, /XP level 999, MAX/);
   assert.match(top, /No entries in this epoch yet\./);
 });

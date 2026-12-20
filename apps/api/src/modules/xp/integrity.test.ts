@@ -46,7 +46,7 @@ test("the check reads only and names every wrong total, level and day", async ()
     [
       { total: 460, level: 2, ledger: 460 },
       { total: 300, level: 1, ledger: 380 },
-      { total: 9_050, level: 25, ledger: 9_050 },
+      { total: 9_400, level: 25, ledger: 9_400 },
     ],
     [{ player_id: 1, xp_day: "2026-12-20", slots: "1,3" }],
   );

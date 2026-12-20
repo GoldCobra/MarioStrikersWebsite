@@ -57,6 +57,25 @@ const MISSING_REPORTS = sql`
     )
 `;
 
+/**
+ * The XP behind a player's (@playerId) XP titles (docs/adr/0024), for the batches that read a player's titles; no row
+ * without XP, or while it gives no titles (store.ts givesTitles). titleXpLevel maps it.
+ */
+export const TITLE_XP = sql`
+  SELECT total.TotalXp AS total_xp
+  FROM dbo.PlayerXp total
+  INNER JOIN dbo.XpSystemState state ON state.Id = 1 AND state.Epoch = total.Epoch
+  WHERE total.PlayerId = @playerId AND total.TotalXp > 0
+    AND (state.Epoch > 0 OR (state.Mode = 'test'
+      AND EXISTS (SELECT 1 FROM dbo.XpTester tester WHERE tester.PlayerId = total.PlayerId)));
+`;
+
+/** The XP level of a TITLE_XP result set; null without a row. */
+export function titleXpLevel(rows: readonly Row[]): number | null {
+  const row = rows[0];
+  return row ? levelOf(toCount(row.total_xp)) : null;
+}
+
 const READ_SWITCH = sql`
   DECLARE @mode VARCHAR(8), @epoch INT, @epochStart DATETIME2(3), @modeChanged DATETIME2(3);
   SELECT @mode = Mode, @epoch = Epoch, @epochStart = EpochStartedAtUtc, @modeChanged = ModeChangedAtUtc

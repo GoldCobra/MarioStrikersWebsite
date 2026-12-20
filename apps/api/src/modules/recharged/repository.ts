@@ -20,8 +20,9 @@ import { toPositiveIntId } from "../../lib/numbers.ts";
 import { isUniqueViolation } from "../../lib/sql-errors.ts";
 import { rateRechargedReport, type RatingSettings } from "../competitive/repository.ts";
 import type { RewardCounts } from "../competitive/rewards.ts";
-import { availableTitles, selectedTitle, type CatalogTitle } from "../titles/availability.ts";
+import { availableTitles, selectedTitle, type CatalogTitle, type TitleHolder } from "../titles/availability.ts";
 import { shameTitleOf, shameTitles, toShameTitleRow } from "../titles/shame.ts";
+import { TITLE_XP, titleXpLevel } from "../xp/repository.ts";
 import {
   decideShameTitle,
   decideTitlePick,
@@ -172,6 +173,13 @@ const UNLOCKS = sql`
   SELECT test.TitleId AS title_id FROM dbo.PlayerTitleTestUnlock test WHERE test.PlayerId = @playerId;
 `;
 
+/** Whose titles to offer, from the batch's test unlocks and TITLE_XP (the XP behind their XP titles). */
+const titleHolder = (playerId: number, tests: readonly Row[], titleXp: readonly Row[]): TitleHolder => ({
+  playerId,
+  testUnlockedIds: titleIds(tests),
+  xpLevel: titleXpLevel(titleXp),
+});
+
 /** Whether a title of shame's deadline is still ahead, by the database's clock. */
 const SHAME_LOCKED = sql`CAST(CASE WHEN shame.LockedUntilUtc > SYSUTCDATETIME() THEN 1 ELSE 0 END AS BIT)`;
 
@@ -216,6 +224,7 @@ async function findPlayer(
     unlocked = [],
     tests = [],
     shames = [],
+    titleXp = [],
   ] = await db.sets(sql`
     DECLARE @playerId INT = (SELECT ID FROM dbo.Player WHERE DiscordID = ${t.nvarchar(discordId, 25)});
     SELECT p.ID AS player_id, p.Name AS name, CAST(CASE WHEN p.HideStats = 0 THEN 0 ELSE 1 END AS BIT) AS hide_stats
@@ -244,6 +253,7 @@ async function findPlayer(
     SELECT recharged.TitleId AS title_id FROM dbo.PlayerRechargedTitle recharged WHERE recharged.PlayerId = @playerId;
     ${UNLOCKS}
     ${shameTitleQuery()}
+    ${TITLE_XP}
   `);
   const player = players[0] as PlayerRecord | undefined;
   if (!player) return null;
@@ -258,10 +268,7 @@ async function findPlayer(
     shame?.title ??
     (selectedId === null
       ? null
-      : selectedTitle(catalog, titleIds(unlocked), selectedId, {
-          playerId: player.player_id,
-          testUnlockedIds: titleIds(tests),
-        }));
+      : selectedTitle(catalog, titleIds(unlocked), selectedId, titleHolder(player.player_id, tests, titleXp)));
   return {
     playerId: player.player_id,
     name: player.name,
@@ -293,19 +300,25 @@ async function findTitles(
   titles: TitleCatalogSource,
   discordId: string,
 ): Promise<RechargedTitleChoice | null> {
-  const [players = [], picked = [], unlocked = [], tests = [], shames = []] = await db.sets(sql`
+  const [players = [], picked = [], unlocked = [], tests = [], shames = [], titleXp = []] = await db.sets(sql`
     DECLARE @playerId INT = (SELECT ID FROM dbo.Player WHERE DiscordID = ${t.nvarchar(discordId, 25)});
     SELECT @playerId AS player_id WHERE @playerId IS NOT NULL;
     SELECT recharged.TitleId AS title_id FROM dbo.PlayerRechargedTitle recharged WHERE recharged.PlayerId = @playerId;
     ${UNLOCKS}
     ${shameTitleQuery()}
+    ${TITLE_XP}
   `);
   const playerId = toPositiveIntId(players[0]?.player_id);
   if (playerId === null) return null;
   const catalog = await titles();
-  const available = availableTitles(catalog, titleIds(unlocked), { playerId, testUnlockedIds: titleIds(tests) });
-  const shame = shameTitleOf(catalog, toShameTitleRow(shames));
-  return rechargedTitleChoice(playerId, available, toPositiveIntId(picked[0]?.title_id), shame);
+  const holder = titleHolder(playerId, tests, titleXp);
+  const unlockedIds = titleIds(unlocked);
+  return rechargedTitleChoice(
+    playerId,
+    availableTitles(catalog, unlockedIds, holder),
+    selectedTitle(catalog, unlockedIds, toPositiveIntId(picked[0]?.title_id), holder),
+    shameTitleOf(catalog, toShameTitleRow(shames)),
+  );
 }
 
 /**
@@ -323,7 +336,8 @@ async function selectTitle(
 ): Promise<TitleSelection> {
   const catalog = await titles();
   return db.transaction(async (tx) => {
-    const [players = [], website = [], recharged = [], unlocked = [], tests = [], shames = []] = await tx.sets(sql`
+    const [players = [], website = [], recharged = [], unlocked = [], tests = [], shames = [], titleXp = []] =
+      await tx.sets(sql`
       DECLARE @playerId INT = (SELECT ID FROM dbo.Player WHERE DiscordID = ${t.nvarchar(discordId, 25)});
       SELECT p.ID AS player_id FROM dbo.Player p WITH (UPDLOCK, HOLDLOCK) WHERE p.ID = @playerId;
       SELECT active.TitleId AS title_id FROM dbo.PlayerActiveTitle active WITH (UPDLOCK, HOLDLOCK)
@@ -332,10 +346,11 @@ async function selectTitle(
       WHERE recharged.PlayerId = @playerId;
       ${UNLOCKS}
       ${shameTitleQuery(true)}
+      ${TITLE_XP}
     `);
     const playerId = toPositiveIntId(players[0]?.player_id);
     if (playerId === null) return "no-player";
-    const available = availableTitles(catalog, titleIds(unlocked), { playerId, testUnlockedIds: titleIds(tests) });
+    const available = availableTitles(catalog, titleIds(unlocked), titleHolder(playerId, tests, titleXp));
     const shame = shameTitleOf(catalog, toShameTitleRow(shames));
     const held = {
       website: toPositiveIntId(website[0]?.title_id),

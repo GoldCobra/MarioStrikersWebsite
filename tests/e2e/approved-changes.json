@@ -536,6 +536,14 @@
         "states/hot-series-placements-*"
       ],
       "reason": "Owner 2026-12-19 (docs/adr/0015, amended): a player has one name on the whole site, the player list's. On the MSBL and SMS ladders and in My Club's invite list the sample players 18 and 24, who share a server name, read Rocket Toad (@rocket_toad) and Rocket Toad (@sand_tomb_sam) (before: Rocket Toad and Sand Tomb Sam); a club line does not repeat a username its name carries already. /hot-series, which the reference commit does not have, puts the sample list's names into the rows of players 3, 5 and 9. Compared with the release before (13c25bb), exactly these screenshots differ; msbl-striker-clubs @320 and player-card-title @390 differ only inside small raster icons this change does not touch."
+    },
+    {
+      "screenshots": [
+        "states/profile-title-list-390",
+        "states/profile-title-list-1024",
+        "states/profile-title-list-1440"
+      ],
+      "reason": "Owner 2026-12-20 (docs/adr/0024): XP titles. The sample player's XP level 13 gives them one, AMATEUR, grey like the Free Titles; it stands after LEGACY MEGASTRIKER, so the Free Titles below move down by one line. Every other page and state is unchanged."
     }
   ]
 }

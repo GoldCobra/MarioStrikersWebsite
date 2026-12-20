@@ -338,7 +338,7 @@ const FLOWS: Record<string, (page: Page) => Promise<void>> = {
         ]),
       );
     // MSL: X-TIME first, then WORLD before SPRING CHAMPION, whatever the year (owner, 2026-10-02).
-    expect(options.slice(0, 10)).toEqual([
+    expect(options.slice(0, 11)).toEqual([
       ["", "No player title", "", ""],
       ["wfc-final-season-leader", "WFC FINAL SEASON LEADER", "special", ""],
       ["msl-2-time-world-champion-msbl", "2-TIME WORLD CHAMPION", "msl-world", "MSBL"],
@@ -348,6 +348,8 @@ const FLOWS: Record<string, (page: Page) => Promise<void>> = {
       ["tournament-winner-green-msc", "TOURNAMENT WINNER", "tournament-x5", "MSC"],
       ["tournament-winner-msc", "TOURNAMENT WINNER", "tournament", "MSC"],
       ["legacy-megastriker", "LEGACY MEGASTRIKER", "legacy", ""],
+      // The sample member's XP level is 13: the one XP title it gives (docs/adr/0024).
+      ["xp-level-1", "AMATEUR", "plain", ""],
       ["three-ghosts", "3 GHOSTS", "free", ""],
     ]);
     await titleOption("tournament-winner-msc").click();

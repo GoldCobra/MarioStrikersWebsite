@@ -313,7 +313,7 @@ one go-live (typed confirmation), shows today's numbers and the counted matches 
 with their newest entries; each change is an `xp.*` audit line (`features/admin/admin-xp.ts` draws it).
 
 **Player titles** ([ADR 0008](adr/0008-player-titles.md), [ADR 0009](adr/0009-per-game-titles-and-test-unlocks.md),
-`modules/titles/`).
+[ADR 0024](adr/0024-xp-titles.md), `modules/titles/`).
 A member picks one of their titles on the profile page; the player popup and the
 Discord card show it as the content's first line, before the Switch code (without
 a title the line takes no room), the profile page in its "Player Title" field. Each
@@ -337,7 +337,9 @@ own title everywhere, the title cannot change until the deadline, and the next p
 after it ends the title of shame.
 Free Titles are available to everyone; of an exclusive group (legacy ranks,
 N-TIME WORLD CHAMPION of a game) only the highest unlocked level is offered, while
-the green and the plain TOURNAMENT WINNER can both be selected; an MSL event
+the green and the plain TOURNAMENT WINNER can both be selected; a player's XP level
+(`TITLE_XP` in `modules/xp/repository.ts`) gives them one XP title without an unlock,
+the highest it has reached, and a selected one moves up with the level; an MSL event
 template is never offered, nor is a title of shame, a fixed title only to its owners,
 and test unlocks add every level on top (`availability.ts`). The same file sets the list's order, which
 the profile page shows as it comes, without category names: categories by
@@ -345,7 +347,7 @@ the profile page shows as it comes, without category names: categories by
 last (a new category falls in before them); MSL in
 groups X-TIME WORLD CHAMPION (5 down to 2), WORLD, FALL, SUMMER, SPRING CHAMPION,
 each by year (newest first); season titles by year and season, the green
-TOURNAMENT WINNER first, legacy ranks from the highest, Free Titles A–Z; the same
+TOURNAMENT WINNER first, legacy ranks and XP titles from the highest, Free Titles A–Z; the same
 title in several games MSBL, MSC, SMS; equal ranks by code. `rules.ts` awards from
 existing data, each title in its game: a season's Strikers Titans (reward level
 5/5, once the season is completed; the season's title of that game is created
@@ -422,14 +424,15 @@ sets the player's Recharged title and website title in one transaction. Recharge
 changes or lifts a title of shame with the key alone and names its moderator in the log.
 
 The XP system ([ADR 0022](adr/0022-xp-for-ranked-matches.md), `modules/xp/`) gives every RANKED match XP and each
-player a private XP level, from 1 to 9999. `rules.ts` and `curve.ts` hold the numbers as versions (a change is a new
+player a private XP level, from 1 to 999. `rules.ts` and `curve.ts` hold the numbers as versions (a change is a new
 version from a start time). Right after a rating's commit, `service.ts` writes both players' entries into the ledger
 `dbo.PlayerXpEntry` and their totals into `dbo.PlayerXp`, one transaction each (`repository.ts`): the switch row
 `dbo.XpSystemState` is read `WITH (HOLDLOCK)` and the player's total locked, and a failure is only logged. The job
 `xp` (`COMPETITIVE_JOBS`) writes what a failed step left out. The switch holds `off`, `test` (only `dbo.XpTester`)
 or `on` and the epoch, which the go-live starts anew (in test mode a tester earns for matches rated after being added).
 The Recharged API carries each player's own XP in the login, `GET /players/{discord_id}/xp` and a rated report's `xp`,
-which sits beside the public `standings` (one side per player); XP never enters the shared profile data.
+which sits beside the public `standings` (one side per player); XP never enters the shared profile data. Of it others
+see only the XP title a player picks ([ADR 0024](adr/0024-xp-titles.md), player titles above).
 
 The competitive rating engine ([ADR 0020](adr/0020-one-competitive-engine.md), `modules/competitive/`) is the only code
 that rates a match, rolls one back or rebuilds a partition; `rating.ts` and `rewards.ts` are its rules, held to numbers
