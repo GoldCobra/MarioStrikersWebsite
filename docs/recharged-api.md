@@ -513,46 +513,39 @@ A stored report, as `POST /matches` answers it (without `created`):
 
 ## XP
 
-**In short, for the Recharged team.**
+Every RANKED match gives XP, win or loss. With it each player climbs their own
+**XP level**, from 1 to 999, and the level unlocks player titles. This section
+is the whole system ([ADR 0022](adr/0022-xp-for-ranked-matches.md),
+[ADR 0024](adr/0024-xp-titles.md)):
 
-What mariostrikers.gg provides:
+- The system: [how XP works](#how-xp-works), [what gives XP](#what-gives-xp),
+  [XP levels](#xp-levels), [XP titles](#xp-titles).
+- Your side: [what the Recharged team builds](#what-the-recharged-team-builds),
+  [testing XP](#testing-xp).
+- The contract: [the XP object](#the-xp-object),
+  [the XP of a match](#the-xp-of-a-match),
+  [GET /players/{discord_id}/xp](#get-playersdiscord_idxp).
 
-- XP computed and stored by us from the RANKED reports you send; nothing to
-  compute or store on your side.
-- `xp` in the login answer (`POST /players`), `xp.player1` / `xp.player2`
-  beside `standings` in `POST /matches` and `GET /matches/{match_id}`, and the
-  player's XP now in `GET /players/{discord_id}/xp`.
-- A switch GoldCobra controls: off, test (testers only) or on. `null` means no
-  XP for that player.
+### How XP works
 
-What you build:
+- **Only RANKED matches give XP**, 1v1 for now. No other mode does, and neither
+  does logging in or starting the game.
+- **We calculate and store it** from the reports you send
+  ([POST /matches](#post-matches)); the game and the WFC server calculate
+  nothing. The login, the answer to every rated match and
+  `GET /players/{discord_id}/xp` carry it.
+- **The level is private.** Show each player only their own, never to opponents,
+  in lobbies or on leaderboards.
+- **Only players logged in with Discord earn XP.** A match you do not report
+  gives nobody any.
+- **XP is never taken back**, so a level never drops. A match staff take back
+  keeps its XP.
+- **GoldCobra controls the switch:** off, test (testers only, for matches rated
+  after they were added) or on for everyone. While XP is off for a player, their
+  XP is `null`: show nothing about XP then, and do not ask again.
+- **At the go-live everyone starts at level 1** with 0 XP, testers too.
 
-1. Show XP only to the player it belongs to:
-   - "XP LEVEL" and `xp_in_level/xp_for_level`;
-   - after a match, `+gained XP`, and LEVEL UP when `level_after > level_before`;
-   - nothing when `xp` is `null`, and never in lobbies or for opponents.
-2. Give `xp.player1` only to player 1 and `xp.player2` only to player 2; never
-   forward `xp` as a whole (`standings` stays public).
-3. Send `goals` (always), `forfeit`, `duration_seconds` and `ruleset` in every
-   report ([POST /matches](#post-matches)).
-4. Keep each player's `xp` from the login and from every match answer.
-   - For `pending`, read `GET /matches/{match_id}` once after about a minute.
-   - Refresh with `GET /players/{discord_id}/xp` when the profile opens or after
-     `xp_day_ends_at`.
-5. After a LEVEL UP, read `GET /players/{discord_id}/titles` again: it may hold a
-   new [XP title](#xp-titles).
-6. Test in test mode with your tester accounts (tell GoldCobra which). After
-   the go-live, everyone restarts at level 1.
-
-The details follow.
-
-Each player earns XP for every RANKED match and climbs their own XP level, from
-1 to 999 ([ADR 0022](adr/0022-xp-for-ranked-matches.md)). The level is
-**private**: show each player only their own, never to opponents, in lobbies or
-on leaderboards. A switch on our side keeps XP off, on for testers only (for
-matches rated after a tester was added), or on for everyone. While XP is off
-for a player there is no XP for them (`null`): show nothing about XP then, and
-do not ask again.
+### What gives XP
 
 | Per RANKED match | XP |
 | --- | --- |
@@ -560,27 +553,114 @@ do not ask again.
 | Each goal the player scored (counted up to 10 for the winner, 9 for the loser) | 10 |
 | Win | 50 |
 
-- The day's first three RANKED matches count double; the first also gives a
-  +100 daily bonus. A match the player forfeits, or one under 60 seconds, does
-  not use them up.
-- Half XP from the 5th match against the same opponent within 24 hours, and for
-  a match that ends less than 3 minutes after the player's previous one while
-  the report has no `duration_seconds`. Both together leave a quarter, rounded
-  down; the +100 bonus is never halved.
-- No XP for the player who forfeits, and none for a match under 60 seconds.
-- The XP day changes at 00:00 UTC. XP is never taken back: a match staff take
-  back keeps its XP.
-- XP is decided in the order reports are rated: a report that arrives late
-  (for example after waiting for a player's first login) does not change the
-  XP of matches written before it.
-- XP to the next level: 350 for levels 1-24, 1,000 for 25-99, 1,950 for
-  100-249, 2,600 for 250-499 and 3,250 for 500-998. Level 999 is the top
-  (2,647,650 XP); XP keeps counting there. Take the numbers from the answers
-  (`max_level`, `xp_for_level`) and keep none of them in the game: they can
-  change.
+- **Double XP** for the player's first three RANKED matches of the day.
+- **+100 daily bonus** for the first of them. A match the player forfeits, or
+  one under 60 seconds, uses up neither.
+- **Half XP** from the 5th match against the same opponent within 24 hours, and
+  for a match that ends less than 3 minutes after the player's previous one
+  while the report has no `duration_seconds`. Both together leave a quarter,
+  rounded down; the +100 bonus is never halved.
+- **No XP** for the player who forfeits, and none for a match under 60 seconds.
+- The XP day changes at 00:00 UTC.
+- XP is decided in the order reports are rated: a report that arrives late (for
+  example after waiting for a player's first login) does not change the XP of
+  matches written before it.
 
-**The XP object** (`POST /players`' `xp`, `GET /players/{discord_id}/xp`, and
-each side of a rated report's `xp`):
+| Example | 1st match of the day | 2nd and 3rd | From the 4th on |
+| --- | --- | --- | --- |
+| Win with 10 goals | 460 | 360 | 180 |
+| Loss with 7 goals | 300 | 200 | 100 |
+| Loss without a goal | 160 | 60 | 30 |
+
+### XP levels
+
+| Level | XP to the next level |
+| --- | --- |
+| 1-24 | 350 |
+| 25-99 | 1,000 |
+| 100-249 | 1,950 |
+| 250-499 | 2,600 |
+| 500-998 | 3,250 |
+| 999 | the top level; XP keeps counting |
+
+Level 999 takes 2,647,650 XP, about two years at four hours a day. Take the
+numbers from the answers (`max_level`, `xp_for_level`) and keep none of them in
+the game: they can change.
+
+### XP titles
+
+The level gives the player a title, a new one every 50 levels:
+
+| Level | Title |
+| --- | --- |
+| 1 (with the first XP) | AMATEUR |
+| 50 | WARMED UP |
+| 100 | STARTING LINEUP |
+| 150 | TEAM PLAYER |
+| 200 | PLAYMAKER |
+| 250 | FENCE CRASHER |
+| 300 | CROWD FAVORITE |
+| 350 | STADIUM REGULAR |
+| 400 | KRITTER'S NIGHTMARE |
+| 450 | TEAM CAPTAIN |
+| 500 | HALF-TIME HERO |
+| 550 | FULLY CHARGED |
+| 600 | PITCH VETERAN |
+| 650 | SUDDEN DEATH ADDICT |
+| 700 | NEVER SUBBED OFF |
+| 750 | UNSTOPPABLE |
+| 800 | STADIUM ICON |
+| 850 | BORN TO STRIKE |
+| 900 | PITCH MENACE |
+| 950 | THE FINAL BLOW |
+| 999 | RECHARGED LEGEND |
+
+- From their first XP on, a player has exactly one XP title: the highest their
+  level has reached. It is in `GET /players/{discord_id}/titles`, after the
+  legacy ranks and before the Free Titles, and looks like those (`title_style`
+  `plain`, grey). Its `code` starts with `xp-level-` (`xp-level-50`) and never
+  changes; the name can, so take it from the answer.
+- It is there as soon as the match's XP is (`status` `awarded`). After a LEVEL UP,
+  read the titles again: another XP title than before is a newly unlocked one.
+- A player who has picked their XP title keeps it up to date without a new pick:
+  once the level gives the next one, `title` is that one everywhere, also in the
+  `standings` of the same match.
+- The title list is for the player it belongs to, like their XP. Others see an XP
+  title only once the player has picked it.
+- In test mode, testers get XP titles too; they end with the go-live, like the
+  test phase's XP.
+- Titles are the only thing the level unlocks so far.
+
+### What the Recharged team builds
+
+In the game, where each player sees only their own XP:
+
+1. Menu or profile: "XP LEVEL" with the level (named like this so nobody mixes it
+   up with the season reward level) and `xp_in_level/xp_for_level`, e.g.
+   `40/350`; `MAX` when `xp_for_level` is `null`.
+2. After a RANKED match: `+gained XP`, and LEVEL UP when
+   `level_after > level_before`, with the new title when there is one.
+3. Optional, before a match: a hint that the next RANKED match gives the +100
+   daily bonus, while `daily_bonus_available` is true.
+4. Nothing about XP when `xp` is `null`.
+
+On the WFC server:
+
+1. Give `xp.player1` only to player 1 and `xp.player2` only to player 2; never
+   forward `xp` as a whole (`standings` stays public).
+2. Send `goals`, `duration_seconds` and `ruleset` in every report, and `forfeit`
+   when a player gives up or leaves ([POST /matches](#post-matches)).
+3. Keep each player's `xp` from the login and from every match answer.
+   - For `pending`, read `GET /matches/{match_id}` once after about a minute.
+   - Refresh with `GET /players/{discord_id}/xp` when the profile opens or after
+     `xp_day_ends_at`.
+4. After a LEVEL UP, read `GET /players/{discord_id}/titles` again: it may hold a
+   new [XP title](#xp-titles).
+
+### The XP object
+
+`POST /players`' `xp`, `GET /players/{discord_id}/xp`, and each side of a rated
+report's `xp`:
 
 ```json
 {
@@ -602,9 +682,11 @@ each side of a rated report's `xp`):
   Both are valid until `xp_day_ends_at`; read `GET /players/{discord_id}/xp`
   again after it before showing them.
 
-**A rated report's `xp`** sits beside `standings` (never inside them) and has
-one side per player, `xp.player1` and `xp.player2`. Each side is the XP object
-plus what this match gave that player; give each player only their own side.
+### The XP of a match
+
+A rated report's `xp` sits beside `standings` (never inside them) and has one
+side per player, `xp.player1` and `xp.player2`. Each side is the XP object plus
+what this match gave that player; give each player only their own side.
 
 ```json
 {
@@ -641,32 +723,30 @@ player's XP now, which later matches move on. After the go-live, matches from
 the test phase read as `none` / `not_counted`. Hidden statistics do not hide
 XP: it is the player's own.
 
-### XP titles
-
-The XP level gives the player a title ([ADR 0024](adr/0024-xp-titles.md)): one
-every 50 levels, from AMATEUR with their first XP to RECHARGED LEGEND at level 999.
-
-- From their first XP on, a player has exactly one XP title: the highest their
-  level has reached. It is in `GET /players/{discord_id}/titles`, after the
-  legacy ranks and before the Free Titles, and looks like those (`title_style`
-  `plain`, grey). Its `code` starts with `xp-level-` (`xp-level-50`) and never
-  changes; take the name from the answer.
-- It is there as soon as the match's XP is (`status` `awarded`). After a LEVEL UP,
-  read the titles again: another XP title than before is a newly unlocked one.
-- A player who has picked their XP title keeps it up to date without a new pick:
-  once the level gives the next one, `title` is that one everywhere, also in the
-  `standings` of the same match.
-- The title list is for the player it belongs to, like their XP. Others see an XP
-  title only once the player has picked it.
-- In test mode, testers get XP titles too; they end with the go-live, like the
-  test phase's XP.
-
 ### GET /players/{discord_id}/xp
 
 The player's XP now, to refresh what the game shows them:
 `{ "xp": <the XP object> }`, with `"xp": null` while XP is off for the player.
 `404 PLAYER_NOT_FOUND` when no player is linked to the Discord account; a
 failed read is a `500`, never `"xp": null`.
+
+### Testing XP
+
+1. Build against this contract. While XP is off, every `xp` is `null`.
+2. Tell GoldCobra which players are your testers. In test mode they earn XP;
+   everyone else's stays `null`.
+3. Play RANKED among the testers and compare:
+
+| Case | Expected |
+| --- | --- |
+| The day's first match, a win with 10 goals | `gained` 460, `daily_bonus_available` false, `boosted_matches_left` 2 |
+| The day's 2nd and 3rd match | Double XP without the bonus; then `boosted_matches_left` 0 |
+| The day's 4th match | `parts.boost` 0 |
+| The 5th match against the same opponent within 24 hours | Half XP, `reduced_by` `["same_opponent"]` |
+| A player gives up (`forfeit`) | That player: `none` with `reason` `forfeit`. The other: match, own goals and win |
+| `duration_seconds` under 60 | Both players: `none` with `reason` `too_short` |
+| The same report sent twice | `created` false and the same `gained`; nothing is added twice |
+| The first XP | The title list holds `xp-level-1` (AMATEUR) |
 
 ## Without a key
 
