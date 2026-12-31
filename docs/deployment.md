@@ -148,6 +148,20 @@ current release after a change. Keep this procedure,
 the CI job names and
 the [GitHub rulesets](github-maintenance.md) aligned.
 
+## Downloads
+
+Files too large for the repository, such as texture packs, lie on the server in
+`/srv/downloads` and are public under `https://mariostrikers.gg/downloads/`. Caddy
+sends them itself (`Caddyfile`), so a website release never cuts off a running
+download. Downloads can be resumed, and there is no list of the files: a path without
+a file gets the site's not-found page.
+
+A texture pack is one ZIP, sorted by game: `texture-packs/<sms|msc|msbl>/<name>.zip`,
+the name in small letters with hyphens. Its link never changes. An update replaces the
+file, and a program that downloads it, such as Recharged, sees by the `ETag` that there
+is a new version. Upload a file next to `/srv/downloads` first and move it into place
+once it is complete: running downloads then keep the old file to their end.
+
 ## Admin page
 
 The hidden admin page ([ADR 0011](adr/0011-hidden-admin-page.md)) ships with every
