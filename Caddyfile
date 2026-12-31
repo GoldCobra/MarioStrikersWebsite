@@ -14,5 +14,16 @@ mariostrikers.gg {
 		X-Frame-Options "SAMEORIGIN"
 		-Server
 	}
+	# Files to download, such as texture packs, lie on the server in /srv/downloads, not in the repository
+	# (docs/deployment.md, "Downloads"). Caddy sends them itself, so a website release never cuts off a
+	# running download. A path without a file goes on to the site, which answers with its not-found page.
+	route /downloads/* {
+		# A replaced file keeps its link: stored copies ask for the current version (ETag) first.
+		header ?Cache-Control "no-cache"
+		file_server {
+			root /srv
+			pass_thru
+		}
+	}
 	reverse_proxy frontend:8080
 }
