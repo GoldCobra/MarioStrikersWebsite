@@ -409,6 +409,18 @@ export const TITLE_CATALOG: readonly TitleDefinition[] = [
       ] as const
     ).map(([level, name]): Entry => [xpTitleCode(level), name, xpLevel(level)]),
   ),
+  // Five more Free Titles (owner, 2027-01-02): for everyone, A-Z in the list like the others.
+  ...inCategory(
+    TITLE_CATEGORY.free,
+    [
+      ["trouble-shooter", "TROUBLE SHOOTER", EVERYONE],
+      ["hardstuck", "HARDSTUCK", EVERYONE],
+      ["completely-washed", "COMPLETELY WASHED", EVERYONE],
+      ["free-player-title", "FREE PLAYER TITLE", EVERYONE],
+      ["please-go-easy-on-me", "PLEASE GO EASY ON ME", EVERYONE],
+    ],
+    26,
+  ),
 ];
 
 /** The catalog as the database holds it after ops:player-titles (ids in list order), for fixtures and tests. */
