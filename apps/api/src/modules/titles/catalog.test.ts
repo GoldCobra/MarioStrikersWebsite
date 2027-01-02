@@ -21,13 +21,13 @@ test("the catalog holds the 63 titles of the title list, the 18 game variants of
     tournament: 10,
     "special-pre-2014": 5,
     "legacy-rank": 5,
-    free: 25,
+    free: 30,
     developer: 1,
     "competitive-season": 3,
     shame: 6,
     xp: 21,
   });
-  // The Free Titles of 2026-11-09: for everyone, after the 23 of the list.
+  // The Free Titles of 2026-11-09 and 2027-01-02: for everyone, after the 23 of the list.
   assert.deepEqual(
     TITLE_CATALOG.filter((title) => title.category === "free" && title.sortOrder > 23).map((title) => [
       title.code,
@@ -38,6 +38,11 @@ test("the catalog holds the 63 titles of the title list, the 18 game variants of
     [
       ["feeling-so-recharged", "FEELING SO RECHARGED", "everyone", 24],
       ["msc-is-so-back", "MSC IS SO BACK!", "everyone", 25],
+      ["trouble-shooter", "TROUBLE SHOOTER", "everyone", 26],
+      ["hardstuck", "HARDSTUCK", "everyone", 27],
+      ["completely-washed", "COMPLETELY WASHED", "everyone", 28],
+      ["free-player-title", "FREE PLAYER TITLE", "everyone", 29],
+      ["please-go-easy-on-me", "PLEASE GO EASY ON ME", "everyone", 30],
     ],
   );
   // The champions of the Hot Series, HOT FRIDAY #1 of 2026-11-14 and HOT SATURDAY #2 of 2026-12-19: MSC titles after
